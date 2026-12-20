@@ -7,6 +7,7 @@ import type {
   TimetableSlot,
 } from "@/types";
 import { publishedSlots, resolveTimetable } from "@/utils/published-timetable";
+import { resolveTimetableChanges } from "@/utils/timetable-changes";
 import { extractCourseName } from "@/utils/course-name";
 import {
   getTermWeekSpanCount,
@@ -44,6 +45,7 @@ export const useTimetableStore = create<TimetableStoreState>()(
     (set, get) => ({
       account: "",
       even2027: {},
+      changeReviews: [],
       slots: [],
       conflicts: [],
       timeOverlapResolutions: {},
@@ -78,10 +80,14 @@ export const useTimetableStore = create<TimetableStoreState>()(
 
         const { account, even2027 } = get();
         const timetable = resolveTimetable(account, even2027);
-        const published = publishedSlots(timetable, attendanceCourses, {
+        const original = publishedSlots(timetable, attendanceCourses, {
           courses: bunkCourses,
           hiddenCourses,
         });
+
+        const { slots: published, reviews: changeReviews } = resolveTimetableChanges(
+          timetable, original, attendanceCourses, even2027.changes,
+        );
 
         for (const course of timetable.source === "attendance" ? attendanceCourses : []) {
           if (hiddenCourses[course.courseId]) continue;
@@ -357,6 +363,7 @@ export const useTimetableStore = create<TimetableStoreState>()(
         set({
           slots,
           conflicts,
+          changeReviews,
           lastGeneratedAt: Date.now(),
           isLoading: false,
         });
@@ -455,6 +462,7 @@ export const useTimetableStore = create<TimetableStoreState>()(
         set({
           account: "",
           even2027: {},
+          changeReviews: [],
           slots: [],
           conflicts: [],
           timeOverlapResolutions: {},

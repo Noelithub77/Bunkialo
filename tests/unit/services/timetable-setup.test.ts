@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { CourseAttendance, CourseBunkData, TimetablePreferences, TimetableSlot } from "@/types";
+import { decideChange, resolveTimetableChanges } from "@/utils/timetable-changes";
 import { pendingPeriods, resolveTimetable } from "@/utils/published-timetable";
 
 vi.mock("@/constants/theme", () => ({ Colors: { courseColors: ["#123456"] } }));
@@ -65,4 +66,23 @@ test("attendance sync preserves an edited alias while updating a default course 
   }
   expect(sync("Embedded")).toBe("Embedded");
   expect(sync("Embedded Systems")).toBe("Embedded Systems Design");
+});
+
+test("an approved weekly move survives offline regeneration but cannot follow another account", () => {
+  const { setTimetableAccount, savePreferences } = useTimetableStore.getState();
+  setTimetableAccount("2024BCD0023");
+  const { slots, account } = useTimetableStore.getState();
+  const records = ["2026-12-23", "2026-12-30"].map((exactDate) => ({
+    exactDate, termId: "even", startTime: "11:30", endTime: "12:25",
+  }));
+  const { reviews } = resolveTimetableChanges(resolveTimetable(account), slots, [
+    { courseId: "even-2027:CSE321", termId: "even", records },
+  ], {}, new Date("2027-01-01T12:00:00Z"));
+  savePreferences(decideChange({}, reviews[0], "apply"));
+  setTimetableAccount(account);
+  const moved = expect.objectContaining({ courseCode: "CSE321", dayOfWeek: 3, startTime: "11:30" });
+  expect(useTimetableStore.getState().slots).toContainEqual(moved);
+  setTimetableAccount("2024BCD0027");
+  expect(useTimetableStore.getState().slots).not.toContainEqual(moved);
+  expect(useTimetableStore.getState().changeReviews).toEqual([]);
 });

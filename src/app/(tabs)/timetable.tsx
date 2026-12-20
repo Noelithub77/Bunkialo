@@ -1,6 +1,7 @@
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { scheduleDeferredTask } from "@/utils/scheduling";
 import { SlotConflictModal } from "@/components/modals/slot-conflict-modal";
+import { TimetableChangePrompt } from "@/components/timetable/timetable-change";
 import { TimetableSetup } from "@/components/timetable/timetable-setup";
 import { resolveTimetable } from "@/utils/published-timetable";
 import { DaySchedule } from "@/components/timetable/day-schedule";
@@ -79,6 +80,7 @@ export default function TimetableScreen() {
     slots,
     account,
     even2027,
+    changeReviews,
     conflicts,
     lastGeneratedAt,
     isLoading,
@@ -120,6 +122,7 @@ export default function TimetableScreen() {
   const [dismissedAccount, setDismissedAccount] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const batchPrompt = needsBatch && dismissedAccount !== account && params.wear !== "1";
+  const pendingChange = changeReviews.find((change) => !even2027.changes?.[change.id]);
   const unresolvedConflictCount = conflicts.filter(
     (c) => c.resolvedChoice === null,
   ).length;
@@ -383,6 +386,12 @@ export default function TimetableScreen() {
           </View>
         )}
       </ScrollView>
+
+      {pendingChange && isFocused && published && !isAttendanceLoading && !refreshing &&
+        !settingsOpen && !batchPrompt && !showSlotConflictModal && !showTimetableExport &&
+        !showWearTimetableModal && params.wear !== "1" && (
+          <TimetableChangePrompt key={pendingChange.id} change={pendingChange} />
+        )}
 
       {(settingsOpen || (isFocused && batchPrompt)) && (
         <TimetableSetup

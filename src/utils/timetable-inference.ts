@@ -107,7 +107,7 @@ type ParseFailureReason =
   | "invalid_time_range"
   | "invalid_date";
 
-const parseTimeToMinutes = (value: string): number | null => {
+export const parseTimeToMinutes = (value: string): number | null => {
   const match = value.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
   if (!match) return null;
 
@@ -127,7 +127,7 @@ const parseTimeToMinutes = (value: string): number | null => {
 export const snapTimetableMinutes = (minutes: number): number =>
   Math.round(minutes / 30) * 30;
 
-const minutesToTime = (minutes: number): string => {
+export const minutesToTime = (minutes: number): string => {
   const clamped = Math.max(0, Math.min(24 * 60, minutes));
   const hour = Math.floor(clamped / 60);
   const minute = clamped % 60;
@@ -173,7 +173,7 @@ const getIsoWeekKey = (date: Date): string => {
   return `${isoYear}-${weekNo.toString().padStart(2, "0")}`;
 };
 
-const getStartOfIsoWeekUtcMs = (timestampMs: number): number => {
+export const getStartOfIsoWeekUtcMs = (timestampMs: number): number => {
   const date = new Date(timestampMs);
   const day = date.getUTCDay() || 7;
   date.setUTCHours(0, 0, 0, 0);

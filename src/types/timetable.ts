@@ -88,7 +88,20 @@ export interface PublishedSchedule {
   choices: ScheduleChoice[];
 }
 
+export type ClassTime = Pick<TimetableSlot, "dayOfWeek" | "startTime" | "endTime">;
+
+export interface TimetableChange {
+  id: string;
+  moves: { from: TimetableSlot; to: ClassTime }[];
+}
+
+export type TimetableDecision = "apply" | "keep" | "later";
+
 export interface TimetablePreferences {
+  changes?: Record<string, {
+    decision: TimetableDecision;
+    moves: { slotId: string; to: ClassTime }[];
+  }>;
   source?: "published" | "attendance";
   semester?: TimetableSemester;
   branch?: TimetableBranch;

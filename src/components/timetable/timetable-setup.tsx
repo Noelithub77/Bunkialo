@@ -9,6 +9,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { PopupSheet, SheetIconButton } from "@/components/ui/popup-sheet";
+import { availableChanges, decideChange } from "@/utils/timetable-changes";
+import { ChangePreview } from "./timetable-change";
 import { SectionPicker } from "./section-picker";
 
 function Choices<T extends string | number>({
@@ -53,13 +55,17 @@ export function TimetableSetup({
   onSave: () => void;
 }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
-  const { account, even2027, savePreferences } = useTimetableStore();
+  const { account, even2027, savePreferences, changeReviews } = useTimetableStore();
   const [draft, setDraft] = useState<TimetablePreferences>(even2027);
   const profile = resolveTimetable(account, draft);
   const { semester, branch, batch, batches, choices, source, automaticBatch } = profile;
   const [editProfile, setEditProfile] = useState(!semester || !branch);
   const [expanded, setExpanded] = useState<string | null>(null);
 
+  const current = resolveTimetable(account, even2027);
+  const sameSchedule = semester === current.semester && branch === current.branch && batch === current.batch &&
+    choices.every((group, index) => group.selected === current.choices[index]?.selected);
+  const reviews = sameSchedule ? availableChanges(changeReviews, draft.changes) : [];
   const isDefault = Object.keys(draft).length === 0;
   // Saving a reset can reopen the batch prompt for an ambiguous roll number.
   const canSave = source === "attendance" || !!profile.schedule || (!batchPrompt && isDefault);
@@ -156,6 +162,22 @@ export function TimetableSetup({
                     setExpanded(null);
                   }}
                 />
+              </View>
+            )}
+            {!batchPrompt && reviews.length > 0 && (
+              <View className="gap-3">
+                <Text className="font-semibold" style={heading}>Weekly changes</Text>
+                {reviews.map((change) => (
+                  <View key={change.id} className="gap-3 rounded-2xl border p-3" style={{ borderColor: theme.sheetBorder }}>
+                    <ChangePreview change={change} />
+                    <Choices
+                      values={["keep", "apply"] as const}
+                      selected={draft.changes?.[change.id]?.decision === "apply" ? "apply" : "keep"}
+                      label={(value) => value === "keep" ? "Original" : change.moves.length === 2 ? "Swapped" : "New time"}
+                      onSelect={(value) => setDraft(decideChange(draft, change, value))}
+                    />
+                  </View>
+                ))}
               </View>
             )}
             {!batchPrompt && choices.map((group) => {

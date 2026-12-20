@@ -53,11 +53,13 @@ export function publishedSlots(
     ...timetable.schedule.classes,
     ...timetable.choices.flatMap(({ selected }) => selected?.classes ?? []),
   ];
+  // Sync appends the current term after retained courses with the same code.
+  const byCode = new Map(attendance.map((course) => [
+    course.courseCode?.replace(/\s/g, "").toUpperCase(), course,
+  ]));
   const result: TimetableSlot[] = [];
   for (const [dayOfWeek, startTime, endTime, sessionType, code, faculty, room] of classes) {
-    const match = attendance.find((course) =>
-      course.courseCode?.replace(/\s/g, "").toUpperCase() === code,
-    );
+    const match = byCode.get(code);
     // Old attendance for a repeated code must not hide a new published class.
     const courseId = match && hiddenCourses[match.courseId]?.reason !== "auto-semester"
       ? match.courseId

@@ -45,6 +45,17 @@ Lunch is a day-view divider. It stays out of class exports, reminders, widgets a
 
 Tap an instructor’s name on a class or section to open their directory profile. Co-teachers have separate links. Match `facultyProfileIds` against each PDF’s full course legend when names overlap. Leave unlisted instructors such as Joms Antony as plain text until a matching directory entry exists.
 
+## Weekly changes from attendance
+
+When you open **Timetable**, Bunkialo compares completed attendance records on this device with your confirmed published classes. It ignores start times within 30 minutes of the scheduled start. It offers a change in two cases.
+
+- **Swap classes** when two courses appear in each other’s periods in the same week.
+- **Move class** when a course appears at the same new weekday and start time in two different weeks and the original period is clear.
+
+The preview shows the original and proposed starts. Accepting changes the weekly schedule, including the dashboard, exports and future watch syncs. Class duration, room and instructor stay with the course. A change cannot occupy lunch, another class or a pending elective. If a later attendance entry shows the original time again, the app drops the unconfirmed suggestion.
+
+**Keep original** leaves the timetable alone. Closing the prompt also leaves the timetable unchanged and saves the proposal for later. Revisit either choice under **Timetable → gear → Weekly changes** and tap **Save**. Decisions stay on the device for the signed-in account, semester, branch and batch. Resetting timetable setup clears them. Attendance history and Bunks stay intact.
+
 ## Change a selection or use attendance
 
 Tap the settings icon in **Timetable** to change the source, semester, branch, batch or individual sections. Tap the branch and semester row to edit it. Changing the branch or semester clears the previous batch and section choices. **Clear selection** brings a group back to the day view. Tap the reset arrow and **Save** to restore the account’s default source, semester, branch and batch. This clears all elective and shared section choices. The day view offers them again, and the batch popup returns if the roll number alone cannot determine a batch. Closing without saving discards the draft.
@@ -55,11 +66,11 @@ Choices are stored on this device for the signed-in account. Signing out or chan
 
 ## Updating the next semester
 
-- Edit [the timetable data](../src/data/timetable.ts). Update the term identifier and label, intake years, semester and batch counts, branch mappings, courses and schedule pages together. The settings options use the same data.
+- Edit [the timetable data](../src/data/timetable.ts). Update the term identifier, label, attendance date range, intake years, semester and batch counts, branch mappings, courses and schedule pages together. The settings options use the same data.
 - Preserve the printed start and end times, lab spans, section identifiers, instructors and rooms. The [extraction notes](../plan/even-2027-timetable/summary.md) describe the exceptions.
 - Change [the resolver](../src/utils/published-timetable.ts) only when the selection rules change. Use a new term key for preferences in the [timetable store](../src/stores/timetable-store.ts). Reusing a section identifier across terms can silently select the wrong course.
 - Run the [published schedule tests](../tests/unit/utils/published-timetable.test.ts) and the attendance fallback tests together.
 
 ```sh
-pnpm exec vitest run tests/unit/utils/published-timetable.test.ts tests/unit/utils/timetable-inference.test.ts
+pnpm exec vitest run tests/unit/utils/published-timetable.test.ts tests/unit/utils/timetable-inference.test.ts tests/unit/utils/timetable-changes.test.ts tests/unit/services/timetable-setup.test.ts
 ```

@@ -1,6 +1,11 @@
 import type { PublishedClass, PublishedSchedule, ScheduleChoice } from "@/types";
 
-export const term = { id: "even-2027", label: "Even 2027" } as const;
+export const term = {
+  id: "even-2027",
+  label: "Even 2027",
+  startsOn: "2026-12-21",
+  endsOn: "2027-06-30",
+} as const;
 
 export const intakes = [
   { year: 2025, semester: 4, batchCount: 4 },
