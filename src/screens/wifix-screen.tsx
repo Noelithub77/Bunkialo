@@ -21,7 +21,7 @@ import { useWifixStore } from "@/stores/wifix-store";
 import type { WifixConnectivityResult } from "@/types";
 import { summarizeWifixFailure, wifixLogger } from "@/utils/wifix-logger";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { LinearGradient } from "expo-linear-gradient";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
@@ -80,13 +80,9 @@ async function performAction(action: keyof typeof actions) {
       password: credentials.password,
     });
     if (!login.success) {
-      return { ...current.status, detail: "Sign-in failed. Try again or check the logs." };
+      return { ...current.status, title: "Sign-in failed" };
     }
-    const verified = connectionFor(await checkConnectivity());
-    if (verified.status.action === "logout") {
-      Toast.show("Connected to campus Wi-Fi", { type: "success" });
-    }
-    return verified.status;
+    return connectionFor(await checkConnectivity()).status;
   } catch (error) {
     const failure = summarizeWifixFailure(error);
     wifixLogger.error(`WiFix screen: ${failure.title} | ${failure.rawMessage}`);
@@ -94,30 +90,23 @@ async function performAction(action: keyof typeof actions) {
   }
 }
 
-function Signal({ color, busy }: { color: string; busy: boolean }) {
+function WifixLogo({ color }: { color: string }) {
   return (
     <View
       className="h-[160px] w-[160px] items-center justify-center rounded-full border"
-      style={{ borderColor: color + "1A", backgroundColor: color + "04" }}
+      style={{ borderColor: color + "24", backgroundColor: color + "06" }}
     >
       <View
-        className="h-[124px] w-[124px] items-center justify-center rounded-full border"
-        style={{ borderColor: color + "2B", backgroundColor: color + "06" }}
+        className="h-[136px] w-[136px] items-center justify-center rounded-full border"
+        style={{ borderColor: color + "55", backgroundColor: Colors.black }}
       >
-        <View
-          className="h-[88px] w-[88px] items-center justify-center overflow-hidden rounded-full border"
-          style={{ borderColor: color + "66" }}
-        >
-          <LinearGradient
-            colors={[color + "30", color + "04"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0.9, y: 1 }}
-            style={{ position: "absolute", inset: 0 }}
-          />
-          {busy ? <ActivityIndicator size="large" color={color} /> : (
-            <Ionicons name="wifi" size={44} color={color} />
-          )}
-        </View>
+        <Image
+          source={require("../../assets/icons/wifix.png")}
+          style={{ width: 132, height: 132, borderRadius: 66 }}
+          contentFit="contain"
+          accessibilityIgnoresInvertColors
+          accessible={false}
+        />
       </View>
     </View>
   );
@@ -183,18 +172,19 @@ export default function WifixScreen() {
 
         <View className="w-full max-w-[480px] grow justify-center self-center">
           <View className="items-center pb-9 pt-8">
-            <Signal color={signalColor} busy={busy} />
-            <View accessibilityLiveRegion="polite" className="mt-5 items-center gap-1.5">
-              <Text className="text-center text-[22px] font-semibold" style={{ color: isDark ? Colors.gray[200] : theme.text }}>
-                {pending ? actions[pending].busy : status.title}
-              </Text>
-              <Text className="min-h-5 text-center text-sm leading-5" style={{ color: theme.textSecondary }}>
-                {busy ? "" : status.detail}
-              </Text>
-            </View>
+            <WifixLogo color={signalColor} />
+            <Text
+              accessibilityLiveRegion="polite"
+              className="mt-5 text-center text-[20px] font-semibold"
+              style={{ color: isDark ? Colors.gray[200] : theme.text }}
+            >
+              {pending ? actions[pending].busy : status.title}
+            </Text>
 
-            <View className="mt-5 min-h-[48px]">
-              {!busy && action && (
+            <View className="mt-5 min-h-[48px] justify-center">
+              {busy ? (
+                <ActivityIndicator size="small" color={signalColor} />
+              ) : action && (
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => setPending(action)}
@@ -228,13 +218,20 @@ export default function WifixScreen() {
               onPress={() => setShowLogs(true)}
             />
           </SettingsGroup>
-          <ExternalLink
-            href="https://wifix.iiitk.in/"
-            className="mt-2 self-center px-3 py-3 text-[13px]"
-            style={{ color: theme.textSecondary }}
-          >
-            wifix.iiitk.in <Ionicons name="open-outline" size={13} color={theme.textSecondary} />
-          </ExternalLink>
+          <View className="mt-3 items-center">
+            <ExternalLink href="https://wifix.iiitk.in/" asChild>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="Open wifix.iiitk.in"
+                className="min-h-[44px] flex-row items-center justify-center gap-1.5 rounded-full px-4 active:opacity-60"
+              >
+                <Text className="text-[13px] font-medium" style={{ color: theme.textSecondary }}>
+                  wifix.iiitk.in
+                </Text>
+                <Ionicons name="open-outline" size={14} color={theme.textSecondary} />
+              </Pressable>
+            </ExternalLink>
+          </View>
         </View>
       </ScrollView>
       <WifixLogModal visible={showLogs} onClose={() => setShowLogs(false)} />
