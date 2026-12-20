@@ -127,80 +127,90 @@ export const AllBunksContent = () => {
         />
       </ScrollView>
 
-      <AttendanceNoteModal
-        kind="presence"
-        visible={isPresenceInputVisible}
-        onClose={closeModal}
-        onConfirm={(note) => {
-          if (activeModal?.type === "presence-input") {
-            handleConfirmPresentAbsences(note, {
-              courseId: activeModal.courseId,
-              record: activeModal.record,
-            });
+      {isPresenceInputVisible && (
+        <AttendanceNoteModal
+          kind="presence"
+          visible={isPresenceInputVisible}
+          onClose={closeModal}
+          onConfirm={(note) => {
+            if (activeModal?.type === "presence-input") {
+              handleConfirmPresentAbsences(note, {
+                courseId: activeModal.courseId,
+                record: activeModal.record,
+              });
+            }
+          }}
+        />
+      )}
+
+      {isDLInputVisible && (
+        <AttendanceNoteModal
+          kind="duty-leave"
+          visible={isDLInputVisible}
+          onClose={closeModal}
+          onConfirm={(note) => {
+            if (activeModal?.type === "dl-input") {
+              handleConfirmDLAbsences(note, {
+                courseId: activeModal.courseId,
+                record: activeModal.record,
+              });
+            }
+          }}
+        />
+      )}
+
+      {isDutyLeaveListVisible && (
+        <DutyLeaveModal
+          visible={isDutyLeaveListVisible}
+          dutyLeaves={allDutyLeaves}
+          onClose={closeModal}
+          onRemove={(courseId, bunkId) =>
+            openModal({ type: "confirm-remove-dl", courseId, bunkId })
           }
-        }}
-      />
+        />
+      )}
 
-      <AttendanceNoteModal
-        kind="duty-leave"
-        visible={isDLInputVisible}
-        onClose={closeModal}
-        onConfirm={(note) => {
-          if (activeModal?.type === "dl-input") {
-            handleConfirmDLAbsences(note, {
-              courseId: activeModal.courseId,
-              record: activeModal.record,
-            });
-          }
-        }}
-      />
+      {isUnknownStatusVisible && (
+        <UnknownStatusModal
+          visible={isUnknownStatusVisible}
+          courses={visibleAttendanceCourses}
+          bunkCourses={visibleBunkCourses}
+          onClose={closeModal}
+          onRevert={handleRevertUnknown}
+          onConfirmPresent={applyUnknownPresent}
+          onConfirmAbsent={(courseId, record) => {
+            applyUnknownAbsent(courseId, record);
+          }}
+        />
+      )}
 
-      <DutyLeaveModal
-        visible={isDutyLeaveListVisible}
-        dutyLeaves={allDutyLeaves}
-        onClose={closeModal}
-        onRemove={(courseId, bunkId) =>
-          openModal({ type: "confirm-remove-dl", courseId, bunkId })
-        }
-      />
-
-      <UnknownStatusModal
-        visible={isUnknownStatusVisible}
-        courses={visibleAttendanceCourses}
-        bunkCourses={visibleBunkCourses}
-        onClose={closeModal}
-        onRevert={handleRevertUnknown}
-        onConfirmPresent={applyUnknownPresent}
-        onConfirmAbsent={(courseId, record) => {
-          applyUnknownAbsent(courseId, record);
-        }}
-      />
-
-      <ConfirmModal
-        visible={isConfirmVisible}
-        title={confirmContent.title}
-        message={confirmContent.message}
-        confirmText={confirmContent.confirmText}
-        variant="destructive"
-        icon="warning"
-        onCancel={closeModal}
-        onConfirm={() => {
-          if (!activeModal) return;
-          if (activeModal.type === "confirm-remove-dl") {
-            handleConfirmRemoveDL(activeModal.courseId, activeModal.bunkId);
-          } else if (activeModal.type === "confirm-remove-present") {
-            handleConfirmRemovePresent(
-              activeModal.courseId,
-              activeModal.bunkId,
-            );
-          } else if (activeModal.type === "confirm-unknown-absent") {
-            handleConfirmUnknownAbsent(
-              activeModal.courseId,
-              activeModal.record,
-            );
-          }
-        }}
-      />
+      {isConfirmVisible && (
+        <ConfirmModal
+          visible={isConfirmVisible}
+          title={confirmContent.title}
+          message={confirmContent.message}
+          confirmText={confirmContent.confirmText}
+          variant="destructive"
+          icon="warning"
+          onCancel={closeModal}
+          onConfirm={() => {
+            if (!activeModal) return;
+            if (activeModal.type === "confirm-remove-dl") {
+              handleConfirmRemoveDL(activeModal.courseId, activeModal.bunkId);
+            } else if (activeModal.type === "confirm-remove-present") {
+              handleConfirmRemovePresent(
+                activeModal.courseId,
+                activeModal.bunkId,
+              );
+            } else if (activeModal.type === "confirm-unknown-absent") {
+              handleConfirmUnknownAbsent(
+                activeModal.courseId,
+                activeModal.record,
+              );
+            }
+          }}
+        />
+      )}
     </>
   );
 };

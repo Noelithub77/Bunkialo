@@ -3,26 +3,28 @@ import {
     getCurrentAndNextClass,
     useTimetableStore,
 } from "@/stores/timetable-store";
-import { router } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { QuickGlanceCard } from "./quick-glance-card";
 
 export function UpNextSection() {
-  const { slots } = useTimetableStore();
+  const slots = useTimetableStore((state) => state.slots);
   const [currentTime, setCurrentTime] = useState(() => new Date());
 
-  // Update time every minute
-  const updateTime = useCallback(() => {
-    setCurrentTime(new Date());
-  }, []);
-
-  // Auto-refresh every minute
-  useEffect(() => {
-    const interval = setInterval(updateTime, 60000); // 60 seconds
-    return () => clearInterval(interval);
-  }, [updateTime]);
+  // Tick on minute boundaries only while Dashboard is focused.
+  useFocusEffect(
+    useCallback(() => {
+      let timer: ReturnType<typeof setTimeout>;
+      const tick = () => {
+        setCurrentTime(new Date());
+        timer = setTimeout(tick, 60_000 - (Date.now() % 60_000));
+      };
+      tick();
+      return () => clearTimeout(timer);
+    }, []),
+  );
 
   // Calculate next class and meal
   const { currentClass, nextClass } = useMemo(

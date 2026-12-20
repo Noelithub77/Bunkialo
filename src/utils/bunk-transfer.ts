@@ -1,4 +1,4 @@
-import { format } from "date-fns/format";
+import { formatWeekdayFull } from "@/utils/date-format";
 import type { CourseBunkData } from "@/types";
 import { getDisplayName } from "@/stores/bunk-store";
 
@@ -71,7 +71,7 @@ export const buildBunkTransferRows = (
       rows.push({
         courseName: displayName,
         date: isoDate,
-        day: format(new Date(`${isoDate}T00:00:00`), "EEEE"),
+        day: formatWeekdayFull(isoDate),
         slot: normalizeSlotFromBunk(bunk.date, bunk.timeSlot),
         type: bunk.isDutyLeave ? "DL" : "BUNK",
       });

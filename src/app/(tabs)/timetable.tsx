@@ -1,13 +1,10 @@
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { scheduleDeferredTask } from "@/utils/scheduling";
-import { SlotConflictModal } from "@/components/modals/slot-conflict-modal";
 import { TimetableChangePrompt } from "@/components/timetable/timetable-change";
 import { TimetableSetup } from "@/components/timetable/timetable-setup";
 import { resolveTimetable } from "@/utils/published-timetable";
 import { DaySchedule } from "@/components/timetable/day-schedule";
 import { DaySelector } from "@/components/timetable/day-selector";
-import { CalendarExportModal } from "@/components/modals/calendar-export-modal";
-import { WearTimetableModal } from "@/components/timetable/wear-timetable-modal";
 import { UpNextCarousel } from "@/components/timetable/upnext-carousel";
 import { Container } from "@/components/ui/container";
 import { GradientCard } from "@/components/ui/gradient-card";
@@ -26,7 +23,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useGlobalSearchParams, useIsFocused } from "expo-router";
 import type { ErrorBoundaryProps } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -70,6 +67,22 @@ function defaultDay(now: Date): DayOfWeek {
   const weekdays = [1, 1, 2, 3, 4, 5, 1] as const;
   return weekdays[now.getDay()];
 }
+
+const SlotConflictModal = lazy(() =>
+  import("@/components/modals/slot-conflict-modal").then((mod) => ({
+    default: mod.SlotConflictModal,
+  })),
+);
+const CalendarExportModal = lazy(() =>
+  import("@/components/modals/calendar-export-modal").then((mod) => ({
+    default: mod.CalendarExportModal,
+  })),
+);
+const WearTimetableModal = lazy(() =>
+  import("@/components/timetable/wear-timetable-modal").then((mod) => ({
+    default: mod.WearTimetableModal,
+  })),
+);
 
 export default function TimetableScreen() {
   const colorScheme = useColorScheme();
@@ -432,30 +445,38 @@ export default function TimetableScreen() {
       )}
 
       {showTimetableExport && (
-        <CalendarExportModal
-          onClose={() => setShowTimetableExport(false)}
-          slots={displaySlots}
-        />
+        <Suspense fallback={null}>
+          <CalendarExportModal
+            onClose={() => setShowTimetableExport(false)}
+            slots={displaySlots}
+          />
+        </Suspense>
       )}
 
       {showWearTimetableModal && (
-        <WearTimetableModal
-          accountSlotCount={displaySlots.length}
-          messDayCount={MESS_MENU.length}
-          lastSyncedAt={wearLastSyncedAt}
-          onClose={() => setShowWearTimetableModal(false)}
-          onSync={handleSyncToWear}
-        />
+        <Suspense fallback={null}>
+          <WearTimetableModal
+            accountSlotCount={displaySlots.length}
+            messDayCount={MESS_MENU.length}
+            lastSyncedAt={wearLastSyncedAt}
+            onClose={() => setShowWearTimetableModal(false)}
+            onSync={handleSyncToWear}
+          />
+        </Suspense>
       )}
 
-      <SlotConflictModal
-        visible={showSlotConflictModal && conflicts.length > 0}
-        conflicts={conflicts}
-        onResolve={resolveConflict}
-        onResolveAllPreferred={resolveAllPreferred}
-        onRevertConflict={revertConflictResolution}
-        onClose={() => setShowSlotConflictModal(false)}
-      />
+      {showSlotConflictModal && conflicts.length > 0 && (
+        <Suspense fallback={null}>
+          <SlotConflictModal
+            visible
+            conflicts={conflicts}
+            onResolve={resolveConflict}
+            onResolveAllPreferred={resolveAllPreferred}
+            onRevertConflict={revertConflictResolution}
+            onClose={() => setShowSlotConflictModal(false)}
+          />
+        </Suspense>
+      )}
     </Container>
   );
 }

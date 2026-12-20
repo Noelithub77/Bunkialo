@@ -28,8 +28,7 @@ import {
 } from "@/utils/html-parser";
 import { getOuterHTML } from "domutils";
 import type { Document, Element } from "domhandler";
-import { isValid } from "date-fns/isValid";
-import { parse } from "date-fns/parse";
+import { parseMoodleDateString } from "@/utils/date-format";
 import { api } from "./api";
 
 type FileManagerRepository = {
@@ -76,26 +75,7 @@ const parseTimestamp = (value: string | null): number | null => {
   if (!Number.isNaN(parsed)) return parsed;
 
   const normalized = normalizeText(value);
-  const reference = new Date();
-  const knownFormats = [
-    "EEEE, d MMMM yyyy, h:mm a",
-    "EEEE, dd MMMM yyyy, h:mm a",
-    "d MMMM yyyy, h:mm a",
-    "dd MMMM yyyy, h:mm a",
-    "EEEE, d MMM yyyy, h:mm a",
-    "EEEE, dd MMM yyyy, h:mm a",
-    "d MMM yyyy, h:mm a",
-    "dd MMM yyyy, h:mm a",
-  ] as const;
-
-  for (const format of knownFormats) {
-    const candidate = parse(normalized, format, reference);
-    if (isValid(candidate)) {
-      return candidate.getTime();
-    }
-  }
-
-  return null;
+  return parseMoodleDateString(normalized);
 };
 
 const parseTimestampFromDateText = (value: string | null): number | null => {

@@ -10,7 +10,7 @@ import {
 } from "@/stores/feedback-autofill-store";
 import { extractCourseCode, extractCourseName } from "@/utils/course-name";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { formatDistanceToNow } from "date-fns/formatDistanceToNow";
+import { formatDistanceToNowWithSuffix } from "@/utils/date-format";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
@@ -161,7 +161,7 @@ export default function CourseFeedbackScreen() {
         : activity === "verifying"
           ? "Verifying with LMS"
           : lastCheckedAt
-            ? `Checked ${formatDistanceToNow(new Date(lastCheckedAt), { addSuffix: true })}`
+            ? `Checked ${formatDistanceToNowWithSuffix(lastCheckedAt)}`
             : "Not checked yet";
 
   return (

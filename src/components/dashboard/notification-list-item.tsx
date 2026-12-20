@@ -4,7 +4,7 @@ import { Colors } from "@/constants/theme";
 import { notificationAppearance } from "@/utils/portal-notification";
 import type { NotificationInboxItem } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { formatDistanceToNowStrict } from "date-fns/formatDistanceToNowStrict";
+import { formatCompactDistanceToNow } from "@/utils/date-format";
 import { Image } from "expo-image";
 import { Pressable, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -33,16 +33,8 @@ interface NotificationListItemProps {
   onClear: () => void;
 }
 
-const compactTime = (timestamp: string): string => {
-  if (!Number.isFinite(Date.parse(timestamp))) return "";
-  return formatDistanceToNowStrict(new Date(timestamp))
-    .replace(/ seconds?/, "s")
-    .replace(/ minutes?/, "m")
-    .replace(/ hours?/, "h")
-    .replace(/ days?/, "d")
-    .replace(/ months?/, "mo")
-    .replace(/ years?/, "y");
-};
+const compactTime = (timestamp: string): string =>
+  formatCompactDistanceToNow(timestamp);
 
 export function NotificationListItem({
   item,

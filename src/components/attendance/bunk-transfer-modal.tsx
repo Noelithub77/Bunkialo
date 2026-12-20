@@ -15,7 +15,7 @@ import {
   type BunkTransferScope,
 } from "@/utils/bunk-transfer";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { format } from "date-fns/format";
+import { formatDayMonthYear } from "@/utils/date-format";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import { readAsStringAsync } from "expo-file-system/legacy";
@@ -258,10 +258,7 @@ export const BunkTransferModal = ({
 
       for (const op of ops) {
         if (op.kind === "create") {
-          const formattedDate = format(
-            new Date(`${op.dateIso}T00:00:00`),
-            "dd MMM yyyy",
-          );
+          const formattedDate = formatDayMonthYear(op.dateIso);
           addBunk(op.courseId, {
             date: formattedDate,
             description: "Imported bunk",

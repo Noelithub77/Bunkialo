@@ -7,8 +7,7 @@ import type {
   PortalAttendanceStatus,
   PortalCourseSessions,
 } from "@/types";
-import { format } from "date-fns/format";
-import { parseISO } from "date-fns/parseISO";
+import { formatAttendanceSessionDate } from "@/utils/date-format";
 import {
   getPortalAttendance,
   getPortalCourseSessions,
@@ -45,7 +44,7 @@ const toRecord = (
   session: PortalCourseSessions["sessions"][number],
 ): AttendanceRecord => {
   const status = statusLabels[session.status];
-  const dateLabel = format(parseISO(session.date), "EEE d MMM yyyy");
+  const dateLabel = formatAttendanceSessionDate(session.date);
   return {
     sessionId: session.sessionId,
     termId,
