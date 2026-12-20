@@ -397,8 +397,9 @@ export default function TimetableScreen() {
         )}
       </ScrollView>
 
-      {isFocused && (settingsOpen || batchPrompt) && (
+      {(settingsOpen || (isFocused && batchPrompt)) && (
         <TimetableSetup
+          visible={isFocused}
           key={batchPrompt ? `batch-${account}` : account}
           batchPrompt={batchPrompt}
           onSave={() => {

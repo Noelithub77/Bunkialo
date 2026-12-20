@@ -1,3 +1,4 @@
+import { FacultyPills } from "./class-details";
 import { Colors } from "@/constants/theme";
 import { courses } from "@/data/timetable";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -45,12 +46,11 @@ export function SectionPicker({
                 {shared ? room : courses[code]}
               </Text>
               {!shared && (
-                <View className="flex-row flex-wrap gap-1.5">
-                  {[faculty, room].map((value) => (
-                    <Text key={value} className="max-w-full rounded-full px-2 py-1 text-xs" style={{ color: theme.textSecondary, backgroundColor: theme.group }}>
-                      {value}
-                    </Text>
-                  ))}
+                <View className="flex-row flex-wrap items-center gap-1.5">
+                  <FacultyPills faculty={faculty} />
+                  <Text className="max-w-full rounded-full px-2 py-1 text-xs" style={{ color: theme.textSecondary, backgroundColor: theme.group }}>
+                    {room}
+                  </Text>
                 </View>
               )}
             </View>

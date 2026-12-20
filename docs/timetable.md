@@ -37,6 +37,14 @@ Tap **Choose** in the day view to expand the options. Identify your elective by 
 
 Until you choose, the alternatives stay in the day view. Only confirmed classes appear in **Up next**, the dashboard, calendar exports, widgets and the timetable you send to your watch.
 
+## Lunch breaks and faculty profiles
+
+The green lunch divider uses the periods immediately before and after the lunch column in the published batch page. All batches in each semester share the same times. Semester 4 has lunch from 1 to 2 pm, semester 6 from 1:25 to 2:30 pm and semester 8 from 2 to 3 pm. A longer gap can include ordinary breaks on either side. Days without classes or pending choices stay empty. The attendance fallback has no published lunch period.
+
+Lunch is a day-view divider. It stays out of class exports, reminders, widgets and watch sync. Check the lunch column on each batch page when updating `lunchPeriods`.
+
+Tap an instructor’s name on a class or section to open their directory profile. Co-teachers have separate links. Match `facultyProfileIds` against each PDF’s full course legend when names overlap. Leave unlisted instructors such as Joms Antony as plain text until a matching directory entry exists.
+
 ## Change a selection or use attendance
 
 Tap the settings icon in **Timetable** to change the source, semester, branch, batch or individual sections. Tap the branch and semester row to edit it. Changing the branch or semester clears the previous batch and section choices. **Clear selection** brings a group back to the day view. Tap the reset arrow and **Save** to restore the account’s default source, semester, branch and batch. This clears all elective and shared section choices. The day view offers them again, and the batch popup returns if the roll number alone cannot determine a batch. Closing without saving discards the draft.

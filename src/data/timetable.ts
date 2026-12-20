@@ -22,6 +22,13 @@ export function isTimetableBranch(code: string): code is keyof typeof branches {
 export const branchCodes = Object.keys(branches).filter(isTimetableBranch);
 export const semesters = intakes.map(({ semester }) => semester);
 
+// The period headers on every batch page place lunch between these times.
+export const lunchPeriods = {
+  4: { startTime: "13:00", endTime: "14:00" },
+  6: { startTime: "13:25", endTime: "14:30" },
+  8: { startTime: "14:00", endTime: "15:00" },
+} satisfies Record<(typeof semesters)[number], { startTime: string; endTime: string }>;
+
 type Programme = (typeof branches)[keyof typeof branches]["programme"];
 type SemesterPages = Record<Programme, Record<number, PublishedSchedule>>;
 
@@ -75,6 +82,79 @@ export const courses = {
   IOE423: "Large Language Models Security and Prompt Engineering",
   ECS421: "Design of Digital Integrated Circuits",
   ECS423: "Robotics and Automation",
+};
+
+// Pinned to the instructors in the published course legends. Short names can be ambiguous.
+export const facultyProfileIds: Readonly<Partial<Record<string, string>>> = {
+  Abin: "dr-abin-oommen-philip",
+  Alkha: "dr-alkha-mohan",
+  Amit: "dr-amit-kumar-roy",
+  Ananth: "dr-ananth-a",
+  Angel: "dr-angel-thomas",
+  Anitha: "ms-anitha-ambat",
+  Anu: "dr-anu-maria-sebastian",
+  Asha: "dr-asha-sebastian",
+  Athira: "dr-athira-b",
+  Balasubramanian: "dr-balasubramanian-p",
+  Binu: "dr-binu-m",
+  Chinju: "dr-chinju-john",
+  Christina: "dr-christina-terese-joseph",
+  Cinu: "dr-cinu-c-kiliroor",
+  Debabrata: "mr-debabrata-dalai",
+  Debarati: "dr-debarati-ganguly",
+  Deepak: "dr-deepak-jose",
+  Della: "dr-della-thomas",
+  Dhakshayani: "dr-dhakshayani-j",
+  Divya: "dr-divya-sindhu-lekha",
+  Ebin: "dr-ebin-deni-raj",
+  Emy: "dr-emy-mariam-george",
+  Fasila: "dr-fasila-k-a",
+  Guravaiah: "dr-koppala-guravaiah",
+  Jai: "dr-s-jai-ganesh",
+  Jaisooraj: "dr-jaisooraj-j",
+  Jayakrushna: "dr-jayakrushna-sahoo",
+  Jeena: "dr-jeena-thomas",
+  Jobin: "dr-jobin-jose",
+  John: "dr-john-paul-martin",
+  Kala: "dr-kala-s",
+  Kanchan: "dr-kanchan-lata-kashyap",
+  Krishnendhu: "dr-krishnendhu-s-p",
+  Lakshmi: "dr-lakshmi-n-s",
+  Lavanya: "dr-lavanya-settipalli",
+  Leena: "dr-leena-mary",
+  Lidiya: "dr-lidiya-lilly-thampi",
+  Mahima: "dr-mahima-mary-mathews",
+  Manjith: "dr-manjith-b-c",
+  Manu: "dr-manu-madhavan",
+  Mathew: "dr-mathew-c-d",
+  Milind: "dr-milind-thomas-themalil",
+  Minu: "dr-minu-a-pillai",
+  Mirothali: "dr-mirothali-chand-c",
+  Murugan: "dr-murugan-d",
+  Nandini: "dr-nandini-j-warrier",
+  Nayana: "dr-nayana-p-g",
+  Panchami: "dr-panchami-v",
+  Priyadarshini: "dr-priyadharshini-s",
+  Rajesh: "dr-rajesh-g",
+  Ram: "prof-ram-bilas-pachori",
+  Reetha: "dr-reetha-thomas",
+  Renu: "dr-renu-mary-daniel",
+  Rosebell: "dr-rosebell-paul",
+  Rubell: "dr-rubell-marion-lincy-g",
+  Santhos: "dr-santhos-kumar-a",
+  Sara: "dr-sara-renjit",
+  Shajulin: "dr-shajulin-benedict",
+  Silambarasan: "dr-e-silambarasan",
+  Sivaiah: "dr-sivaiah-bellamkonda",
+  Sreeja: "dr-sreeja-m-u",
+  Suchithra: "dr-suchithra-m-s",
+  Suriya: "dr-suriyapriya-k",
+  Sushitha: "dr-sushitha-susan-joseph",
+  Syamala: "dr-syamala-s",
+  Unnikrishnan: "dr-unnikrishnan-k-n",
+  Venkatesh: "dr-venkatesh-s",
+  Victer: "dr-p-victer-paul",
+  Vineeth: "dr-vineeth-palliyembil",
 };
 
 // Each class lists weekday (Monday = 1), start, end, session, course, instructor and room.

@@ -1,6 +1,7 @@
 import { CardGlow } from "@/components/ui/card-glow";
 import { PendingClass } from "./pending-class";
-import { pendingPeriods, type ResolvedTimetable } from "@/utils/published-timetable";
+import type { ResolvedTimetable } from "@/utils/published-timetable";
+import { dayPeriods } from "@/utils/timetable-day";
 import { ClassDetails, LabBadge } from "./class-details";
 import { timetableColor } from "@/utils/course-color";
 import { Colors } from "@/constants/theme";
@@ -19,11 +20,6 @@ interface DayScheduleProps {
   timetable: ResolvedTimetable;
   selectedDay: DayOfWeek;
 }
-
-const timeToMinutes = (time: string): number => {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-};
 
 const formatBreakDuration = (gapMinutes: number): string => {
   if (gapMinutes < 60) {
@@ -65,27 +61,11 @@ export function DaySchedule({
       : ([courseColor + "28", courseColor + "12", "#FFFFFF"] as const);
   };
 
-  const daySlots = useMemo(() => {
-    const sortedSlots = [
-      ...slots.filter((s) => s.dayOfWeek === selectedDay),
-      ...pendingPeriods(timetable, selectedDay),
-    ].sort((a, b) => a.startTime.localeCompare(b.startTime));
-
-    return sortedSlots.map((slot, index) => {
-      const previousSlot = sortedSlots[index - 1];
-      const gapMinutes = previousSlot
-        ? Math.max(
-            0,
-            timeToMinutes(slot.startTime) - timeToMinutes(previousSlot.endTime),
-          )
-        : 0;
-
-      return {
-        slot,
-        gapMinutes,
-      };
-    });
-  }, [slots, selectedDay, timetable]);
+  const daySlots = useMemo(
+    () => dayPeriods(slots, timetable, selectedDay),
+    [slots, selectedDay, timetable],
+  );
+  const lunchAccent = isDark ? "#65DAB0" : "#087552";
 
   const currentDay = now.getDay();
   const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
@@ -108,55 +88,45 @@ export function DaySchedule({
   return (
     <View className="pt-3">
       {daySlots.map(({ slot, gapMinutes }, index) => {
+        if ("divider" in slot) {
+          const lunch = slot.divider === "lunch";
+          const color = lunch ? lunchAccent : theme.textSecondary;
+          const line = lunch ? lunchAccent + "66" : theme.border;
+          return (
+            <View key={slot.id} className="mt-2 flex-row items-center">
+              <View className="w-[76px] items-end pr-3">
+                <Text className="text-right text-[10px] font-medium" style={{ color }}>
+                  {lunch ? "Lunch break" : "Break"}
+                </Text>
+              </View>
+              <View className="flex-1 flex-row items-center">
+                <View className="h-px flex-1" style={{ backgroundColor: line }} />
+                <View
+                  className="mx-2 shrink flex-row items-center gap-1 rounded-full border px-2 py-0.5"
+                  style={{ backgroundColor: lunch ? lunchAccent + "10" : theme.background, borderColor: line }}
+                >
+                  {lunch && <Ionicons name="restaurant-outline" size={13} color={color} />}
+                  <Text className="shrink text-center text-[11px] font-medium" style={{ color }}>
+                    {lunch
+                      ? `${formatTimeDisplay(slot.startTime)} – ${formatTimeDisplay(slot.endTime)}`
+                      : formatBreakDuration(gapMinutes)}
+                  </Text>
+                </View>
+                <View className="h-px flex-1" style={{ backgroundColor: line }} />
+              </View>
+            </View>
+          );
+        }
+
         const courseColor = "group" in slot ? Colors.accent : getCourseColor(slot.courseId);
         const isNow =
           isToday &&
           currentTime >= slot.startTime &&
           currentTime < slot.endTime;
         const isPast = isToday && currentTime >= slot.endTime;
-        const shouldShowBreak = index > 0 && gapMinutes >= 30;
-        const rowTopSpacing =
-          index === 0 ? 0 : gapMinutes > 5 && !shouldShowBreak ? 12 : 8;
-
+        const rowTopSpacing = index === 0 ? 0 : gapMinutes > 5 && gapMinutes < 30 ? 12 : 8;
         return (
           <View key={slot.id}>
-            {shouldShowBreak && (
-              <View className="mt-2 flex-row items-center">
-                <View className="w-[76px] items-end pr-3">
-                  <Text
-                    className="text-[10px] font-medium"
-                    style={{ color: theme.textSecondary }}
-                  >
-                    Break
-                  </Text>
-                </View>
-                <View className="flex-1 flex-row items-center">
-                  <View
-                    className="h-px flex-1"
-                    style={{ backgroundColor: theme.border }}
-                  />
-                  <View
-                    className="mx-2 rounded-full border px-2 py-0.5"
-                    style={{
-                      backgroundColor: theme.background,
-                      borderColor: theme.border,
-                    }}
-                  >
-                    <Text
-                      className="text-[10px] font-medium"
-                      style={{ color: theme.textSecondary }}
-                    >
-                      {formatBreakDuration(gapMinutes)}
-                    </Text>
-                  </View>
-                  <View
-                    className="h-px flex-1"
-                    style={{ backgroundColor: theme.border }}
-                  />
-                </View>
-              </View>
-            )}
-
             <View
               className="flex-row items-start"
               style={{ marginTop: rowTopSpacing }}

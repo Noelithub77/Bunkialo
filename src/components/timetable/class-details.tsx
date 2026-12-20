@@ -1,8 +1,10 @@
+import { facultyProfileIds } from "@/data/timetable";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { TimetableSlot } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Text, View } from "react-native";
+import { router } from "expo-router";
+import { Pressable, Text, View } from "react-native";
 
 export function LabBadge() {
   return (
@@ -11,6 +13,38 @@ export function LabBadge() {
       <Text className="text-xs font-bold" style={{ color: Colors.black }}>Lab</Text>
     </View>
   );
+}
+
+export function FacultyPills({ faculty }: { faculty: string }) {
+  const dark = useColorScheme() === "dark";
+  const theme = dark ? Colors.dark : Colors.light;
+  const color = dark ? Colors.gray[300] : theme.textSecondary;
+  return faculty.split(" & ").map((name) => {
+    const id = facultyProfileIds[name];
+    if (!id) {
+      return <Text key={name} className="text-xs" style={{ color: theme.textSecondary }}>{name}</Text>;
+    }
+    return (
+      <Pressable
+        key={id}
+        accessibilityRole="link"
+        accessibilityLabel={`Open ${name}’s faculty profile`}
+        hitSlop={{ top: 7, bottom: 7, left: 2, right: 2 }}
+        onPress={(event) => {
+          event.stopPropagation();
+          router.push({ pathname: "/faculty/[id]", params: { id } });
+        }}
+        className="max-w-full flex-row items-center gap-1 rounded-full border px-1.5 py-[3px] active:opacity-60"
+        style={{
+          backgroundColor: dark ? Colors.black + "99" : theme.background,
+          borderColor: dark ? Colors.white + "26" : theme.border,
+        }}
+      >
+        <Ionicons name="person-outline" size={12} color={color} />
+        <Text className="shrink text-xs" style={{ color }}>{name}</Text>
+      </Pressable>
+    );
+  });
 }
 
 export function ClassDetails({ slot }: { slot: TimetableSlot }) {
@@ -25,19 +59,14 @@ export function ClassDetails({ slot }: { slot: TimetableSlot }) {
   if (!slot.room && !slot.faculty && !tutorial) return null;
 
   return (
-    <View className="mt-2 flex-row items-center gap-1.5">
+    <View className="mt-2 flex-row flex-wrap items-center gap-1.5">
       {slot.room && (
         <View className="shrink flex-row items-center gap-1 rounded-full border px-1.5 py-[3px]" style={chip}>
           <Ionicons name="location-outline" size={13} color={ink.color} />
           <Text className="shrink text-xs font-semibold" style={ink}>{slot.room}</Text>
         </View>
       )}
-      {slot.faculty && (
-        <View className="shrink flex-row items-center gap-1 rounded-full border px-1.5 py-[3px]" style={chip}>
-          <Ionicons name="person-outline" size={12} color={ink.color} />
-          <Text className="shrink text-xs" style={ink}>{slot.faculty}</Text>
-        </View>
-      )}
+      {slot.faculty && <FacultyPills faculty={slot.faculty} />}
       {tutorial && <Text className="text-xs" style={ink}>Tutorial</Text>}
     </View>
   );

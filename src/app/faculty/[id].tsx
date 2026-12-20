@@ -4,7 +4,7 @@ import { FacultyImageViewer } from "@/components/faculty/faculty-image-viewer";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { useFacultyStore } from "@/stores/faculty-store";
+import { faculties } from "@/data/faculty";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import * as Clipboard from "expo-clipboard";
@@ -19,12 +19,11 @@ export default function FacultyDetailScreen() {
   const theme = isDark ? Colors.dark : Colors.light;
 
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { faculties } = useFacultyStore();
   const [isImageViewerVisible, setIsImageViewerVisible] = useState(false);
 
   const faculty = useMemo(() => {
     return faculties.find((f) => f.id === id);
-  }, [faculties, id]);
+  }, [id]);
 
   const imageUrl = useFacultyPhoto(faculty?.imageUrl);
 

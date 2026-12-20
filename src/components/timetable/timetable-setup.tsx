@@ -45,8 +45,9 @@ function Choices<T extends string | number>({
 }
 
 export function TimetableSetup({
-  batchPrompt, onClose, onSave,
+  visible, batchPrompt, onClose, onSave,
 }: {
+  visible: boolean;
   batchPrompt: boolean;
   onClose: () => void;
   onSave: () => void;
@@ -80,6 +81,7 @@ export function TimetableSetup({
 
   return (
     <PopupSheet
+      visible={visible}
       title={batchPrompt ? "Choose your batch" : "Timetable"}
       icon={batchPrompt ? "people-outline" : "calendar-outline"}
       onClose={onClose}

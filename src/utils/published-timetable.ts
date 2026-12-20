@@ -1,4 +1,4 @@
-import { branches, courses, intakes, isTimetableBranch, schedules, term } from "@/data/timetable";
+import { branches, courses, intakes, isTimetableBranch, lunchPeriods, schedules, term } from "@/data/timetable";
 import type {
   BunkState,
   CourseAttendance,
@@ -37,7 +37,8 @@ export function resolveTimetable(username: string, preferences: TimetablePrefere
     ...group,
     selected: group.options.find((option) => option.section === selections[group.id]),
   }));
-  return { semester, branch, source, batches, batch, automaticBatch, schedule, choices };
+  const lunch = schedule && semester ? lunchPeriods[semester] : undefined;
+  return { semester, branch, source, batches, batch, automaticBatch, schedule, choices, lunch };
 }
 
 export type ResolvedTimetable = ReturnType<typeof resolveTimetable>;
