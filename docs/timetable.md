@@ -10,11 +10,16 @@ Bunkialo reads the admission year, three-letter branch code and numeric suffix f
 
 | Admission year | Semester | Computer science (`BCS`) and AI & data science (`BCD`) | Electronics (`BEC`) | Cyber security (`BCY`) |
 | --- | --- | --- | --- | --- |
-| 2023 | 8 | Choose batch 1, 2 or 3 | Batch 1 | Batch 1 |
+| 2023 | 8 | Automatic, batches 1–3 | Batch 1 | Batch 1 |
 | 2024 | 6 | Automatic, batches 1–4 | Automatic, batches 1–4 | Choose batch 1 or 2 |
 | 2025 | 4 | Automatic, batches 1–4 | Automatic, batches 1–4 | Batch 3 |
 
-For the four-batch groups, divide the numeric suffix by four and add one to the remainder. The formula is `(suffix % 4) + 1`. For example, 23 leaves remainder 3 and selects batch 4. The next roll, 24, selects batch 1.
+For automatic batches, divide the numeric suffix by the number of batches and add one to the remainder.
+
+- **2023, three batches.** `(suffix % 3) + 1` puts roll 23 in batch 3 and roll 24 in batch 1.
+- **2024 and 2025, four batches.** `(suffix % 4) + 1` puts roll 23 in batch 4 and roll 24 in batch 1.
+
+A saved batch selection takes priority over the calculation. To use the automatic batch again, select it in settings.
 
 The app opens a batch popup only when it needs your choice. If you dismiss it, tap **Choose batch** on the timetable. Where the institute published a single page, the app uses that page's batch number. The AI and data science branch uses the computer science pages in all three semesters.
 

@@ -43,10 +43,11 @@ export function resolveTimetable(username: string, preferences: TimetablePrefere
   const programme = branch === "BCY" ? "cyber" : branch === "BEC" ? "ec" : "cs";
   const available = semester && branch ? pages[semester]?.[programme] : undefined;
   const batches = Object.keys(available ?? {}).map(Number);
+  const batchCount = defaults?.semester === 8 ? 3 : 4;
   const automaticBatch = batches.length === 1
     ? batches[0]
-    : batches.length === 4 && defaults && defaults.semester !== 8
-      ? defaults.roll % 4 + 1
+    : defaults && batches.length === batchCount
+      ? defaults.roll % batchCount + 1
       : undefined;
   const batch = preferences.batch && batches.includes(preferences.batch)
     ? preferences.batch

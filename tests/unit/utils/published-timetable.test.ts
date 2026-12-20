@@ -14,9 +14,17 @@ test("roll 23 uses batch four, while the next roll wraps to batch one", () => {
   }));
 });
 
-test("two or three batches need a choice, and one page can have a non-first number", () => {
+test("2023 wraps after batch three and respects an existing batch override", () => {
+  expect(resolveTimetable("2023BCD023")).toMatchObject({ semester: 8, batch: 3 });
+  expect(resolveTimetable("2023BCS024").batch).toBe(1);
+  expect(resolveTimetable("2023BCS024", { batch: 2 })).toMatchObject({
+    automaticBatch: 1, batch: 2,
+  });
+  expect(resolveTimetable("2023BEC023").batch).toBe(1);
+});
+
+test("cyber security asks for two batches and keeps the sole page numbered three", () => {
   expect(resolveTimetable("2024BCY023").batch).toBeUndefined();
-  expect(resolveTimetable("2023BCD023").batch).toBeUndefined();
   expect(resolveTimetable("2025BCY023").batch).toBe(3);
   expect(slots("2024BCY023", { batch: 2 })).toContainEqual(expect.objectContaining({
     dayOfWeek: 3, courseCode: "CBE322", room: "BD418", startTime: "11:30",
