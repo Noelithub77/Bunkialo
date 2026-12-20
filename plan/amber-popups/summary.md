@@ -12,4 +12,4 @@
 - Shared dialogs use the same floating sheet. Keep keyboard-aware scrolling for forms, the existing placement for anchored notices and full-screen media viewers.
 - Both calendar exports share one sheet. Use native Android file handling and browser downloads for calendars and Bunks. Keep import confirmation for duty leave removals. Both Bunks entry points support import and export.
 - Generate rounded styles with the existing Tailwind version. Defer the browser compatibility data refresh to dependency maintenance.
-- Verify the staged app separately from concurrent release tooling and icon import edits. Publish the pushed app through the production workflow for the current Android runtime.
+- [chosen] The release of `d9c2464` was already running when the local publisher became the default. Use the [local publishing instructions](../../AGENTS.md#publishing-android-updates) for subsequent Android updates.

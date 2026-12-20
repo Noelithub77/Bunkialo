@@ -15,7 +15,7 @@ ALWAYS USE NATIVEWIND (TAILWIND FOR REACT NATIVE) and preffer it over stylesheet
 - Android is the only native app target.
 - Web/PWA is the iOS experience; support iPhone and iPad browsers and installed PWAs.
 - Do not build, publish, or add native iOS features unless the user explicitly changes this target policy.
-- Native OTA releases are Android-only and must preserve each installed Android runtime.
+- Publish Android updates locally for the latest Play Store runtime only. See [Publishing Android updates](#publishing-android-updates).
 - Validate UI and notification work on Android and web. Android periodic background work has a 15-minute minimum and is OS-controlled; browser timers stop when the page is suspended, so closed-page web push needs server scheduling.
 
 ## Tech Stack
@@ -506,20 +506,21 @@ pnpm run test:e2e:hosted-timetable
 pnpm run test:e2e:hosted-auth -- --headed
 ```
 
-## OTA Runtime Compatibility
+## Publishing Android updates
 
-- Fast local EAS OTA publishing (preferred over GitHub Actions): run `pnpm run ota -- --message "<summary>"`. It targets only the latest Play Store Android runtime (`<package.json version>-sdk58-widgets-pdf-v1`) on `production` and runs only `expo export` + `eas update --skip-bundler` (no tests or typecheck inside the OTA script). Older builds should update from Play Store.
-- `.github/workflows/ota-production-update.yml` runs the same `pnpm run ota` command with pnpm and Metro caching.
-- New v1.5.1 SDK 58 builds use runtime `1.5.1-sdk58-widgets-pdf-v1`.
-- v1.5 build 64 uses runtime `1.5.0-sdk58-widgets-pdf-v1`; select `previous-v15-pdf` for its compatible OTA.
-- v1.5 build 63 uses runtime `1.5.0-sdk58-widgets-v1`; select `previous-v15` for its compatible OTA.
-- PDF rendering and public Android Downloads require the optional AttachmentPreview native module. Older runtimes must fall back to external PDF viewing and persistent app-local downloads.
-- Previous SDK 58 build 62 uses `1.4.1-sdk58-widgets-v1`; select `previous-sdk58` in the manual OTA workflow.
-- The `OTA_RUNTIME_VERSION` override is only for publishing compatible JavaScript to an existing SDK 58 runtime; do not use it for native builds.
-- Updates targeting legacy app `1.4.1 (59)` must retain runtime `1.4.1`.
-- Do not bump `package.json` or the Expo runtime version inside the OTA workflow.
-- If a change requires new native Android code, publish a new native build with
-  its matching runtime instead of sending that change as a `1.4.1` OTA update.
+Publish over-the-air updates locally from the repository root.
+
+```sh
+pnpm run ota -- --message "<summary>"
+```
+
+- Use the local publisher for production releases. Do not dispatch a GitHub Actions update or silently switch to a remote publisher if local publishing fails.
+- Check which app changes are present before publishing. Metro bundles the working directory, including uncommitted app edits. Keep unrelated work out of the release.
+- Run the checks appropriate to the change during development. For an update-only request, go straight to the local command. Avoid repeating tests, type checks or builds as part of publishing.
+- [The publisher](scripts/ota-publish.ts) exports Android once and sends that bundle to the `production` branch with `eas update --skip-bundler`. Report its runtime, update group and elapsed time. Use `--dry-run` only for an export without publication.
+- Target only the latest Play Store runtime, derived from the package version as `<version>-sdk58-widgets-pdf-v1`. Users on older builds should update through the Play Store. Leave the package version and runtime unchanged for over-the-air updates.
+- Changes that require new native code need a new Android build with a matching runtime. Never set `OTA_RUNTIME_VERSION` for native builds.
+- Keep the optional AttachmentPreview fallback for builds without native PDF rendering and public Android Downloads. Use an external viewer and persistent app-local downloads there.
 
 ## Script Session Utility
 

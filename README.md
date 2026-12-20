@@ -224,7 +224,9 @@ Deployments need Cloudflare authentication through `cf auth login`, or `CLOUDFLA
 
 Download the latest Android development APK from [releases](https://github.com/Noelithub77/bunkialo2/releases), install it, and open the EAS Update preview link from a manually started preview run.
 
-Android build and OTA publish workflows are started by hand from **Actions → Run workflow**. The CLI release workflow runs automatically for CLI changes pushed to main. Start EAS previews with `pnpm exec eas-cli workflow:run .eas/workflows/manual-preview.yml`; the run publishes to `manual-preview-dev` and `manual-preview-expo-go`.
+The maintainer publishes Android updates locally with `pnpm run ota -- --message "<summary>"`. Only the latest Play Store runtime receives these updates. If you use an older build, update Bunkialo through the Play Store.
+
+Start native Android builds from **Actions → Run workflow**. The CLI release workflow runs automatically for CLI changes pushed to main. Start EAS previews with `pnpm exec eas-cli workflow:run .eas/workflows/manual-preview.yml`; the run publishes to `manual-preview-dev` and `manual-preview-expo-go`.
 
 **Faculty and hostel wardens.** The Faculty tab defaults to the Manimala & MJ Apartment wardens; hostels sharing the official roster appear together. The selected group is saved locally and survives restarts, OTA updates, app upgrades and logout. `pnpm run fetch-faculty` refreshes faculty and hostel data from IIIT Kottayam's official pages. **Refresh Faculty and Hostel Wardens** runs on the first of each month at 00:15 UTC, or manually, and commits changed data to main. For protected main, configure `FACULTY_UPDATE_TOKEN`; otherwise the workflow uses `GITHUB_TOKEN`. It does not publish an app update.
 
