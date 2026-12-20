@@ -1,5 +1,7 @@
 import {
   addDays,
+  formatShortDate,
+  formatWeekday,
   parseISODate,
   toISODate,
 } from "@/components/acad-cal/constants";
@@ -84,13 +86,6 @@ const groupByDate = (
   return groups;
 };
 
-const formatCompactDate = (isoDate: string): string => {
-  const date = new Date(`${isoDate}T00:00:00`);
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  return `${date.getDate()} ${months[date.getMonth()]} (${weekdays[date.getDay()]})`;
-};
-
 export const TimelineSection = ({ events }: TimelineSectionProps) => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
@@ -132,41 +127,41 @@ export const TimelineSection = ({ events }: TimelineSectionProps) => {
     );
   }
 
+  const tomorrow = toISODate(addDays(parseISODate(windowStart), 1));
   return (
     <View className="gap-6">
-      {groupedEntries.map(([date, dateEvents]) => (
-        <View key={date} className="gap-3">
-          <View className="flex-row items-center gap-3">
-            <View
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: Colors.yellow }}
-            />
-            <Text className="text-sm font-semibold" style={{ color: theme.text }}>
-              {formatCompactDate(date)}
-            </Text>
-          </View>
-          <View className="flex-row pl-1">
-            <View
-              className="mr-3 w-px"
-              style={{ backgroundColor: theme.border }}
-            />
-            <View className="flex-1 gap-2.5">
-              {dateEvents.map((item) =>
-                item.kind === "lms" ? (
-                  <EventCard key={item.event.id} event={item.event} />
-                ) : (
-                  <AcademicEventCard
-                    key={item.event.id}
-                    event={item.event}
-                    today={windowStart}
-                    onPress={() => router.push("/acad-cal")}
-                  />
-                ),
-              )}
+      {groupedEntries.map(([date, dateEvents]) => {
+        const relativeDay = date === windowStart ? "Today" : date === tomorrow ? "Tomorrow" : null;
+        return (
+          <View key={date} className="gap-3">
+            <View accessibilityRole="header" className="flex-row items-center gap-2.5">
+              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: Colors.yellow }} />
+              <Text className="flex-1 text-sm font-semibold" style={{ color: theme.text }}>
+                {relativeDay ?? formatWeekday(date)}
+              </Text>
+              <Text className="text-xs" style={{ color: theme.textSecondary }}>
+                {relativeDay ? `${formatWeekday(date)}, ` : ""}{formatShortDate(date)}
+              </Text>
+            </View>
+            <View className="flex-row pl-1">
+              <View className="mr-3 w-px" style={{ backgroundColor: theme.border }} />
+              <View className="flex-1 gap-1.5">
+                {dateEvents.map((item) =>
+                  item.kind === "lms" ? (
+                    <EventCard key={item.event.id} event={item.event} />
+                  ) : (
+                    <AcademicEventCard
+                      key={item.event.id}
+                      event={item.event}
+                      onPress={() => router.push("/acad-cal")}
+                    />
+                  ),
+                )}
+              </View>
             </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 };

@@ -1,3 +1,4 @@
+import { CardGlow } from "@/components/ui/card-glow";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { resolveDashboardEventRoute } from "@/course/utils/event-route";
@@ -171,24 +172,26 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
   return (
     <Pressable
       onPress={openCourseResources}
-      className="gap-2.5 rounded-[18px] border px-4 py-3.5 active:opacity-70"
+      className={isPastDue
+        ? "gap-2.5 rounded-[18px] border px-4 py-3.5 active:opacity-70"
+        : "gap-2 overflow-hidden rounded-2xl px-3 py-3 active:opacity-70"}
       style={{
-        backgroundColor: theme.background,
-        borderColor: isPastDue ? Colors.status.danger : theme.border,
+        backgroundColor: isDark || isPastDue ? theme.background : accent + "09",
+        borderColor: isPastDue ? Colors.status.danger : undefined,
       }}
     >
+      {isDark && !isPastDue && <CardGlow color={accent} muted />}
       <View className="flex-row items-center gap-2.5">
         <View
-          className="h-8 w-8 items-center justify-center rounded-full"
-          style={{ backgroundColor: accent + "20" }}
+          className={isPastDue ? "h-8 w-8 items-center justify-center rounded-full" : undefined}
+          style={isPastDue ? { backgroundColor: accent + "20" } : undefined}
         >
           <Ionicons name="document-text-outline" size={17} color={accent} />
         </View>
-        <View className="flex-1 flex-row items-center justify-between gap-2">
+        <View className="flex-1 flex-row flex-wrap items-center justify-between gap-2">
           <Text
-            className="flex-1 text-sm font-semibold"
-            style={{ color: theme.text }}
-            numberOfLines={1}
+            className={isPastDue ? "flex-1 text-sm font-semibold" : "grow shrink text-[12px] font-medium"}
+            style={{ color: isPastDue ? theme.text : isDark ? accent : theme.textSecondary }}
           >
             {courseName}
           </Text>
@@ -216,13 +219,13 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
       </View>
 
       <Text
-        className="text-[15px] font-medium leading-[21px]"
-        style={{ color: theme.text }}
+        className={isPastDue ? "text-[15px] font-medium leading-[21px]" : "ml-[26px] text-[14px] leading-5"}
+        style={{ color: isDark && !isPastDue ? "#C6C6C6" : theme.text }}
       >
         {event.activityname}
       </Text>
 
-      <View className="flex-row items-center justify-between gap-3">
+      <View className="flex-row items-center justify-between gap-3" style={{ marginLeft: isPastDue ? 0 : 26 }}>
         <View className="flex-1 flex-row items-center gap-1.5">
           <Ionicons name="time-outline" size={14} color={theme.textSecondary} />
           <Text

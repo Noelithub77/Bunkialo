@@ -23,7 +23,7 @@ ALWAYS USE NATIVEWIND (TAILWIND FOR REACT NATIVE) and preffer it over stylesheet
 - Design for AMOLED displays. Use pure black (`#000000`) as the base for screens, cards, sheets and popups. Keep most of each surface black.
 - Fade a soft accent gradient from an edge or behind a focal point into pure black. Avoid solid color fills across cards and gray or blue-tinted backgrounds.
 - Use thin outlines, spacing and readable text to separate content. Reserve stronger color for small accents, selected controls and status indicators. Pair status colors with a label or icon.
-- Use soft gray for repeated details such as dish names and times. Keep titles brighter. On the dashboard, use yellow for the date dots in Upcoming and preserve the individual card colors.
+- Use soft gray for repeated details such as dish names and times. Keep titles brighter. In Upcoming, keep yellow date dots, soft category colors and muted event titles. Show the day once per group. Keep class and meal summaries independent from the event layout.
 - Keep light mode independent. Follow the Mess cards and About popup for examples of gradients over black.
 
 ## Tech Stack
