@@ -10,6 +10,7 @@ import { useDashboardStore } from "@/stores/dashboard-store";
 import { ToastProviderWithViewport } from "@/components/shared/ui/molecules/toast";
 import { Portal, PortalProvider } from "@/components/ui/portal";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { isRunningInExpoGo } from "expo";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import {
@@ -94,12 +95,15 @@ export default function RootLayout() {
   const params = useGlobalSearchParams<{ returnTo?: string }>();
   const isDark = colorScheme === "dark";
   const insets = useSafeAreaInsets();
-  const [fontsLoaded, fontError] = useFonts({
-    ...Ionicons.font,
-  });
+  const hasNativeEmbeddedIonicons =
+    process.env.EXPO_OS === "android" && !isRunningInExpoGo();
+  const [fontsLoaded, fontError] = useFonts(
+    hasNativeEmbeddedIonicons ? {} : { ...Ionicons.font },
+  );
   const [deferredReady, setDeferredReady] = useState(false);
   const splashHiddenRef = useRef(false);
-  const fontsReady = fontsLoaded || Boolean(fontError);
+  const fontsReady =
+    hasNativeEmbeddedIonicons || fontsLoaded || Boolean(fontError);
   const appHydrated = dashboardHydrated;
 
   useEffect(() => {

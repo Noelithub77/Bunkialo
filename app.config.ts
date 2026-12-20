@@ -21,6 +21,7 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
       "1.4.1-sdk58-widgets-v1",
       "1.5.0-sdk58-widgets-v1",
       "1.5.0-sdk58-widgets-pdf-v1",
+      "1.5.1-sdk58-widgets-pdf-v1",
       `${pkgVersion}-sdk58-widgets-pdf-v1`,
     ].includes(otaRuntime)
   ) {
@@ -133,6 +134,8 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
         "expo-build-properties",
         {
           android: {
+            enableMinifyInReleaseBuilds: true,
+            enableShrinkResourcesInReleaseBuilds: true,
             // WorkManager uses reflection; Peek validates Glance nodes by package name.
             extraProguardRules: [
               "-keepnames class androidx.glance.**",
@@ -143,7 +146,24 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
         },
       ],
       "expo-background-task",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          android: {
+            fonts: [
+              {
+                fontFamily: "ionicons",
+                fontDefinitions: [
+                  {
+                    path: "./node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf",
+                    weight: 400,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
       "expo-sqlite",
       "expo-web-browser",
       [
