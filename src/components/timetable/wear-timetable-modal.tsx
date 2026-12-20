@@ -3,7 +3,7 @@ import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
 interface WearTimetableModalProps {
@@ -14,7 +14,7 @@ interface WearTimetableModalProps {
   onSync: () => Promise<string | null>;
 }
 
-type SyncStatus = "syncing" | "synced" | "error";
+type SyncStatus = "idle" | "syncing" | "synced" | "error";
 
 export function WearTimetableModal({
   accountSlotCount,
@@ -25,9 +25,8 @@ export function WearTimetableModal({
 }: WearTimetableModalProps) {
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
-  const [status, setStatus] = useState<SyncStatus>("syncing");
+  const [status, setStatus] = useState<SyncStatus>("idle");
   const [error, setError] = useState<string | null>(null);
-  const startedRef = useRef(false);
 
   const runSync = useCallback(async () => {
     setStatus("syncing");
@@ -47,13 +46,6 @@ export function WearTimetableModal({
       setStatus("error");
     }
   }, [onSync]);
-
-  // Auto-sync immediately when opened.
-  useEffect(() => {
-    if (startedRef.current) return;
-    startedRef.current = true;
-    void runSync();
-  }, [runSync]);
 
   const cardBg = isDark ? "#141414" : theme.group;
   const cardBorder = isDark ? "#262626" : theme.sheetBorder;
@@ -77,7 +69,9 @@ export function WearTimetableModal({
       ? "Syncing to watch..."
       : status === "synced"
         ? "Synced to watch"
-        : "Sync failed";
+        : status === "error"
+          ? "Sync failed"
+          : "Ready to sync";
 
   const statusSubtitle =
     status === "syncing"
@@ -86,7 +80,18 @@ export function WearTimetableModal({
         ? lastSyncedAt
           ? `Updated ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
           : "Your watch is up to date"
-        : (error ?? "Check that your watch is connected");
+        : status === "error"
+          ? (error ?? "Check that your watch is connected")
+          : lastSyncedAt
+            ? `Last synced ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+            : "Tap below to send your schedule to your watch";
+
+  const primaryTitle =
+    status === "error"
+      ? "Retry sync"
+      : status === "synced"
+        ? "Sync again"
+        : "Sync to watch";
 
   return (
     <PopupSheet title="Watch sync" icon="watch-outline" onClose={onClose}>
@@ -100,7 +105,13 @@ export function WearTimetableModal({
               <ActivityIndicator size="small" color={statusColor} />
             ) : (
               <Ionicons
-                name={status === "synced" ? "checkmark-circle" : "alert-circle"}
+                name={
+                  status === "synced"
+                    ? "checkmark-circle"
+                    : status === "error"
+                      ? "alert-circle"
+                      : "watch-outline"
+                }
                 size={22}
                 color={statusColor}
               />
@@ -159,7 +170,7 @@ export function WearTimetableModal({
       <View className="gap-2">
         <Button
           loading={status === "syncing"}
-          title={status === "error" ? "Retry sync" : "Sync again"}
+          title={primaryTitle}
           onPress={runSync}
         />
         {status === "synced" && (
