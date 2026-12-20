@@ -1,7 +1,6 @@
 import { Colors } from "@/constants/theme";
 import {
   MEAL_COLORS,
-  MEAL_TIMES,
   getNearbyMeals,
   type Meal,
   type MealType,
@@ -10,7 +9,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCarouselGesture } from "@/hooks/use-carousel-gesture";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
-import { useFocusEffect } from "expo-router";
+import { MEAL_ICONS, MealGlow, MealItems } from "./meal-card";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type LayoutChangeEvent,
@@ -23,20 +22,15 @@ import { FlatList } from "react-native-gesture-handler";
 const CARD_SPACING = 8;
 const DEFAULT_CAROUSEL_WIDTH = 360;
 
-const MEAL_ICONS: Record<MealType, keyof typeof Ionicons.glyphMap> = {
-  breakfast: "sunny-outline",
-  lunch: "restaurant-outline",
-  snacks: "cafe-outline",
-  dinner: "moon-outline",
-};
+const viewabilityConfig = { itemVisiblePercentThreshold: 50, minimumViewTime: 50 };
+const CardSeparator = () => <View style={{ width: CARD_SPACING }} />;
 
-export function MealCarousel() {
+export function MealCarousel({ now }: { now: Date }) {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const flatListRef = useRef<FlatList>(null);
   const carouselGesture = useCarouselGesture();
-  const now = new Date();
   const { meals, initialIndex } = getNearbyMeals(now);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [expandedMeal, setExpandedMeal] = useState<MealType | null>(null);
@@ -48,26 +42,10 @@ export function MealCarousel() {
   const sideSpacing = Math.max(0, (measuredWidth - cardWidth) / 2);
   const snapInterval = cardWidth + CARD_SPACING;
 
-  // recompute time on focus
-  const [, setFocusKey] = useState(0);
-  useFocusEffect(
-    useCallback(() => {
-      setFocusKey((k) => k + 1);
-    }, []),
-  );
-
   const activeIndexRef = useRef(activeIndex);
   const hasInitialScrolledRef = useRef(false);
   const initialIndexRef = useRef(initialIndex);
-  activeIndexRef.current = activeIndex;
-  initialIndexRef.current = initialIndex;
-
   const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
-
-  const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 50,
-    minimumViewTime: 50,
-  }).current;
 
   // snap back after 2s inactivity
   const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,12 +73,9 @@ export function MealCarousel() {
     };
   }, [clearSnapTimer]);
 
-  // Initialize activeIndex to match initialIndex to prevent jitter
   useEffect(() => {
-    activeIndexRef.current = initialIndex;
-    setActiveIndex(initialIndex);
-    setIsInitialPositioned(false);
-    // Mark as initial scrolled after a short delay since onMomentumScrollEnd may not fire
+    initialIndexRef.current = initialIndex;
+    hasInitialScrolledRef.current = false;
     const timer = setTimeout(() => {
       hasInitialScrolledRef.current = true;
     }, 500);
@@ -121,7 +96,7 @@ export function MealCarousel() {
         }
       }
     },
-    [resetSnapTimer],
+    [resetSnapTimer, setActiveIndex],
   );
 
   const handleCarouselLayout = useCallback(
@@ -135,13 +110,15 @@ export function MealCarousel() {
         setIsInitialPositioned(false);
       }
     },
-    [carouselWidth],
+    [carouselWidth, setCarouselWidth, setIsInitialPositioned],
   );
 
   useEffect(() => {
     if (carouselWidth === null) return;
 
     const frame = requestAnimationFrame(() => {
+      activeIndexRef.current = initialIndex;
+      setActiveIndex(initialIndex);
       flatListRef.current?.scrollToOffset({
         offset: initialIndex * snapInterval,
         animated: false,
@@ -177,6 +154,8 @@ export function MealCarousel() {
     return `${hour}:${m.toString().padStart(2, "0")} ${period}`;
   };
 
+  const nextMealIndex = meals.findIndex((meal) => currentTime < meal.startTime);
+
   const renderCard = ({ item, index }: { item: Meal; index: number }) => {
     const isCurrentlyActive =
       currentTime >= item.startTime && currentTime < item.endTime;
@@ -189,53 +168,41 @@ export function MealCarousel() {
       setExpandedMeal(isExpanded ? null : item.type);
     };
 
-    const nextMealIndex = meals.findIndex((m) => currentTime < m.startTime);
     const isNextMeal = index === nextMealIndex && !isCurrentlyActive;
 
-    const cardBackground = theme.backgroundSecondary;
-    const chipBackground = isDark ? theme.border : theme.background;
-
-    let statusColor = theme.text;
-    let statusText = MEAL_TIMES[item.type].name;
-    let borderColor: string | undefined = MEAL_COLORS[item.type];
-    let cardOpacity = 1;
-
-    if (isCurrentlyActive) {
-      statusColor = Colors.status.success;
-      statusText = "Now";
-      borderColor = Colors.status.success;
-    } else if (isNextMeal) {
-      statusColor = MEAL_COLORS[item.type];
-      statusText = "Next";
-      borderColor = MEAL_COLORS[item.type];
-    } else if (isFinished) {
-      statusColor = theme.textSecondary;
-      statusText = "Done";
-      cardOpacity = 0.5;
-    }
+    const mealColor = MEAL_COLORS[item.type];
+    const statusColor = isCurrentlyActive ? Colors.status.success
+      : isNextMeal ? mealColor : theme.textSecondary;
+    const statusText = isCurrentlyActive ? "Now" : isNextMeal ? "Next"
+      : isFinished ? "Done" : "Later";
 
     return (
       <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isExpanded }}
         onPress={handlePress}
         className="py-2"
         style={{ width: cardWidth }}
       >
         <View
           style={[
-            { backgroundColor: cardBackground, borderColor: theme.border },
+            {
+              backgroundColor: isDark ? Colors.black : theme.backgroundSecondary,
+              borderColor: isCurrentlyActive ? Colors.status.success + "99" : theme.border,
+            },
             !isActive && { opacity: 0.7, transform: [{ scale: 0.95 }] },
-            borderColor && { borderColor, borderWidth: 2 },
-            isFinished && { opacity: cardOpacity },
+            isFinished && !isActive && { opacity: 0.5 },
           ]}
-          className="min-h-[160px] rounded-2xl border p-6 gap-2"
+          className="min-h-[160px] overflow-hidden rounded-[22px] border p-5 gap-2"
         >
+          {isDark && <MealGlow color={mealColor} past={isFinished} />}
           {/* status row */}
           <View className="flex-row items-center gap-1">
             <View
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: statusColor }}
             />
-            <Text className="text-[11px] font-semibold uppercase" style={{ color: statusColor }}>
+            <Text className="text-[11px] font-semibold" style={{ color: isDark && isCurrentlyActive ? statusColor : theme.textSecondary }}>
               {statusText}
             </Text>
             <View className="flex-1" />
@@ -272,19 +239,7 @@ export function MealCarousel() {
 
           {/* items - preview or full */}
           {isExpanded ? (
-            <View className="flex-row flex-wrap gap-1.5">
-              {item.items.map((menuItem, i) => (
-                <View
-                  key={i}
-                  className="rounded-lg px-2 py-1"
-                  style={{ backgroundColor: chipBackground }}
-                >
-                  <Text className="text-[11px]" style={{ color: theme.text }}>
-                    {menuItem}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            <MealItems items={item.items} past={isFinished} />
           ) : (
             <Text
               className="text-xs leading-[18px]"
@@ -320,7 +275,7 @@ export function MealCarousel() {
         decelerationRate="fast"
         initialNumToRender={meals.length}
         contentContainerStyle={{ paddingHorizontal: sideSpacing }}
-        ItemSeparatorComponent={() => <View style={{ width: CARD_SPACING }} />}
+        ItemSeparatorComponent={CardSeparator}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         getItemLayout={(_, index) => ({

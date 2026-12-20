@@ -18,6 +18,13 @@ ALWAYS USE NATIVEWIND (TAILWIND FOR REACT NATIVE) and preffer it over stylesheet
 - Publish Android updates locally for the latest Play Store runtime only. See [Publishing Android updates](#publishing-android-updates).
 - Validate UI and notification work on Android and web. Android periodic background work has a 15-minute minimum and is OS-controlled; browser timers stop when the page is suspended, so closed-page web push needs server scheduling.
 
+## Dark mode design
+
+- Design for AMOLED displays. Use pure black (`#000000`) as the base for screens, cards, sheets and popups. Keep most of each surface black.
+- Fade a soft accent gradient from an edge or behind a focal point into pure black. Avoid solid color fills across cards and gray or blue-tinted backgrounds.
+- Use thin outlines, spacing and readable text to separate content. Reserve stronger color for small accents, selected controls and status indicators. Pair status colors with a label or icon.
+- Keep light mode independent. Follow the Mess cards and About popup for examples of gradients over black.
+
 ## Tech Stack
 
 - **Framework**: Expo SDK 58 + Expo Router (matching SDK)

@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { Pressable, Text, View } from "react-native";
 
 interface MealDaySelectorProps {
+  today: number;
   selectedDay: number;
   onSelect: (day: number) => void;
 }
@@ -19,6 +20,7 @@ const DAYS = [
 ];
 
 export function MealDaySelector({
+  today,
   selectedDay,
   onSelect,
 }: MealDaySelectorProps) {
@@ -32,21 +34,23 @@ export function MealDaySelector({
   };
 
   return (
-    <View className="flex-row gap-1 py-2">
+    <View className="mt-2 mb-1 flex-row rounded-full border p-1" style={{ borderColor: theme.border }}>
       {DAYS.map(({ day, label }) => {
         const isSelected = day === selectedDay;
-        const isToday = day === new Date().getDay();
+        const isToday = day === today;
 
         return (
           <Pressable
             key={day}
             onPress={() => handleSelect(day)}
-            className="flex-1 items-center rounded-xl py-2"
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isSelected }}
+            className="flex-1 items-center rounded-full py-2"
             style={[
               {
                 backgroundColor: isSelected
                   ? theme.text
-                  : theme.backgroundSecondary,
+                  : theme.background,
               },
               isToday &&
                 !isSelected && { borderColor: theme.text, borderWidth: 1 },

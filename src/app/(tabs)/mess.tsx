@@ -5,7 +5,8 @@ import { MealDaySelector } from "@/components/mess/meal-day-selector";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { RefreshControl, Text, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 
@@ -15,13 +16,23 @@ export default function MessScreen() {
   const theme = isDark ? Colors.dark : Colors.light;
 
   const [refreshing, setRefreshing] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  const [pickedDay, setPickedDay] = useState<number | null>(null);
+  const selectedDay = pickedDay ?? now.getDay();
 
-  // default to today
-  const [selectedDay, setSelectedDay] = useState(new Date().getDay());
+  useFocusEffect(useCallback(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function tick() {
+      setNow(new Date());
+      timer = setTimeout(tick, 60_000 - Date.now() % 60_000);
+    }
+    tick();
+    return () => clearTimeout(timer);
+  }, []));
 
   const handleRefresh = () => {
     setRefreshing(true);
-    // just a visual refresh, data is static
+    setNow(new Date());
     setTimeout(() => setRefreshing(false), 500);
   };
 
@@ -36,7 +47,7 @@ export default function MessScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-              enabled={refreshGesture.enabled}
+            enabled={refreshGesture.enabled}
             refreshing={refreshing}
             onRefresh={refreshGesture.onRefresh}
             tintColor={theme.text}
@@ -55,9 +66,9 @@ export default function MessScreen() {
           className="text-base font-semibold mt-6 mb-2"
           style={{ color: theme.text }}
         >
-          Up Next
+          Up next
         </Text>
-        <MealCarousel />
+        <MealCarousel now={now} />
 
         {/* day schedule */}
         <View className="mt-6">
@@ -65,13 +76,14 @@ export default function MessScreen() {
             className="text-base font-semibold"
             style={{ color: theme.text }}
           >
-            Today&apos;s Menu
+            {selectedDay === now.getDay() ? "Today’s menu" : "Daily menu"}
           </Text>
           <MealDaySelector
             selectedDay={selectedDay}
-            onSelect={setSelectedDay}
+            today={now.getDay()}
+            onSelect={(day) => setPickedDay(day === now.getDay() ? null : day)}
           />
-          <DayMeals selectedDay={selectedDay} />
+          <DayMeals selectedDay={selectedDay} now={now} />
         </View>
       </ScrollView>
     </Container>

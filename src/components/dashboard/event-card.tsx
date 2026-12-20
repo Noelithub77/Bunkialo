@@ -88,8 +88,7 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
-  const cardBorder = isDark ? Colors.gray[600] : theme.border;
-  const [nowMs, setNowMs] = useState(Date.now());
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [showPreciseCountdown, setShowPreciseCountdown] = useState(false);
   const bunkCourses = useBunkStore((state) => state.courses);
   const linkedCourseKey = useCourseLinkStore((state) =>
@@ -116,6 +115,8 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
         course.courseId === String(event.course.id),
     )
       ?.config?.color || fallbackColor;
+
+  const accent = isPastDue ? Colors.status.danger : courseColor;
 
   const openOnLms = async () => {
     if (!event.url?.trim()) {
@@ -170,42 +171,30 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
   return (
     <Pressable
       onPress={openCourseResources}
-      className="gap-3 rounded-2xl border p-4"
+      className="gap-2.5 rounded-[18px] border px-4 py-3.5 active:opacity-70"
       style={{
-        backgroundColor: theme.backgroundSecondary,
-        borderColor: isPastDue ? Colors.status.danger : cardBorder,
-        borderLeftWidth: 2,
-        borderLeftColor: isPastDue ? Colors.status.danger : courseColor,
+        backgroundColor: theme.background,
+        borderColor: isPastDue ? Colors.status.danger : theme.border,
       }}
     >
-      <View className="flex-row items-start justify-between gap-3">
+      <View className="flex-row items-center gap-2.5">
         <View
-          className="h-7 w-7 items-center justify-center rounded-lg"
-          style={{
-            backgroundColor: isPastDue ? Colors.status.danger : courseColor,
-          }}
+          className="h-8 w-8 items-center justify-center rounded-full"
+          style={{ backgroundColor: accent + "20" }}
         >
-          <Ionicons
-            name="document-text-outline"
-            size={14}
-            color={Colors.white}
-          />
+          <Ionicons name="document-text-outline" size={17} color={accent} />
         </View>
         <View className="flex-1 flex-row items-center justify-between gap-2">
           <Text
-            className="flex-1 pr-2 text-[15px] font-semibold"
+            className="flex-1 text-sm font-semibold"
             style={{ color: theme.text }}
             numberOfLines={1}
           >
             {courseName}
           </Text>
           <Pressable
-            className="self-start rounded-full px-2.5 py-1"
-            style={{
-              backgroundColor: isPastDue
-                ? Colors.status.danger + "22"
-                : courseColor + "22",
-            }}
+            className="rounded-full px-2.5 py-1"
+            style={{ backgroundColor: accent + "1A" }}
             onPress={(pressedEvent) => {
               pressedEvent.stopPropagation();
               if (!isWithinNextHour) {
@@ -214,9 +203,9 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
             }}
           >
             <Text
-              className="text-[11px] font-bold"
+              className="text-[11px] font-semibold"
               style={{
-                color: isPastDue ? Colors.status.danger : courseColor,
+                color: isDark || isPastDue ? accent : theme.text,
                 letterSpacing: 0.25,
               }}
             >
@@ -227,14 +216,13 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
       </View>
 
       <Text
-        className="text-base font-semibold leading-6"
+        className="text-[15px] font-medium leading-[21px]"
         style={{ color: theme.text }}
-        numberOfLines={2}
       >
         {event.activityname}
       </Text>
 
-      <View className="mt-1 flex-row items-center justify-between gap-3">
+      <View className="flex-row items-center justify-between gap-3">
         <View className="flex-1 flex-row items-center gap-1.5">
           <Ionicons name="time-outline" size={14} color={theme.textSecondary} />
           <Text
@@ -247,17 +235,11 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
         </View>
 
         <Pressable
-          className="rounded-full border px-3 py-1.5"
-          style={({ pressed }) => ({
-            backgroundColor: pressed
-              ? isDark
-                ? Colors.gray[800]
-                : Colors.gray[100]
-              : isDark
-                ? Colors.gray[900]
-                : Colors.gray[50],
-            borderColor: isPastDue ? Colors.status.danger + "66" : cardBorder,
-          })}
+          accessibilityRole="link"
+          accessibilityLabel="Open in LMS"
+          hitSlop={6}
+          className="rounded-full border px-3 py-1.5 active:opacity-70"
+          style={{ borderColor: isPastDue ? Colors.status.danger + "66" : theme.border }}
           onPress={(pressedEvent) => {
             pressedEvent.stopPropagation();
             void openOnLms();

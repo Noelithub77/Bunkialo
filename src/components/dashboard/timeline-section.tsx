@@ -15,7 +15,8 @@ import type {
 } from "@/types";
 import { getAcademicEventsForWindow } from "@/utils/academic-calendar-window";
 import { isVisibleAcademicEvent } from "@/utils/academic-event-visibility";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Text, View } from "react-native";
 import { EventCard } from "./event-card";
@@ -96,7 +97,20 @@ export const TimelineSection = ({ events }: TimelineSectionProps) => {
   const theme = isDark ? Colors.dark : Colors.light;
   const { overrides, customEvents } = useAcademicCalendarStore();
   const googleEvents = useAcademicCalendarFeedStore((state) => state.googleEvents);
-  const windowStart = toISODate(new Date());
+  const [windowStart, setWindowStart] = useState(() => toISODate(new Date()));
+
+  useFocusEffect(useCallback(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function updateDay() {
+      const now = new Date();
+      setWindowStart(toISODate(now));
+      const midnight = new Date(now).setHours(24, 0, 0, 0);
+      timer = setTimeout(updateDay, midnight - now.getTime());
+    }
+    updateDay();
+    return () => clearTimeout(timer);
+  }, []));
+
   const academicEvents = getAcademicEventsForDashboard(
     overrides,
     [...customEvents, ...googleEvents].filter(isVisibleAcademicEvent),
@@ -133,10 +147,10 @@ export const TimelineSection = ({ events }: TimelineSectionProps) => {
           </View>
           <View className="flex-row pl-1">
             <View
-              className="mr-4 w-0.5"
+              className="mr-3 w-px"
               style={{ backgroundColor: theme.border }}
             />
-            <View className="flex-1 gap-3">
+            <View className="flex-1 gap-2.5">
               {dateEvents.map((item) =>
                 item.kind === "lms" ? (
                   <EventCard key={item.event.id} event={item.event} />
@@ -144,6 +158,7 @@ export const TimelineSection = ({ events }: TimelineSectionProps) => {
                   <AcademicEventCard
                     key={item.event.id}
                     event={item.event}
+                    today={windowStart}
                     onPress={() => router.push("/acad-cal")}
                   />
                 ),

@@ -1,29 +1,23 @@
 import { Colors } from "@/constants/theme";
-import { MEAL_COLORS, getMenuForDay, type MealType } from "@/data/mess";
+import { MEAL_COLORS, getMenuForDay } from "@/data/mess";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
+import { MEAL_ICONS, MealGlow, MealItems } from "./meal-card";
 
 interface DayMealsProps {
+  now: Date;
   selectedDay: number;
 }
 
-const MEAL_ICONS: Record<MealType, keyof typeof Ionicons.glyphMap> = {
-  breakfast: "sunny-outline",
-  lunch: "restaurant-outline",
-  snacks: "cafe-outline",
-  dinner: "moon-outline",
-};
-
-export function DayMeals({ selectedDay }: DayMealsProps) {
+export function DayMeals({ selectedDay, now }: DayMealsProps) {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
 
   const dayMenu = useMemo(() => getMenuForDay(selectedDay), [selectedDay]);
 
-  const now = new Date();
   const currentDay = now.getDay();
   const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
   const isToday = selectedDay === currentDay;
@@ -86,7 +80,7 @@ export function DayMeals({ selectedDay }: DayMealsProps) {
             </View>
 
             {/* timeline indicator */}
-            <View className="w-6 items-center">
+            <View className="w-6 items-center self-stretch">
               <View
                 className="mt-1 h-2.5 w-2.5 rounded-full"
                 style={[
@@ -106,14 +100,13 @@ export function DayMeals({ selectedDay }: DayMealsProps) {
 
             {/* meal card */}
             <View
-              className="ml-1.5 flex-1 rounded-xl p-4"
-              style={[
-                { backgroundColor: mealColor + (isPast ? "30" : "20") },
-                { borderLeftColor: mealColor, borderLeftWidth: 3 },
-                isNow && { borderWidth: 1, borderColor: Colors.status.success },
-                !isNow && { borderWidth: 1, borderColor: theme.border },
-              ]}
+              className="ml-1.5 flex-1 overflow-hidden rounded-[18px] border p-4"
+              style={{
+                backgroundColor: isDark ? Colors.black : mealColor + (isPast ? "30" : "20"),
+                borderColor: isNow ? Colors.status.success + "99" : theme.border,
+              }}
             >
+              {isDark && <MealGlow color={mealColor} past={isPast} />}
               <View className="mb-2 flex-row items-center justify-between gap-2">
                 <View className="flex-row items-center gap-1">
                   <Ionicons
@@ -129,30 +122,13 @@ export function DayMeals({ selectedDay }: DayMealsProps) {
                   </Text>
                 </View>
                 {isNow && (
-                  <View
-                    className="rounded-lg px-1 py-0.5"
-                    style={{ backgroundColor: Colors.status.success }}
-                  >
-                    <Text className="text-[9px] font-bold text-white">NOW</Text>
+                  <View className="flex-row items-center gap-1.5">
+                    <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: Colors.status.success }} />
+                    <Text className="text-xs font-semibold" style={{ color: isDark ? Colors.status.success : theme.text }}>Now</Text>
                   </View>
                 )}
               </View>
-              <View className="flex-row flex-wrap gap-1.5">
-                {meal.items.map((item, i) => (
-                  <View
-                    key={i}
-                    className="rounded-lg px-2 py-1"
-                    style={{ backgroundColor: theme.backgroundSecondary }}
-                  >
-                    <Text
-                      className="text-[11px]"
-                      style={{ color: isPast ? theme.textSecondary : theme.text }}
-                    >
-                      {item}
-                    </Text>
-                  </View>
-                ))}
-              </View>
+              <MealItems items={meal.items} past={isPast} />
             </View>
           </View>
         );
