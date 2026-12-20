@@ -3,6 +3,8 @@ import { scheduleDeferredTask } from "@/utils/scheduling";
 import { CourseEditModal } from "@/components/attendance/course-edit-modal";
 import { CreateCourseModal } from "@/components/attendance/create-course-modal";
 import { SlotConflictModal } from "@/components/modals/slot-conflict-modal";
+import { TimetableSetup } from "@/components/timetable/timetable-setup";
+import { resolveTimetable } from "@/utils/published-timetable";
 import { DaySchedule } from "@/components/timetable/day-schedule";
 import { DaySelector } from "@/components/timetable/day-selector";
 import { TimetableExportModal } from "@/components/timetable/timetable-export-modal";
@@ -36,7 +38,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Portal } from "react-native-paper";
 import { FabMenu } from "@/components/shared/fab-menu";
 
@@ -75,6 +77,8 @@ export default function TimetableScreen() {
 
   const {
     slots,
+    account,
+    even2027,
     conflicts,
     lastGeneratedAt,
     isLoading,
@@ -120,6 +124,12 @@ export default function TimetableScreen() {
   const isFocused = useIsFocused();
   const params = useGlobalSearchParams<{ wear?: string }>();
   const openedFromWearLink = useRef(false);
+  const timetable = useMemo(() => resolveTimetable(account, even2027), [account, even2027]);
+  const published = timetable.source === "published";
+  const needsBatch = published && !timetable.batch;
+  const [dismissedAccount, setDismissedAccount] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const batchPrompt = needsBatch && dismissedAccount !== account && params.wear !== "1";
   const unresolvedConflictCount = conflicts.filter(
     (c) => c.resolvedChoice === null,
   ).length;
@@ -215,13 +225,9 @@ export default function TimetableScreen() {
   );
 
   const handleOpenConflicts = useCallback(() => {
-    if (conflicts.length === 0) {
-      Haptics.selectionAsync();
-      return;
-    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setShowSlotConflictModal(true);
-  }, [conflicts.length]);
+  }, []);
 
   const visibleEditableCourses = useMemo(
     () =>
@@ -309,7 +315,10 @@ export default function TimetableScreen() {
       const canEdit = visibleEditableCourses.some(
         (course) => course.courseId === courseId,
       );
-      if (!canEdit) return;
+      if (!canEdit) {
+        if (courseId.startsWith("even-2027:")) setSettingsOpen(true);
+        return;
+      }
       Haptics.selectionAsync();
       setSelectedCourseId(courseId);
       setShowCourseEditModal(true);
@@ -343,14 +352,16 @@ export default function TimetableScreen() {
 
   return (
     <Container>
-      <ScrollView
+      <KeyboardAwareScrollView
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={36}
         {...refreshGesture.touchHandlers}
         className="flex-1"
         contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-              enabled={refreshGesture.enabled}
+            enabled={refreshGesture.enabled}
             refreshing={refreshing || isAttendanceLoading}
             onRefresh={refreshGesture.onRefresh}
             tintColor={theme.text}
@@ -366,7 +377,7 @@ export default function TimetableScreen() {
             >
               Timetable
             </Text>
-            {lastGeneratedAt && (
+            {!published && lastGeneratedAt && (
               <View className="flex-row items-center gap-1 self-start rounded-full px-1.5 py-0.5">
                 <Ionicons
                   name="refresh-outline"
@@ -383,54 +394,35 @@ export default function TimetableScreen() {
             )}
           </View>
 
-          <Pressable
-            onPress={handleOpenConflicts}
-            className="relative p-1"
-            hitSlop={8}
-            style={conflicts.length === 0 ? { opacity: 0.6 } : undefined}
-          >
-            <Ionicons
-              name={
-                unresolvedConflictCount > 0
-                  ? "warning-outline"
-                  : "checkmark-circle-outline"
-              }
-              size={18}
-              color={
-                unresolvedConflictCount > 0
-                  ? Colors.status.warning
-                  : theme.textSecondary
-              }
-            />
+          <View className="flex-row items-center gap-3">
             {conflicts.length > 0 && (
-              <View
-                className="absolute -right-1 -top-1 h-[16px] min-w-[16px] flex-row items-center justify-center rounded-full px-1.5"
-                style={{
-                  backgroundColor:
-                    unresolvedConflictCount > 0
-                      ? Colors.status.danger
-                      : theme.border,
-                }}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Review timetable conflicts"
+                onPress={handleOpenConflicts}
+                hitSlop={8}
+                className="flex-row items-center gap-1"
               >
-                <Text
-                  className="text-[10px] font-bold leading-[12px]"
-                  numberOfLines={1}
-                  style={{
-                    color:
-                      unresolvedConflictCount > 0
-                        ? Colors.white
-                        : theme.textSecondary,
-                  }}
-                >
-                  {unresolvedConflictCount > 0
-                    ? unresolvedConflictCount > 9
-                      ? "9+"
-                      : unresolvedConflictCount
-                    : "0"}
-                </Text>
-              </View>
+                <Ionicons
+                  name={unresolvedConflictCount ? "warning-outline" : "checkmark-circle-outline"}
+                  size={18}
+                  color={unresolvedConflictCount ? Colors.status.warning : theme.textSecondary}
+                />
+                <Text style={{ color: theme.textSecondary }}>{conflicts.length}</Text>
+              </Pressable>
             )}
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setSettingsOpen(true)}
+              className="min-h-11 flex-row items-center gap-2 rounded-full px-3"
+              style={{ backgroundColor: theme.backgroundSecondary }}
+            >
+              <Ionicons name="options-outline" size={17} color={theme.text} />
+              <Text className="font-medium" style={{ color: theme.text }}>
+                {needsBatch ? "Choose batch" : "Settings"}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         {isCourseEditMode && (
@@ -458,7 +450,7 @@ export default function TimetableScreen() {
         )}
 
         {/* empty state */}
-        {!isLoading && displaySlots.length === 0 && (
+        {!isLoading && !published && displaySlots.length === 0 && (
           <GradientCard>
             <View className="items-center py-6 gap-2">
               <Ionicons
@@ -485,46 +477,58 @@ export default function TimetableScreen() {
 
         {/* main content */}
         {displaySlots.length > 0 && (
-          <>
-            <View className="mt-3">
+          <View className="mt-3">
+            <Text
+              className="mb-2 text-base font-semibold tracking-[0.2px]"
+              style={{ color: theme.text }}
+            >
+              Up next
+            </Text>
+            <UpNextCarousel
+              slots={displaySlots}
+              onCoursePress={
+                isCourseEditMode ? handleOpenCourseEditByTap : undefined
+              }
+            />
+          </View>
+        )}
+
+        {(displaySlots.length > 0 || timetable.schedule) && (
+          <View className="mt-4">
+            <View className="flex-row items-center justify-between">
               <Text
-                className="mb-2 text-base font-semibold tracking-[0.2px]"
+                className="text-base font-semibold tracking-[0.2px]"
                 style={{ color: theme.text }}
               >
-                Up Next
+                Schedule
               </Text>
-              <UpNextCarousel
-                slots={displaySlots}
-                onCoursePress={
-                  isCourseEditMode ? handleOpenCourseEditByTap : undefined
-                }
-              />
             </View>
-
-            <View className="mt-4">
-              <View className="flex-row items-center justify-between">
-                <Text
-                  className="text-base font-semibold tracking-[0.2px]"
-                  style={{ color: theme.text }}
-                >
-                  Schedule
-                </Text>
-              </View>
-              <DaySelector
-                selectedDay={selectedDay}
-                onSelect={setSelectedDay}
-              />
-              <DaySchedule
-                slots={displaySlots}
-                selectedDay={selectedDay}
-                onCoursePress={
-                  isCourseEditMode ? handleOpenCourseEditByTap : undefined
-                }
-              />
-            </View>
-          </>
+            <DaySelector
+              selectedDay={selectedDay}
+              onSelect={setSelectedDay}
+            />
+            <DaySchedule
+              timetable={timetable}
+              slots={displaySlots}
+              selectedDay={selectedDay}
+              onCoursePress={
+                isCourseEditMode ? handleOpenCourseEditByTap : undefined
+              }
+            />
+          </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
+
+      {isFocused && (settingsOpen || batchPrompt) && (
+        <TimetableSetup
+          key={account}
+          batchPrompt={batchPrompt}
+          onClose={() => {
+            setSettingsOpen(false);
+            setDismissedAccount(account);
+          }}
+        />
+      )}
 
       {isFocused && (
         <Portal>

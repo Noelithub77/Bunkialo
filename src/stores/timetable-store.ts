@@ -6,6 +6,7 @@ import type {
   TimeOverlapSlotConflict,
   TimetableSlot,
 } from "@/types";
+import { publishedSlots, resolveTimetable } from "@/utils/published-timetable";
 import { extractCourseName } from "@/utils/course-name";
 import {
   getTermWeekSpanCount,
@@ -24,7 +25,6 @@ import {
   makeTimetableId,
   mergeTimetableSlots,
   rankSlotForConflict,
-  recomputeWhenBaseStoresHydrated,
   slotResolutionKey,
   timesOverlap,
   timetableTimeToMinutes,
@@ -43,12 +43,27 @@ const AUTO_SLOT_START_CONFLICT_WINDOW_MINUTES = 120;
 export const useTimetableStore = create<TimetableStoreState>()(
   persist(
     (set, get) => ({
+      account: "",
+      even2027: {},
       slots: [],
       conflicts: [],
       timeOverlapResolutions: {},
       outlierResolutions: {},
       lastGeneratedAt: null,
       isLoading: false,
+
+      setTimetableAccount: (username) => {
+        const account = username.trim().toUpperCase();
+        if (account !== get().account) {
+          set({ account, even2027: {} });
+        }
+        get().generateTimetable();
+      },
+
+      savePreferences: (even2027) => {
+        set({ even2027 });
+        get().generateTimetable();
+      },
 
       generateTimetable: () => {
         set({ isLoading: true });
@@ -62,7 +77,14 @@ export const useTimetableStore = create<TimetableStoreState>()(
         const autoSlotStatsMap = new Map<string, SlotOccurrenceStats>();
         const outlierConflicts: OutlierSlotConflict[] = [];
 
-        for (const course of attendanceCourses) {
+        const { account, even2027 } = get();
+        const timetable = resolveTimetable(account, even2027);
+        const published = publishedSlots(timetable, attendanceCourses, {
+          courses: bunkCourses,
+          hiddenCourses,
+        });
+
+        for (const course of timetable.source === "attendance" ? attendanceCourses : []) {
           if (hiddenCourses[course.courseId]) continue;
 
           const bunkCourse = bunkCourses.find(
@@ -282,7 +304,7 @@ export const useTimetableStore = create<TimetableStoreState>()(
         }
 
         const mergedSlots = mergeTimetableSlots(
-          [...autoSlotMap.values()],
+          [...published, ...autoSlotMap.values()],
           manualSlots,
         );
 
@@ -466,6 +488,8 @@ export const useTimetableStore = create<TimetableStoreState>()(
 
       clearTimetable: () => {
         set({
+          account: "",
+          even2027: {},
           slots: [],
           conflicts: [],
           timeOverlapResolutions: {},
@@ -479,26 +503,14 @@ export const useTimetableStore = create<TimetableStoreState>()(
       name: "timetable-storage-sqlite-v1",
       storage: createJSONStorage(() => zustandStorage),
       partialize: (state) => ({
+        account: state.account,
+        even2027: state.even2027,
         slots: state.slots,
         conflicts: state.conflicts,
         timeOverlapResolutions: state.timeOverlapResolutions,
         outlierResolutions: state.outlierResolutions,
         lastGeneratedAt: state.lastGeneratedAt,
       }),
-      onRehydrateStorage: () => (state) => {
-        if (!state) return;
-
-        const hadPersistedTimetable =
-          state.slots.length > 0 ||
-          state.conflicts.length > 0 ||
-          Object.keys(state.timeOverlapResolutions ?? {}).length > 0 ||
-          Object.keys(state.outlierResolutions ?? {}).length > 0 ||
-          state.lastGeneratedAt !== null;
-
-        if (!hadPersistedTimetable) return;
-
-        recomputeWhenBaseStoresHydrated(state.generateTimetable);
-      },
     },
   ),
 );

@@ -155,7 +155,7 @@ export function WearTimetableModal({
               <Text className="text-xs" style={{ color: theme.textSecondary }}>
                 {accountSlotCount > 0
                   ? `${accountSlotCount} timetable slots are ready from this phone.`
-                  : "Refresh attendance first to load account timetable slots."}
+                  : "Set up your timetable before sending classes."}
               </Text>
               {lastSyncedAt && (
                 <Text className="mt-1 text-xs" style={{ color: theme.textSecondary }}>

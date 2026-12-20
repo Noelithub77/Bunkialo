@@ -46,7 +46,7 @@ app/                    # Expo Router screens
   └── (tabs)/
       ├── index.tsx     # Dashboard - Timeline & Overdue assignments (Default)
       ├── attendance.tsx # Attendance list with bunk management
-      ├── timetable.tsx # Generated timetable from attendance
+      ├── timetable.tsx # Published schedules and attendance fallback
       ├── faculty.tsx   # Faculty directory
       ├── mess.tsx      # Mess menu display
       └── _layout.tsx   # Tab navigator config
@@ -310,6 +310,15 @@ components/
    - surface progress updates to UI/toast.
 
 ### Timetable Generation
+
+The phone and web app resolve the even 2026–27 timetable from the signed-in
+roll number and local overrides in `src/utils/published-timetable.ts`. Maintain
+the supplied schedules in `src/data/timetable/`. Keep undecided sections in
+the day view until selected. Only confirmed classes belong in the shared slots
+used by the dashboard, calendar export, widgets and phone-to-watch sync.
+See [batch and section rules](plan/even-2027-timetable/summary.md).
+
+Attendance inference remains selectable and is the default for unknown rolls.
 
 1. Parse attendance records to extract day, time, and session type.
 2. Generate timetable slots from attendance data.

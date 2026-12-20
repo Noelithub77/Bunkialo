@@ -1,6 +1,8 @@
-import type { TimetableState } from "@/types";
+import type { TimetablePreferences, TimetableState } from "@/types";
 
 export interface TimetableActions {
+  setTimetableAccount: (username: string) => void;
+  savePreferences: (preferences: TimetablePreferences) => void;
   generateTimetable: () => void;
   clearTimetable: () => void;
   resolveConflict: (
@@ -12,4 +14,7 @@ export interface TimetableActions {
   clearConflicts: () => void;
 }
 
-export type TimetableStoreState = TimetableState & TimetableActions;
+export type TimetableStoreState = TimetableState & TimetableActions & {
+  account: string;
+  even2027: TimetablePreferences;
+};

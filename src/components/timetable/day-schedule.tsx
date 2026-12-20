@@ -1,3 +1,7 @@
+import { PendingClass } from "./pending-class";
+import { pendingPeriods, type ResolvedTimetable } from "@/utils/published-timetable";
+import { ClassDetails } from "./class-details";
+import { timetableColor } from "@/utils/course-color";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useBunkStore } from "@/stores/bunk-store";
@@ -10,6 +14,7 @@ import { Pressable, Text, View } from "react-native";
 
 interface DayScheduleProps {
   slots: TimetableSlot[];
+  timetable: ResolvedTimetable;
   selectedDay: DayOfWeek;
   onCoursePress?: (courseId: string) => void;
 }
@@ -41,6 +46,7 @@ const getGapSpacing = (gapMinutes: number): number => {
 
 export function DaySchedule({
   slots,
+  timetable,
   selectedDay,
   onCoursePress,
 }: DayScheduleProps) {
@@ -51,7 +57,7 @@ export function DaySchedule({
 
   const getCourseColor = (courseId: string): string => {
     const course = bunkCourses.find((c) => c.courseId === courseId);
-    return course?.config?.color || Colors.courseColors[0];
+    return timetableColor(courseId, course?.config?.color);
   };
 
   const getSlotGradient = (
@@ -85,9 +91,10 @@ export function DaySchedule({
   };
 
   const daySlots = useMemo(() => {
-    const sortedSlots = slots
-      .filter((s) => s.dayOfWeek === selectedDay)
-      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    const sortedSlots = [
+      ...slots.filter((s) => s.dayOfWeek === selectedDay),
+      ...pendingPeriods(timetable, selectedDay),
+    ].sort((a, b) => a.startTime.localeCompare(b.startTime));
 
     return sortedSlots.map((slot, index) => {
       const previousSlot = sortedSlots[index - 1];
@@ -103,7 +110,7 @@ export function DaySchedule({
         gapMinutes,
       };
     });
-  }, [slots, selectedDay]);
+  }, [slots, selectedDay, timetable]);
 
   const now = new Date();
   const currentDay = now.getDay() as DayOfWeek;
@@ -127,7 +134,7 @@ export function DaySchedule({
   return (
     <View className="pt-1">
       {daySlots.map(({ slot, gapMinutes }, index) => {
-        const courseColor = getCourseColor(slot.courseId);
+        const courseColor = "group" in slot ? Colors.accent : getCourseColor(slot.courseId);
         const isNow =
           isToday &&
           currentTime >= slot.startTime &&
@@ -196,119 +203,122 @@ export function DaySchedule({
                 </Text>
               </View>
 
-              {/* slot card */}
-              <Pressable
-                className="ml-0.5 flex-1 overflow-hidden rounded-2xl"
-                onPress={() => onCoursePress?.(slot.courseId)}
-                disabled={!onCoursePress}
-                style={({ pressed }) => [
-                  {
-                    borderLeftColor: isNow
-                      ? Colors.status.success
-                      : courseColor,
-                    borderLeftWidth: 3,
-                  },
-                  isNow && {
-                    borderWidth: 1,
-                    borderColor: isDark
-                      ? Colors.status.success + "B8"
-                      : Colors.status.success + "85",
-                  },
-                  !isNow && { borderWidth: 1, borderColor: theme.border },
-                  isNow &&
-                    isDark && {
-                      shadowColor: Colors.status.success,
-                      shadowOpacity: 0.2,
-                      shadowRadius: 9,
+              {"group" in slot ? (
+                <PendingClass period={slot} />
+              ) : (
+                <Pressable
+                  className="ml-0.5 flex-1 overflow-hidden rounded-2xl"
+                  onPress={() => onCoursePress?.(slot.courseId)}
+                  disabled={!onCoursePress}
+                  style={({ pressed }) => [
+                    {
+                      borderLeftColor: isNow
+                        ? Colors.status.success
+                        : courseColor,
+                      borderLeftWidth: 3,
                     },
-                  onCoursePress && pressed && { opacity: 0.86 },
-                ]}
-              >
-                <LinearGradient
-                  colors={getSlotGradient(courseColor, isPast, isNow)}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    right: 0,
-                    bottom: 0,
-                    left: 0,
-                  }}
-                />
-                <View className="min-h-[56px] justify-center px-3.5 py-2.5">
-                  <View className="flex-row items-center justify-between gap-2">
-                    <Text
-                      className="flex-1 text-[16px] font-semibold"
-                      style={{
-                        color: isPast ? theme.textSecondary : theme.text,
-                      }}
-                      numberOfLines={1}
-                    >
-                      {slot.courseName}
-                    </Text>
-                    {isNow && (
-                      <View
-                        className="rounded-lg px-1.5 py-0.5"
-                        style={{ backgroundColor: Colors.status.success }}
+                    isNow && {
+                      borderWidth: 1,
+                      borderColor: isDark
+                        ? Colors.status.success + "B8"
+                        : Colors.status.success + "85",
+                    },
+                    !isNow && { borderWidth: 1, borderColor: theme.border },
+                    isNow &&
+                      isDark && {
+                        shadowColor: Colors.status.success,
+                        shadowOpacity: 0.2,
+                        shadowRadius: 9,
+                      },
+                    onCoursePress && pressed && { opacity: 0.86 },
+                  ]}
+                >
+                  <LinearGradient
+                    colors={getSlotGradient(courseColor, isPast, isNow)}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      right: 0,
+                      bottom: 0,
+                      left: 0,
+                    }}
+                  />
+                  <View className="min-h-[56px] justify-center px-3.5 py-2.5">
+                    <View className="flex-row items-center justify-between gap-2">
+                      <Text
+                        className="flex-1 text-[16px] font-semibold"
+                        style={{
+                          color: isPast ? theme.textSecondary : theme.text,
+                        }}
                       >
-                        <Text className="text-[9px] font-bold text-white">
-                          NOW
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                  {(slot.sessionType === "lab" ||
-                    slot.isManual ||
-                    slot.isCustomCourse) && (
-                    <View className="mt-2 flex-row flex-wrap items-center gap-1">
-                      {slot.sessionType === "lab" && (
+                        {slot.courseName}
+                      </Text>
+                      {isNow && (
                         <View
-                          className="rounded-lg px-2 py-0.5"
-                          style={{
-                            backgroundColor: theme.backgroundSecondary + "DD",
-                          }}
+                          className="rounded-lg px-1.5 py-0.5"
+                          style={{ backgroundColor: Colors.status.success }}
                         >
-                          <Text
-                            className="text-[10px]"
-                            style={{ color: theme.textSecondary }}
-                          >
-                            Lab
-                          </Text>
-                        </View>
-                      )}
-                      {slot.isManual && (
-                        <View
-                          className="rounded px-1 py-0.5"
-                          style={{ backgroundColor: Colors.status.info + "20" }}
-                        >
-                          <Text
-                            className="text-[9px] font-medium"
-                            style={{ color: Colors.status.info }}
-                          >
-                            Manual
-                          </Text>
-                        </View>
-                      )}
-                      {slot.isCustomCourse && (
-                        <View
-                          className="rounded px-1 py-0.5"
-                          style={{
-                            backgroundColor: Colors.status.success + "20",
-                          }}
-                        >
-                          <Text
-                            className="text-[9px] font-medium"
-                            style={{ color: Colors.status.success }}
-                          >
-                            Custom
+                          <Text className="text-[9px] font-bold text-white">
+                            Now
                           </Text>
                         </View>
                       )}
                     </View>
-                  )}
-                </View>
-              </Pressable>
+                    <ClassDetails slot={slot} />
+                    {(slot.sessionType === "lab" ||
+                      slot.isManual ||
+                      slot.isCustomCourse) && (
+                      <View className="mt-2 flex-row flex-wrap items-center gap-1">
+                        {slot.sessionType === "lab" && (
+                          <View
+                            className="rounded-lg px-2 py-0.5"
+                            style={{
+                              backgroundColor: theme.backgroundSecondary + "DD",
+                            }}
+                          >
+                            <Text
+                              className="text-[10px]"
+                              style={{ color: theme.textSecondary }}
+                            >
+                              Lab
+                            </Text>
+                          </View>
+                        )}
+                        {slot.isManual && (
+                          <View
+                            className="rounded px-1 py-0.5"
+                            style={{ backgroundColor: Colors.status.info + "20" }}
+                          >
+                            <Text
+                              className="text-[9px] font-medium"
+                              style={{ color: Colors.status.info }}
+                            >
+                              Manual
+                            </Text>
+                          </View>
+                        )}
+                        {slot.isCustomCourse && (
+                          <View
+                            className="rounded px-1 py-0.5"
+                            style={{
+                              backgroundColor: Colors.status.success + "20",
+                            }}
+                          >
+                            <Text
+                              className="text-[9px] font-medium"
+                              style={{ color: Colors.status.success }}
+                            >
+                              Custom
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    )}
+                  </View>
+                </Pressable>
+              )}
             </View>
           </View>
         );

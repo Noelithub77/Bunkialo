@@ -4,7 +4,7 @@ import type {
   WearTimetableSlot,
   WearTimetableSource,
 } from "../../shared/wear-timetable";
-import { Colors } from "@/constants/theme";
+import { timetableColor } from "@/utils/course-color";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useTimetableStore } from "@/stores/timetable-store";
 
@@ -16,7 +16,7 @@ const courseColor = (courseId: string): string => {
   const course = useBunkStore.getState().courses.find(
     (item) => item.courseId === courseId,
   );
-  return course?.config?.color ?? Colors.courseColors[0];
+  return timetableColor(courseId, course?.config?.color);
 };
 
 const currentSlots = (includeManual: boolean): WearTimetableSlot[] =>

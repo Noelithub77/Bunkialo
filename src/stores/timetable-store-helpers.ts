@@ -3,8 +3,6 @@ import type {
   SlotOccurrenceStats,
   TimetableSlot,
 } from "@/types";
-import { useAttendanceStore } from "./attendance-store";
-import { useBunkStore } from "./bunk-store";
 
 export const makeTimetableId = (): string =>
   `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -70,24 +68,6 @@ export const mergeTimetableSlots = (
       ? first.startTime.localeCompare(second.startTime)
       : first.dayOfWeek - second.dayOfWeek,
   );
-};
-
-export const recomputeWhenBaseStoresHydrated = (
-  generateTimetable: () => void,
-): void => {
-  let attempts = 0;
-  const run = (): void => {
-    const ready =
-      useAttendanceStore.getState().hasHydrated &&
-      useBunkStore.getState().hasHydrated;
-    if (ready || attempts >= 20) {
-      generateTimetable();
-      return;
-    }
-    attempts += 1;
-    setTimeout(run, 200);
-  };
-  setTimeout(run, 0);
 };
 
 export const getCurrentAndNextClass = (

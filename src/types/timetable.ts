@@ -7,6 +7,9 @@ export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type SessionType = "regular" | "lab" | "tutorial";
 
 export interface TimetableSlot {
+  room?: string;
+  faculty?: string;
+  courseCode?: string;
   id: string;
   courseId: string;
   courseName: string;
@@ -69,4 +72,36 @@ export interface TimetableState {
   outlierResolutions: OutlierResolutions;
   lastGeneratedAt: number | null;
   isLoading: boolean;
+}
+
+export type TimetableSemester = 4 | 6 | 8;
+export type TimetableBranch = "BCS" | "BCD" | "BEC" | "BCY";
+
+export type PublishedClass = [
+  day: DayOfWeek,
+  start: string,
+  end: string,
+  type: SessionType,
+  code: keyof typeof import("@/data/timetable/courses").courses,
+  faculty: string,
+  room: string,
+];
+
+export interface ScheduleChoice {
+  id: string;
+  title: string;
+  options: { section: string; classes: PublishedClass[] }[];
+}
+
+export interface PublishedSchedule {
+  classes: PublishedClass[];
+  choices: ScheduleChoice[];
+}
+
+export interface TimetablePreferences {
+  source?: "published" | "attendance";
+  semester?: TimetableSemester;
+  branch?: TimetableBranch;
+  batch?: number;
+  sections?: Record<string, string>;
 }

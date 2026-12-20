@@ -139,6 +139,7 @@ const buildTimetableEventBlock = (slot: TimetableSlot): string => {
     `RRULE:FREQ=WEEKLY;BYDAY=${DAY_TO_RRULE[slot.dayOfWeek]};UNTIL=${formatUtcDateTime(until)}`,
     `SUMMARY:${escapeICS(extractCourseName(slot.courseName))}`,
     `DESCRIPTION:${escapeICS(`${slot.sessionType} session`)}`,
+    ...(slot.room ? [`LOCATION:${escapeICS(slot.room)}`] : []),
   ];
 
   lines.push("END:VEVENT");

@@ -32,6 +32,7 @@ import { CalendarNotificationController } from "@/components/sync/calendar-notif
 import { AppSyncController } from "@/components/sync/app-sync-controller";
 import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import { DESKTOP_PAIRING_ROUTE } from "@/services/desktop-pairing";
+import { useTimetableAccount } from "@/hooks/use-timetable-account";
 import { useHomeWidgets } from "@/hooks/use-home-widgets";
 import { useAssignmentShareIntent } from "@/hooks/use-assignment-share-intent";
 import { useAssignmentShareStore } from "@/stores/assignment-share-store";
@@ -63,6 +64,7 @@ const CustomLightTheme = {
 export default function RootLayout() {
   useFacultyPhotoCaching();
   useAssignmentShareIntent();
+  useTimetableAccount();
   useHomeWidgets();
   const colorScheme = useColorScheme();
   const { isLoggedIn, isCheckingAuth, isOffline, checkAuth } = useAuthStore();

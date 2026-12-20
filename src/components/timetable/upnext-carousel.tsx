@@ -1,3 +1,5 @@
+import { ClassDetails } from "./class-details";
+import { timetableColor } from "@/utils/course-color";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useBunkStore } from "@/stores/bunk-store";
@@ -67,7 +69,7 @@ export function UpNextCarousel({ slots, onCoursePress }: UpNextCarouselProps) {
 
   const getCourseColor = (courseId: string): string => {
     const course = bunkCourses.find((c) => c.courseId === courseId);
-    return course?.config?.color || Colors.courseColors[0];
+    return timetableColor(courseId, course?.config?.color);
   };
 
   const now = new Date();
@@ -301,7 +303,7 @@ export function UpNextCarousel({ slots, onCoursePress }: UpNextCarouselProps) {
                   style={{ backgroundColor: statusColor }}
                 />
                 <Text
-                  className="text-[11px] font-semibold uppercase"
+                  className="text-[11px] font-semibold"
                   style={{ color: statusColor, letterSpacing: 0.3 }}
                 >
                   {statusText}
@@ -313,7 +315,6 @@ export function UpNextCarousel({ slots, onCoursePress }: UpNextCarouselProps) {
               <Text
                 className="mt-2 text-[22px] font-bold leading-[26px]"
                 style={{ color: theme.text }}
-                numberOfLines={2}
               >
                 {item.courseName}
               </Text>
@@ -334,6 +335,7 @@ export function UpNextCarousel({ slots, onCoursePress }: UpNextCarouselProps) {
                 </Text>
               </View>
 
+              <ClassDetails slot={item} />
               {/* session type and badges */}
               {(item.sessionType === "lab" ||
                 item.isManual ||
