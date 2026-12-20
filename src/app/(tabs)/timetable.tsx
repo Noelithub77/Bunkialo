@@ -16,8 +16,8 @@ import { useAttendanceStore } from "@/stores/attendance-store";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useTimetableStore } from "@/stores/timetable-store";
 import { useWearTimetableStore } from "@/stores/wear-timetable-store";
+import { MESS_MENU } from "@/data/mess";
 import { syncWearTimetable } from "@/services/wear-timetable";
-import type { WearTimetableSource } from "../../../shared/wear-timetable";
 import type {
   DayOfWeek,
 } from "@/types";
@@ -99,7 +99,6 @@ export default function TimetableScreen() {
     syncFromLms,
   } = useBunkStore();
   const {
-    source: wearTimetableSource,
     lastSyncedAt: wearLastSyncedAt,
     setSource: setWearTimetableSource,
     setLastSyncedAt: setWearLastSyncedAt,
@@ -203,16 +202,13 @@ export default function TimetableScreen() {
     }
   };
 
-  const handleSendToWear = useCallback(
-    async (source: WearTimetableSource): Promise<string | null> => {
-      const result = await syncWearTimetable(source);
-      if (!result.ok) return result.message;
-      setWearTimetableSource(source);
-      setWearLastSyncedAt(result.payload.updatedAt);
-      return null;
-    },
-    [setWearLastSyncedAt, setWearTimetableSource],
-  );
+  const handleSyncToWear = useCallback(async (): Promise<string | null> => {
+    const result = await syncWearTimetable("account");
+    if (!result.ok) return result.message;
+    setWearTimetableSource("account");
+    setWearLastSyncedAt(result.payload.updatedAt);
+    return null;
+  }, [setWearLastSyncedAt, setWearTimetableSource]);
 
   const handleOpenConflicts = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -285,7 +281,7 @@ export default function TimetableScreen() {
             )}
           </View>
 
-          <View className="flex-row items-center gap-3">
+          <View className="flex-row items-center gap-2">
             {conflicts.length > 0 && (
               <Pressable
                 accessibilityRole="button"
@@ -302,6 +298,19 @@ export default function TimetableScreen() {
                 <Text style={{ color: theme.textSecondary }}>{conflicts.length}</Text>
               </Pressable>
             )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Watch sync"
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setShowWearTimetableModal(true);
+              }}
+              hitSlop={6}
+              className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
+              style={{ backgroundColor: theme.amberSoft }}
+            >
+              <Ionicons name="watch-outline" size={20} color={theme.amberInk} />
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Timetable settings"
@@ -416,7 +425,7 @@ export default function TimetableScreen() {
               },
               {
                 key: "wear",
-                label: "Wear OS timetable",
+                label: "Watch sync",
                 icon: "watch-outline",
                 onPress: () => setShowWearTimetableModal(true),
               },
@@ -434,11 +443,11 @@ export default function TimetableScreen() {
 
       {showWearTimetableModal && (
         <WearTimetableModal
-          source={wearTimetableSource}
           accountSlotCount={displaySlots.length}
+          messDayCount={MESS_MENU.length}
           lastSyncedAt={wearLastSyncedAt}
           onClose={() => setShowWearTimetableModal(false)}
-          onSave={handleSendToWear}
+          onSync={handleSyncToWear}
         />
       )}
 

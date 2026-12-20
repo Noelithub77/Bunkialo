@@ -15,7 +15,7 @@ interface WearTimetableState {
 export const useWearTimetableStore = create<WearTimetableState>()(
   persist(
     (set) => ({
-      source: "template",
+      source: "account",
       lastSyncedAt: null,
       hasHydrated: false,
       setSource: (source) => set({ source }),

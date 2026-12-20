@@ -2,78 +2,170 @@ import { Button } from "@/components/ui/button";
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import type { WearTimetableSource } from "../../../shared/wear-timetable";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 
 interface WearTimetableModalProps {
-  source: WearTimetableSource;
   accountSlotCount: number;
+  messDayCount: number;
   lastSyncedAt: number | null;
   onClose: () => void;
-  onSave: (source: WearTimetableSource) => Promise<string | null>;
+  onSync: () => Promise<string | null>;
 }
 
-export function WearTimetableModal({
-  source, accountSlotCount, lastSyncedAt, onClose, onSave,
-}: WearTimetableModalProps) {
-  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
-  const [selected, setSelected] = useState(source);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+type SyncStatus = "syncing" | "synced" | "error";
 
-  async function send() {
-    setIsSaving(true);
+export function WearTimetableModal({
+  accountSlotCount,
+  messDayCount,
+  lastSyncedAt,
+  onClose,
+  onSync,
+}: WearTimetableModalProps) {
+  const isDark = useColorScheme() === "dark";
+  const theme = isDark ? Colors.dark : Colors.light;
+  const [status, setStatus] = useState<SyncStatus>("syncing");
+  const [error, setError] = useState<string | null>(null);
+  const startedRef = useRef(false);
+
+  const runSync = useCallback(async () => {
+    setStatus("syncing");
     setError(null);
     try {
-      const message = await onSave(selected);
-      if (message) setError(message);
-      else onClose();
-    } finally {
-      setIsSaving(false);
+      const message = await onSync();
+      if (message) {
+        setError(message);
+        setStatus("error");
+      } else {
+        setStatus("synced");
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not sync to watch.",
+      );
+      setStatus("error");
     }
-  }
+  }, [onSync]);
+
+  // Auto-sync immediately when opened.
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    void runSync();
+  }, [runSync]);
+
+  const cardBg = isDark ? "#141414" : theme.group;
+  const cardBorder = isDark ? "#262626" : theme.sheetBorder;
+
+  const statusColor =
+    status === "synced"
+      ? Colors.status.success
+      : status === "error"
+        ? theme.dangerInk
+        : theme.amberInk;
+
+  const statusBg =
+    status === "synced"
+      ? Colors.status.success + "1A"
+      : status === "error"
+        ? Colors.status.danger + "1A"
+        : theme.amberSoft;
+
+  const statusTitle =
+    status === "syncing"
+      ? "Syncing to watch..."
+      : status === "synced"
+        ? "Synced to watch"
+        : "Sync failed";
+
+  const statusSubtitle =
+    status === "syncing"
+      ? "Sending your classes and mess menu"
+      : status === "synced"
+        ? lastSyncedAt
+          ? `Updated ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+          : "Your watch is up to date"
+        : (error ?? "Check that your watch is connected");
 
   return (
-    <PopupSheet title="Watch timetable" icon="watch-outline" onClose={onClose}>
-      <ScrollView contentContainerClassName="gap-2 pb-4">
-        {(["account", "template"] as const).map((value) => {
-          const checked = selected === value;
-          const unavailable = value === "account" && accountSlotCount === 0;
-          return (
-            <Pressable
-              key={value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked, disabled: isSaving || unavailable }}
-              disabled={isSaving || unavailable}
-              onPress={() => { setSelected(value); setError(null); }}
-              className="min-h-14 flex-row items-center gap-3 rounded-xl px-4 py-3 active:opacity-70"
-              style={{ backgroundColor: checked ? theme.amberSoft : theme.group }}
-            >
-              <View className="flex-1 gap-1">
-                <Text className="font-semibold" style={{ color: checked ? theme.amberInk : theme.text }}>
-                  {value === "account" ? "My timetable" : "Built-in template"}
-                </Text>
-                {unavailable && <Text className="text-sm" style={{ color: theme.textSecondary }}>No confirmed classes</Text>}
-              </View>
-              <Ionicons name={checked ? "checkmark-circle" : "ellipse-outline"} size={21} color={checked ? theme.amberInk : theme.textSecondary} />
-            </Pressable>
-          );
-        })}
-        {lastSyncedAt !== null && (
-          <Text className="mt-1 text-sm" style={{ color: theme.textSecondary }}>
-            Last sent {new Date(lastSyncedAt).toLocaleString()}
-          </Text>
+    <PopupSheet title="Watch sync" icon="watch-outline" onClose={onClose}>
+      <View className="gap-3 pb-4">
+        <View
+          className="flex-row items-center gap-3.5 rounded-2xl border px-4 py-3.5"
+          style={{ backgroundColor: statusBg, borderColor: statusColor + "33" }}
+        >
+          <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: statusColor + "22" }}>
+            {status === "syncing" ? (
+              <ActivityIndicator size="small" color={statusColor} />
+            ) : (
+              <Ionicons
+                name={status === "synced" ? "checkmark-circle" : "alert-circle"}
+                size={22}
+                color={statusColor}
+              />
+            )}
+          </View>
+          <View className="flex-1 gap-0.5">
+            <Text className="text-[15px] font-semibold" style={{ color: theme.text }}>
+              {statusTitle}
+            </Text>
+            <Text className="text-[13px]" style={{ color: status === "error" ? theme.dangerInk : theme.textSecondary }}>
+              {statusSubtitle}
+            </Text>
+          </View>
+        </View>
+
+        <View
+          className="overflow-hidden rounded-2xl border"
+          style={{ backgroundColor: cardBg, borderColor: cardBorder }}
+        >
+          <View className="flex-row items-center gap-3 px-4 py-3">
+            <Ionicons name="calendar-outline" size={19} color={theme.amberInk} />
+            <View className="flex-1">
+              <Text className="text-[14px] font-medium" style={{ color: theme.text }}>
+                Timetable
+              </Text>
+              <Text className="text-[12px]" style={{ color: theme.textSecondary }}>
+                {accountSlotCount > 0
+                  ? `${accountSlotCount} class${accountSlotCount === 1 ? "" : "es"}`
+                  : "No confirmed classes yet"}
+              </Text>
+            </View>
+            {status === "synced" && accountSlotCount > 0 && (
+              <Ionicons name="checkmark" size={18} color={Colors.status.success} />
+            )}
+          </View>
+
+          <View className="mx-4 h-px" style={{ backgroundColor: cardBorder }} />
+
+          <View className="flex-row items-center gap-3 px-4 py-3">
+            <Ionicons name="restaurant-outline" size={19} color={theme.amberInk} />
+            <View className="flex-1">
+              <Text className="text-[14px] font-medium" style={{ color: theme.text }}>
+                Mess menu
+              </Text>
+              <Text className="text-[12px]" style={{ color: theme.textSecondary }}>
+                {messDayCount} days
+              </Text>
+            </View>
+            {status === "synced" && (
+              <Ionicons name="checkmark" size={18} color={Colors.status.success} />
+            )}
+          </View>
+        </View>
+      </View>
+
+      <View className="gap-2">
+        <Button
+          loading={status === "syncing"}
+          title={status === "error" ? "Retry sync" : "Sync again"}
+          onPress={runSync}
+        />
+        {status === "synced" && (
+          <Button variant="secondary" title="Done" onPress={onClose} />
         )}
-        {error && <Text style={{ color: theme.dangerInk }}>{error}</Text>}
-      </ScrollView>
-      <Button
-        loading={isSaving}
-        disabled={selected === "account" && accountSlotCount === 0}
-        title={selected === "template" ? "Restore watch template" : "Send to watch"}
-        onPress={send}
-      />
+      </View>
     </PopupSheet>
   );
 }

@@ -4,6 +4,7 @@ import type {
   WearTimetableSlot,
   WearTimetableSource,
 } from "../../shared/wear-timetable";
+import { MESS_MENU } from "@/data/mess";
 import { timetableColor } from "@/utils/course-color";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useTimetableStore } from "@/stores/timetable-store";
@@ -19,35 +20,42 @@ const courseColor = (courseId: string): string => {
   return timetableColor(courseId, course?.config?.color);
 };
 
-const currentSlots = (): WearTimetableSlot[] =>
-  useTimetableStore.getState().slots.map((slot) => ({
-    id: slot.id,
-    courseId: slot.courseId,
-    courseName: slot.courseName,
-    courseColor: courseColor(slot.courseId),
-    dayOfWeek: slot.dayOfWeek,
-    startTime: slot.startTime,
-    endTime: slot.endTime,
-    sessionType: slot.sessionType,
-  }));
+const currentSlots = (): WearTimetableSlot[] => {
+  const { hiddenCourses } = useBunkStore.getState();
+  return useTimetableStore
+    .getState()
+    .slots.filter((slot) => !hiddenCourses[slot.courseId])
+    .map((slot) => ({
+      id: slot.id,
+      courseId: slot.courseId,
+      courseName: slot.courseName,
+      courseColor: courseColor(slot.courseId),
+      faculty: slot.faculty,
+      dayOfWeek: slot.dayOfWeek,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      sessionType: slot.sessionType,
+    }));
+};
 
 export const buildWearTimetablePayload = (
-  source: WearTimetableSource,
+  source: WearTimetableSource = "account",
 ): WearTimetablePayload => ({
   version: 1,
   source,
   updatedAt: Date.now(),
   slots: source === "template" ? [] : currentSlots(),
+  messMenu: MESS_MENU,
 });
 
 export const syncWearTimetable = async (
-  source: WearTimetableSource,
+  source: WearTimetableSource = "account",
 ): Promise<WearSyncResult> => {
   const payload = buildWearTimetablePayload(source);
   if (!WearTimetable) {
     return {
       ok: false,
-      message: "Wear sync is available in the Android app build, not Expo Go.",
+      message: "Watch sync is available in the Android app build, not Expo Go.",
     };
   }
 
@@ -55,7 +63,7 @@ export const syncWearTimetable = async (
     if (!(await WearTimetable.isAvailable())) {
       return {
         ok: false,
-        message: "No Wear OS companion is available on this phone.",
+        message: "No Wear OS watch companion is available on this phone.",
       };
     }
     await WearTimetable.sendTimetable(JSON.stringify(payload));
@@ -65,7 +73,7 @@ export const syncWearTimetable = async (
       ok: false,
       message: error instanceof Error
         ? error.message
-        : "The timetable could not be sent to Wear OS.",
+        : "Could not sync to Wear OS watch.",
     };
   }
 };
