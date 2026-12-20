@@ -1,7 +1,7 @@
-import { CardGlow } from "@/components/ui/card-glow";
 import {
   CATEGORY_META,
   formatRange,
+  parseISODate,
 } from "@/components/acad-cal/constants";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -12,7 +12,20 @@ import { Linking, Pressable, Text, View } from "react-native";
 
 type AcademicEventCardProps = {
   event: AcademicEvent;
+  today: string;
   onPress: () => void;
+};
+
+const formatRelativeDate = (date: string, currentDate: string): string => {
+  const today = parseISODate(currentDate);
+  const eventDate = parseISODate(date);
+  const days = Math.round(
+    (eventDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
+  );
+
+  if (days === 0) return "today";
+  if (days > 0) return `in ${days}d`;
+  return `${Math.abs(days)}d ago`;
 };
 
 const formatClock = (value: string): string =>
@@ -35,6 +48,7 @@ const formatTimedEvent = (event: AcademicEvent): string | null => {
 
 export const AcademicEventCard = ({
   event,
+  today,
   onPress,
 }: AcademicEventCardProps) => {
   const colorScheme = useColorScheme();
@@ -42,7 +56,7 @@ export const AcademicEventCard = ({
   const theme = isDark ? Colors.dark : Colors.light;
   if (!isVisibleAcademicEvent(event)) return null;
   const meta = CATEGORY_META[event.category];
-  const accent = isDark ? Colors.yellow : theme.amberInk;
+  const accent = isDark && event.category === "admin" ? Colors.gray[300] : meta.color;
   const hasDateRange = event.endDate !== undefined && event.endDate !== event.date;
   const timeText = event.origin === "google-calendar"
     ? formatTimedEvent(event)
@@ -64,50 +78,50 @@ export const AcademicEventCard = ({
       accessibilityRole={event.calendarUrl ? "link" : "button"}
       accessibilityHint="Open calendar"
       onPress={() => void openCalendar()}
-      className="overflow-hidden rounded-[18px] border active:opacity-70"
+      className="gap-2.5 rounded-[18px] border px-4 py-3.5 active:opacity-70"
       style={{ backgroundColor: theme.background, borderColor: theme.border }}
     >
-      {isDark && <CardGlow color={Colors.yellow} muted />}
-      <View className="flex-row items-start gap-3 p-4">
+      <View className="flex-row items-center gap-2.5">
         <View
-          className="h-10 w-10 items-center justify-center rounded-full border"
-          style={{ backgroundColor: Colors.yellow + "14", borderColor: Colors.yellow + "30" }}
+          className="h-8 w-8 items-center justify-center rounded-full"
+          style={{ backgroundColor: meta.color + "20" }}
         >
-          <Ionicons name={meta.icon} size={20} color={accent} />
+          <Ionicons name={meta.icon} size={17} color={accent} />
         </View>
-        <View className="flex-1 gap-1.5">
-          <View className="flex-row items-center gap-2">
-            <Text className="flex-1 text-[13px] font-medium" style={{ color: accent }}>
-              {meta.label}
-            </Text>
-            <Ionicons
-              name={event.calendarUrl ? "open-outline" : "chevron-forward"}
-              size={15}
-              color={theme.textSecondary}
-            />
-          </View>
-          <Text className="text-base font-semibold leading-[22px]" style={{ color: isDark ? Colors.gray[200] : theme.text }}>
-            {event.title}
+        <Text className="flex-1 text-sm font-semibold" style={{ color: theme.text }}>
+          {meta.label}
+        </Text>
+        <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: meta.color + "1A" }}>
+          <Text className="text-[11px] font-semibold" style={{ color: isDark ? accent : theme.text }}>
+            {formatRelativeDate(event.date, today)}
           </Text>
-          {timeText && (
-            <View className="flex-row items-center gap-1.5">
-              <Ionicons name="time-outline" size={14} color={theme.textSecondary} />
-              <Text className="shrink text-[13px]" style={{ color: theme.textSecondary }}>
-                {timeText}
-                {event.isTentative ? " • Tentative" : ""}
-              </Text>
-            </View>
-          )}
-          {event.location && (
-            <View className="flex-row items-center gap-1.5">
-              <Ionicons name="location-outline" size={14} color={theme.textSecondary} />
-              <Text className="shrink text-[13px]" style={{ color: theme.textSecondary }}>
-                {event.location}
-              </Text>
-            </View>
-          )}
         </View>
+        <Ionicons
+          name={event.calendarUrl ? "open-outline" : "chevron-forward"}
+          size={15}
+          color={theme.textSecondary}
+        />
       </View>
+      <Text className="text-[15px] font-medium leading-[21px]" style={{ color: theme.text }}>
+        {event.title}
+      </Text>
+      {timeText && (
+        <View className="flex-row items-center gap-1.5">
+          <Ionicons name="time-outline" size={14} color={theme.textSecondary} />
+          <Text className="shrink text-[13px]" style={{ color: theme.textSecondary }}>
+            {timeText}
+            {event.isTentative ? " • Tentative" : ""}
+          </Text>
+        </View>
+      )}
+      {event.location && (
+        <View className="flex-row items-center gap-1.5">
+          <Ionicons name="location-outline" size={14} color={theme.textSecondary} />
+          <Text className="shrink text-[13px]" style={{ color: theme.textSecondary }}>
+            {event.location}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 };

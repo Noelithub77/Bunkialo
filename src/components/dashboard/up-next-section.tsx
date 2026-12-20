@@ -46,7 +46,7 @@ export function UpNextSection() {
   };
 
   return (
-    <View className="mb-4 flex-row gap-2.5">
+    <View className="mb-4 flex-row">
       <QuickGlanceCard
         type="class"
         data={classToShow}

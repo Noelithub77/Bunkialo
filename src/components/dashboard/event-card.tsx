@@ -1,7 +1,8 @@
-import { CardGlow } from "@/components/ui/card-glow";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { resolveDashboardEventRoute } from "@/course/utils/event-route";
+import { useBunkStore } from "@/stores/bunk-store";
+import { useCourseLinkStore } from "@/stores/course-link-store";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import type { TimelineEvent } from "@/types";
 import { extractCourseName } from "@/utils/course-name";
@@ -89,6 +90,12 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
   const theme = isDark ? Colors.dark : Colors.light;
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [showPreciseCountdown, setShowPreciseCountdown] = useState(false);
+  const bunkCourses = useBunkStore((state) => state.courses);
+  const linkedCourseKey = useCourseLinkStore((state) =>
+    state.identities.find(
+      (identity) => identity.lmsCourseId === String(event.course.id),
+    )?.key,
+  );
   const isPastDue = isOverdue || event.overdue;
   const msToDue = event.timesort * 1000 - nowMs;
   const isWithinNextHour = msToDue > 0 && msToDue <= 60 * 60 * 1000;
@@ -99,7 +106,17 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
       : formatRelativeTime(event.timesort, nowMs);
   const rawCourseName = event.course.fullname || event.course.shortname || "";
   const courseName = extractCourseName(rawCourseName) || "Course";
-  const accent = isPastDue ? theme.dangerInk : isDark ? Colors.yellow : theme.amberInk;
+  const fallbackColor =
+    Colors.courseColors[event.course.id % Colors.courseColors.length];
+  const courseColor =
+    bunkCourses.find(
+      (course) =>
+        course.courseId === linkedCourseKey ||
+        course.courseId === String(event.course.id),
+    )
+      ?.config?.color || fallbackColor;
+
+  const accent = isPastDue ? Colors.status.danger : courseColor;
 
   const openOnLms = async () => {
     if (!event.url?.trim()) {
@@ -154,88 +171,94 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
   return (
     <Pressable
       onPress={openCourseResources}
-      className="overflow-hidden rounded-[18px] border active:opacity-70"
+      className="gap-2.5 rounded-[18px] border px-4 py-3.5 active:opacity-70"
       style={{
         backgroundColor: theme.background,
         borderColor: isPastDue ? Colors.status.danger : theme.border,
       }}
     >
-      {isDark && <CardGlow color={accent} muted />}
-      <View className="flex-row items-start gap-3 p-4">
+      <View className="flex-row items-center gap-2.5">
         <View
-          className="h-10 w-10 items-center justify-center rounded-full border"
-          style={{ backgroundColor: accent + "14", borderColor: accent + "30" }}
+          className="h-8 w-8 items-center justify-center rounded-full"
+          style={{ backgroundColor: accent + "20" }}
         >
-          <Ionicons name="document-text-outline" size={20} color={accent} />
+          <Ionicons name="document-text-outline" size={17} color={accent} />
         </View>
-        <View className="flex-1 gap-1.5">
-          <View className="flex-row flex-wrap items-center gap-2">
-            <Text className="grow shrink text-[13px] font-medium" style={{ color: accent }}>
-              {courseName}
-            </Text>
-            <Pressable
-              className="rounded-full px-2.5 py-1"
-              style={{ backgroundColor: accent + "1A" }}
-              onPress={(pressedEvent) => {
-                pressedEvent.stopPropagation();
-                if (!isWithinNextHour) {
-                  setShowPreciseCountdown((prev) => !prev);
-                }
-              }}
-            >
-              <Text
-                className="text-[11px] font-semibold"
-                style={{
-                  color: accent,
-                  letterSpacing: 0.25,
-                }}
-              >
-                {dueText}
-              </Text>
-            </Pressable>
-          </View>
-          <Text className="text-base font-semibold leading-[22px]" style={{ color: isDark ? Colors.gray[200] : theme.text }}>
-            {event.activityname}
+        <View className="flex-1 flex-row items-center justify-between gap-2">
+          <Text
+            className="flex-1 text-sm font-semibold"
+            style={{ color: theme.text }}
+            numberOfLines={1}
+          >
+            {courseName}
           </Text>
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="flex-1 flex-row items-center gap-1.5">
-              <Ionicons name="time-outline" size={14} color={theme.textSecondary} />
-              <Text
-                className="text-[13px] font-medium"
-                style={{ color: theme.textSecondary }}
-                numberOfLines={1}
-              >
-                {formatTime(event.timesort)}
-              </Text>
-            </View>
-
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="Open in LMS"
-              hitSlop={6}
-              className="rounded-full border px-3 py-1.5 active:opacity-70"
-              style={{ borderColor: isPastDue ? Colors.status.danger + "66" : theme.border }}
-              onPress={(pressedEvent) => {
-                pressedEvent.stopPropagation();
-                void openOnLms();
+          <Pressable
+            className="rounded-full px-2.5 py-1"
+            style={{ backgroundColor: accent + "1A" }}
+            onPress={(pressedEvent) => {
+              pressedEvent.stopPropagation();
+              if (!isWithinNextHour) {
+                setShowPreciseCountdown((prev) => !prev);
+              }
+            }}
+          >
+            <Text
+              className="text-[11px] font-semibold"
+              style={{
+                color: isDark || isPastDue ? accent : theme.text,
+                letterSpacing: 0.25,
               }}
             >
-              <View className="flex-row items-center gap-1.5">
-                <Text
-                  className="text-xs font-semibold"
-                  style={{ color: theme.text }}
-                >
-                  LMS
-                </Text>
-                <Ionicons
-                  name="open-outline"
-                  size={12}
-                  color={theme.textSecondary}
-                />
-              </View>
-            </Pressable>
-          </View>
+              {dueText}
+            </Text>
+          </Pressable>
         </View>
+      </View>
+
+      <Text
+        className="text-[15px] font-medium leading-[21px]"
+        style={{ color: theme.text }}
+      >
+        {event.activityname}
+      </Text>
+
+      <View className="flex-row items-center justify-between gap-3">
+        <View className="flex-1 flex-row items-center gap-1.5">
+          <Ionicons name="time-outline" size={14} color={theme.textSecondary} />
+          <Text
+            className="text-[13px] font-medium"
+            style={{ color: theme.textSecondary }}
+            numberOfLines={1}
+          >
+            {formatTime(event.timesort)}
+          </Text>
+        </View>
+
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Open in LMS"
+          hitSlop={6}
+          className="rounded-full border px-3 py-1.5 active:opacity-70"
+          style={{ borderColor: isPastDue ? Colors.status.danger + "66" : theme.border }}
+          onPress={(pressedEvent) => {
+            pressedEvent.stopPropagation();
+            void openOnLms();
+          }}
+        >
+          <View className="flex-row items-center gap-1.5">
+            <Text
+              className="text-xs font-semibold"
+              style={{ color: theme.text }}
+            >
+              LMS
+            </Text>
+            <Ionicons
+              name="open-outline"
+              size={12}
+              color={theme.textSecondary}
+            />
+          </View>
+        </Pressable>
       </View>
     </Pressable>
   );
