@@ -1,118 +1,67 @@
+import { MealItems } from "@/components/mess/meal-card";
+import { CardGlow } from "@/components/ui/card-glow";
 import { Colors } from "@/constants/theme";
-import { MEAL_COLORS, type Meal } from "@/data/mess";
+import type { Meal } from "@/data/mess";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { useBunkStore } from "@/stores/bunk-store";
 import { formatTimeDisplay } from "@/stores/timetable-store";
 import type { TimetableSlot } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
 
-interface QuickGlanceCardProps {
-  type: "class" | "meal";
-  data: TimetableSlot | Meal | null;
+type QuickGlanceCardProps = {
   isActive: boolean;
   onPress: () => void;
-}
+} & (
+  | { type: "class"; data: TimetableSlot | null }
+  | { type: "meal"; data: Meal | null }
+);
 
-export function QuickGlanceCard({
-  type,
-  data,
-  isActive,
-  onPress,
-}: QuickGlanceCardProps) {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
+export function QuickGlanceCard({ type, data, isActive, onPress }: QuickGlanceCardProps) {
+  const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
-  const bunkCourses = useBunkStore((state) => state.courses);
-
-  if (!data) {
-    return (
-      <Pressable
-        className="mx-1 flex-1 rounded-xl border p-3"
-        style={{
-          backgroundColor: theme.backgroundSecondary,
-          borderColor: theme.border,
-        }}
-        onPress={onPress}
-      >
-        <View className="flex-1 items-center justify-center py-6">
-          <Ionicons
-            name={type === "class" ? "calendar-outline" : "restaurant-outline"}
-            size={24}
-            color={theme.textSecondary}
-          />
-          <Text className="mt-2 text-sm" style={{ color: theme.textSecondary }}>
-            {type === "class" ? "No classes today" : "No meals scheduled"}
-          </Text>
-        </View>
-      </Pressable>
-    );
-  }
-
-  const isClass = type === "class";
-  const classData = isClass ? (data as TimetableSlot) : null;
-  const mealData = !isClass ? (data as Meal) : null;
-  const classAccentColor =
-    classData &&
-    bunkCourses.find((course) => course.courseId === classData.courseId)?.config
-      ?.color;
-  const mealAccentColor = mealData ? MEAL_COLORS[mealData.type] : Colors.status.success;
-  const accentColor = isClass ? (classAccentColor ?? Colors.status.info) : mealAccentColor;
+  const accent = isDark ? Colors.yellow : theme.amberInk;
+  const label = type === "class" ? "Class" : "Meal";
+  const title = data
+    ? type === "class" ? data.courseName : data.name
+    : type === "class" ? "No classes scheduled" : "No meals scheduled";
 
   return (
     <Pressable
-      className="mx-1 flex-1 rounded-xl border p-3"
-      style={{
-        backgroundColor: theme.backgroundSecondary,
-        borderColor: theme.border,
-        borderLeftWidth: 2,
-        borderLeftColor: accentColor,
-      }}
+      accessibilityRole="button"
+      accessibilityHint={type === "class" ? "Open timetable" : "Open mess menu"}
+      className="flex-1 overflow-hidden rounded-[20px] border active:opacity-75"
+      style={{ backgroundColor: theme.background, borderColor: theme.border }}
       onPress={onPress}
     >
-      <View className="mb-1 flex-row items-center">
-        <View
-          className="mr-2 h-8 w-8 items-center justify-center rounded-full"
-          style={{
-            backgroundColor: accentColor + "20",
-          }}
-        >
+      {isDark && data && <CardGlow color={Colors.yellow} muted={!isActive} />}
+      <View className="flex-1 gap-2 p-3.5">
+        <View className="flex-row items-center gap-2">
           <Ionicons
-            name={isClass ? "time" : "restaurant-outline"}
-            size={20}
-            color={accentColor}
+            name={type === "class" ? "time-outline" : "restaurant-outline"}
+            size={17}
+            color={accent}
           />
+          <Text className="flex-1 text-xs font-semibold" style={{ color: accent }}>
+            {data ? isActive ? "Now" : "Up next" : label}
+          </Text>
+          <Ionicons name="chevron-forward" size={13} color={theme.textSecondary} />
         </View>
-        <Text className="text-[11px] font-medium" style={{ color: theme.textSecondary }}>
-          {isActive ? "Now" : isClass ? "Up Next" : "Next Meal"}
+        <Text className="text-base font-semibold leading-[21px]" style={{ color: isDark ? Colors.gray[200] : theme.text }}>
+          {title}
         </Text>
-      </View>
-
-      <Text className="mb-1 text-[15px] font-semibold" style={{ color: theme.text }} numberOfLines={1}>
-        {isClass ? classData?.courseName : mealData?.name}
-      </Text>
-
-      {isClass ? (
-        <View className="flex-row items-center gap-1.5">
-          <Ionicons name="time" size={14} color={theme.textSecondary} />
-          <View className="gap-0.5">
-            <Text className="text-xs" style={{ color: theme.textSecondary }}>
-              {formatTimeDisplay(classData!.startTime)}
+        {data && (type === "class" ? (
+          <View className="flex-row flex-wrap items-center gap-x-1">
+            <Text className="text-xs leading-[18px]" style={{ color: theme.textSecondary }}>
+              {formatTimeDisplay(data.startTime)}
             </Text>
-            <Text className="text-xs" style={{ color: theme.textSecondary }}>
-              {formatTimeDisplay(classData!.endTime)}
+            <Text className="text-xs leading-[18px]" style={{ color: theme.textSecondary }}>
+              – {formatTimeDisplay(data.endTime)}
             </Text>
           </View>
-        </View>
-      ) : (
-        <Text
-          className="text-xs leading-4"
-          style={{ color: theme.textSecondary }}
-          numberOfLines={2}
-        >
-          {mealData?.items.slice(0, 4).join(" • ") || "Menu not available"}
-        </Text>
-      )}
+        ) : (
+          <MealItems items={data.items.slice(0, 2)} past={false} />
+        ))}
+      </View>
     </Pressable>
   );
 }

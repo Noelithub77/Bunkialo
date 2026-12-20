@@ -219,9 +219,9 @@ export function MealCarousel({ now }: { now: Date }) {
             <Ionicons
               name={MEAL_ICONS[item.type]}
               size={24}
-              color={theme.text}
+              color={isDark ? Colors.gray[300] : theme.text}
             />
-            <Text className="text-xl font-bold" style={{ color: theme.text }}>
+            <Text className="text-xl font-bold" style={{ color: isDark ? Colors.gray[200] : theme.text }}>
               {item.name}
             </Text>
           </View>
@@ -233,7 +233,7 @@ export function MealCarousel({ now }: { now: Date }) {
               size={14}
               color={theme.textSecondary}
             />
-            <Text className="text-[13px] font-medium" style={{ color: theme.text }}>
+            <Text className="text-[13px] font-medium" style={{ color: isDark ? Colors.gray[300] : theme.text }}>
               {formatTime(item.startTime)} - {formatTime(item.endTime)}
             </Text>
           </View>

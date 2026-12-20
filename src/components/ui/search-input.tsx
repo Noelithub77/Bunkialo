@@ -29,27 +29,24 @@ export const SearchInput = forwardRef<ComponentRef<typeof TextInput>, SearchInpu
     const inputFontSize = largeText ? 16 : compactLayout ? 14 : 15;
     const inputLineHeight = largeText ? 22 : compactLayout ? 18 : 20;
 
+    const showClear = Boolean(value && onClear);
+
     return (
       <View
-        className="flex-row items-center gap-3 rounded-[30px] border"
+        className="relative justify-center rounded-[30px] border"
         style={{
-          minHeight,
-          paddingHorizontal: horizontalPadding,
-          paddingVertical: 10,
           backgroundColor: isDark ? theme.background : Colors.gray[100],
           borderColor: focused ? theme.text : theme.border,
         }}
       >
-        <Ionicons
-          name="search"
-          size={iconSize}
-          color={theme.textSecondary}
-        />
         <TextInput
           ref={ref}
-          className="flex-1 py-0 web:outline-none"
+          className="w-full py-0 web:outline-none"
           style={[
             {
+              minHeight: minHeight - 2,
+              paddingLeft: horizontalPadding + iconSize + 12,
+              paddingRight: showClear ? 52 : horizontalPadding,
               color: theme.text,
               fontSize: inputFontSize,
               lineHeight: inputLineHeight,
@@ -64,8 +61,16 @@ export const SearchInput = forwardRef<ComponentRef<typeof TextInput>, SearchInpu
           numberOfLines={1}
           {...props}
         />
-        {typeof value === "string" && value.length > 0 && onClear && (
-          <Pressable onPress={onClear} hitSlop={8}>
+        <View pointerEvents="none" className="absolute" style={{ left: horizontalPadding }}>
+          <Ionicons name="search" size={iconSize} color={theme.textSecondary} />
+        </View>
+        {showClear && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            className="absolute right-1 h-11 w-11 items-center justify-center"
+            onPress={onClear}
+          >
             <Ionicons
               name="close-circle"
               size={iconSize}

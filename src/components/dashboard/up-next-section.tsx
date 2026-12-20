@@ -11,7 +11,7 @@ import { QuickGlanceCard } from "./quick-glance-card";
 
 export function UpNextSection() {
   const { slots } = useTimetableStore();
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [currentTime, setCurrentTime] = useState(() => new Date());
 
   // Update time every minute
   const updateTime = useCallback(() => {
@@ -46,7 +46,7 @@ export function UpNextSection() {
   };
 
   return (
-    <View className="mb-4 flex-row">
+    <View className="mb-4 flex-row gap-2.5">
       <QuickGlanceCard
         type="class"
         data={classToShow}

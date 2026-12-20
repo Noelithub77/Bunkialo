@@ -57,6 +57,8 @@ export function DayMeals({ selectedDay, now }: DayMealsProps) {
           currentTime >= meal.startTime &&
           currentTime < meal.endTime;
         const isPast = isToday && currentTime >= meal.endTime;
+        const titleColor = isPast ? theme.textSecondary : isDark ? Colors.gray[200] : theme.text;
+        const detailColor = isPast ? theme.textSecondary : isDark ? Colors.gray[300] : theme.text;
 
         return (
           <View
@@ -68,7 +70,7 @@ export function DayMeals({ selectedDay, now }: DayMealsProps) {
             <View className="w-14 items-end pr-2 pt-0.5">
               <Text
                 className="text-[10px] font-medium"
-                style={{ color: isPast ? theme.textSecondary : theme.text }}
+                style={{ color: detailColor }}
               >
                 {formatTime(meal.startTime)}
               </Text>
@@ -113,11 +115,11 @@ export function DayMeals({ selectedDay, now }: DayMealsProps) {
                   <Ionicons
                     name={MEAL_ICONS[meal.type]}
                     size={18}
-                    color={isPast ? theme.textSecondary : theme.text}
+                    color={detailColor}
                   />
                   <Text
                     className="text-[15px] font-semibold"
-                    style={{ color: isPast ? theme.textSecondary : theme.text }}
+                    style={{ color: titleColor }}
                   >
                     {meal.name}
                   </Text>

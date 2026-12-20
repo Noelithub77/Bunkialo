@@ -12,9 +12,10 @@ import {
 import { useHostelPreferenceStore } from "@/stores/hostel-preference-store";
 import type { Faculty } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  BackHandler,
   FlatList,
   Keyboard,
   Pressable,
@@ -108,14 +109,66 @@ export default function FacultyScreen() {
     inputRef.current?.focus();
   }, []);
 
-  const handleSubmit = useCallback(() => {
+  const endEditing = useCallback(() => {
+    inputRef.current?.blur();
+    if (searchBlurTimer.current) clearTimeout(searchBlurTimer.current);
     setIsSearchFocused(false);
-    Keyboard.dismiss();
   }, []);
+
+  const closeSearch = useCallback(() => {
+    endEditing();
+    setSearchQuery("");
+  }, [endEditing]);
 
   const isSearching = searchQuery.trim().length > 0;
   const showRecentSearches =
     isSearchFocused && !isSearching && recentSearches.length > 0;
+  const searchActive = isSearchFocused || searchQuery.length > 0;
+  useFocusEffect(useCallback(() => {
+    if (process.env.EXPO_OS !== "android" || !searchActive) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      closeSearch();
+      return true;
+    });
+    // Android can dismiss the keyboard while keeping the input focused.
+    const hide = Keyboard.addListener("keyboardDidHide", endEditing);
+    return () => {
+      back.remove();
+      hide.remove();
+    };
+  }, [closeSearch, endEditing, searchActive]));
+
+  const hasSearchEntry = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (process.env.EXPO_OS !== "web") return;
+
+    const history = window.history;
+    const state: unknown = history.state;
+    const entry = typeof state === "object" && state !== null ? state : {};
+    const isSearchEntry = "facultySearch" in entry && entry.facultySearch === true;
+    if (!searchActive) {
+      if (hasSearchEntry.current && isSearchEntry) history.back();
+      hasSearchEntry.current = false;
+      return;
+    }
+    // Preserve the router's entry ID and keep the search text out of the URL.
+    if (!isSearchEntry) history.pushState({ ...entry, facultySearch: true }, "");
+    hasSearchEntry.current = true;
+    const onBack = () => {
+      hasSearchEntry.current = false;
+      closeSearch();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.isComposing) closeSearch();
+    };
+    window.addEventListener("popstate", onBack);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("popstate", onBack);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [closeSearch, searchActive]));
+
   const displayData = isSearching
     ? searchResults.map((result) => result.faculty)
     : wardens;
@@ -157,6 +210,7 @@ export default function FacultyScreen() {
           <SearchInput
             ref={inputRef}
             focused={isSearchFocused}
+            accessibilityLabel="Search faculty"
             placeholder="Search"
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -167,13 +221,17 @@ export default function FacultyScreen() {
               setHostelMenuOpen(false);
             }}
             onBlur={() => {
-              // Allow a dropdown row to receive its press before web focus moves.
+              if (process.env.EXPO_OS !== "web") {
+                setIsSearchFocused(false);
+                return;
+              }
+              // Let the recent-search row receive its click after web focus moves.
               searchBlurTimer.current = setTimeout(
                 () => setIsSearchFocused(false),
                 150,
               );
             }}
-            onSubmitEditing={handleSubmit}
+            onSubmitEditing={endEditing}
             returnKeyType="search"
             autoCorrect={false}
             onClear={handleClearSearch}
@@ -278,8 +336,7 @@ export default function FacultyScreen() {
               accessibilityState={{ expanded: hostelMenuOpen, disabled: !hasHydrated }}
               disabled={!hasHydrated}
               onPress={() => {
-                setIsSearchFocused(false);
-                Keyboard.dismiss();
+                endEditing();
                 setHostelMenuOpen(true);
               }}
             >

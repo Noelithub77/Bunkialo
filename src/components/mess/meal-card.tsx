@@ -14,6 +14,7 @@ export const MEAL_ICONS: Record<MealType, keyof typeof Ionicons.glyphMap> = {
 export function MealItems({ items, past }: { items: string[]; past: boolean }) {
   const dark = useColorScheme() === "dark";
   const theme = dark ? Colors.dark : Colors.light;
+  const itemColor = past ? theme.textSecondary : dark ? "#BCBCBC" : theme.text;
   return (
     <View className="flex-row flex-wrap gap-1.5">
       {items.map((item, index) => (
@@ -22,10 +23,10 @@ export function MealItems({ items, past }: { items: string[]; past: boolean }) {
           className="max-w-full rounded-full border px-2 py-[3px]"
           style={{
             backgroundColor: dark ? Colors.black + "99" : theme.background,
-            borderColor: dark ? Colors.white + "24" : theme.border,
+            borderColor: dark ? Colors.white + "17" : theme.border,
           }}
         >
-          <Text className="text-[11px]" style={{ color: past ? theme.textSecondary : theme.text }}>
+          <Text className="text-[11px]" style={{ color: itemColor }}>
             {item}
           </Text>
         </View>

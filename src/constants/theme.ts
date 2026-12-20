@@ -8,6 +8,7 @@ export const Colors = {
 
   // Global accent
   accent: "#FFAB00",
+  yellow: "#FFD45A",
 
   // Gray scale - premium tones
   gray: {

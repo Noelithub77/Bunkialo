@@ -54,6 +54,11 @@ export function ConfirmModal({
           variant={variant === "destructive" ? "danger" : "primary"}
           onPress={onConfirm}
           className="flex-1"
+          style={variant === "default" ? {
+            backgroundColor: Colors.yellow,
+            borderWidth: 1,
+            borderColor: isDark ? "#FFE9A3" : "#C88608",
+          } : undefined}
         />
       </View>
     </PopupSheet>
