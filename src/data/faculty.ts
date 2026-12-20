@@ -4,6 +4,24 @@ import type { Faculty } from "@/types";
 
 export const faculties: Faculty[] = [
   {
+    id: "prof-ram-bilas-pachori",
+    name: "Prof. Ram Bilas Pachori",
+    designation: "Director, IIIT Kottayam",
+    additionalRole: null,
+    qualification: null,
+    imageUrl: "https://www.iiitkottayam.ac.in/data/images/director.png",
+    areas: ["View profile"],
+    contact: {
+      phone: "0482-2202137, 0482-2202112",
+      email: "director@iiitkottayam.ac.in",
+      room: "CAB 307",
+    },
+    page: {
+      text: null,
+      link: null,
+    },
+  },
+  {
     id: "prof-ashok-s",
     name: "Prof Ashok S",
     designation: "Adjunct Professor",
@@ -30,7 +48,7 @@ export const faculties: Faculty[] = [
     },
     page: {
       text: "Visit Page",
-      link: null,
+      link: "https://www.iiitkottayam.ac.in/#!faculty/ashok",
     },
   },
   {
@@ -196,7 +214,7 @@ export const faculties: Faculty[] = [
     name: "Dr. P. Victer Paul",
     designation: "Assistant Professor",
     additionalRole:
-      "Faculty In-Charge (Coding Club and Google Developer Students Club)",
+      "Faculty In-Charge (Coding Club and Google Developer Students Club), Chief Warden",
     qualification:
       "Ph.D. and M.Tech from Pondicherry Central University (NIRF Ranking:48), DST INSPIRE Fellowship Holder, University Gold Medalist in M.Tech",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/victer.jpeg",
@@ -602,7 +620,8 @@ export const faculties: Faculty[] = [
     id: "dr-nandini-j-warrier",
     name: "Dr. Nandini J. Warrier",
     designation: "Assistant Professor",
-    additionalRole: "Faculty In-Charge (Institute Internship)",
+    additionalRole:
+      "Faculty-in-charge & Coordinator (Internship Monitoring Committee)",
     qualification: "PhD from NIT Calicut",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/nandini.JPG",
     areas: ["Graph Theory", "Operating Systems", "Data Structures"],
@@ -620,8 +639,7 @@ export const faculties: Faculty[] = [
     id: "dr-selvi-c",
     name: "Dr. Selvi C",
     designation: "Assistant Professor",
-    additionalRole:
-      "Faculty In-Charge (Ph.D (Academics & Admissions)),Faculty In-Charge (Technical Club)",
+    additionalRole: "Faculty In-Charge (Technical Club)",
     qualification: "Ph.D. from NIT Trichy",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/selvi.JPG",
     areas: [
@@ -702,8 +720,7 @@ export const faculties: Faculty[] = [
     id: "dr-suchithra-m-s",
     name: "Dr. Suchithra M S",
     designation: "Assistant Professor",
-    additionalRole:
-      "Faculty In-Charge (Admission-UG),Faculty In-Charge (Outreach Programs), Associate Faculty In-Charge-(UG (Academics)),Faculty In-Charge (Internal Complaints Committee)",
+    additionalRole: "Institute CVO",
     qualification:
       "PhD from Amrita Vishwa Vidhyapeetham (An Institute of Eminence Status by GOI)",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/suchithra.jpg",
@@ -978,7 +995,7 @@ export const faculties: Faculty[] = [
     name: "Dr. Josit Mariya",
     designation: "Assistant Professor",
     additionalRole:
-      "Faculty In-Charge(Webservices & Public Relations),Nodal Officer, AISHE,Associate Faculty In-Charge (Training & Placement Cell)",
+      "Faculty In-Charge(Webservices & Public Relations, Outreach Programmes),Nodal Officer, AISHE,Associate Faculty In-Charge (Training & Placement Cell)",
     qualification: "Ph.D from M.G University,Kottayam",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/jositmariya.jpg",
     areas: [
@@ -1263,7 +1280,8 @@ export const faculties: Faculty[] = [
     id: "dr-sreeja-m-u",
     name: "Dr. Sreeja M U",
     designation: "Assistant Professor",
-    additionalRole: "Associate Faculty In-Charge (Technical Club)",
+    additionalRole:
+      "Associate Faculty In-Charge (Technical Club), Associate Faculty-in-Charge (Ph.D Academics)",
     qualification:
       "Post Doc from CUSAT under Nava Kerala Post doctoral fellowship, 2022,Ph. D from CUSAT, 2022",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/sreeja.jpg",
@@ -1288,7 +1306,7 @@ export const faculties: Faculty[] = [
     id: "dr-kanchan-lata-kashyap",
     name: "Dr. Kanchan Lata Kashyap",
     designation: "Assistant Professor",
-    additionalRole: "Associate Faculty In-Charge (Ph.D(Academics))",
+    additionalRole: "Faculty In-Charge (Ph.D (Academics & Admissions))",
     qualification:
       "Ph.D from Indian Institute of Information Technology, Jabalpur, 2018",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/kanchanlata.jpg",
@@ -1392,7 +1410,7 @@ export const faculties: Faculty[] = [
     id: "dr-asha-sebastian",
     name: "Dr. Asha Sebastian",
     designation: "Assistant Professor",
-    additionalRole: "Nodal Officer(Internal faculty, AICTE)",
+    additionalRole: "Nodal Officer(SHe-Box Portal, Internal faculty, AICTE)",
     qualification:
       "Ph.D from National Institute of Technology,Tiruchirappalli ,M.Sc(Tech) in Mathematics and Scientific computing from NIT Calicut",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/asha.jpeg",
@@ -1484,7 +1502,7 @@ export const faculties: Faculty[] = [
     id: "dr-riyasudheen-t-k",
     name: "Dr. Riyasudheen T K",
     designation: "Assistant Professor",
-    additionalRole: "Institute CVO",
+    additionalRole: "Faculty in-Charge (UG Academics)",
     qualification:
       "Ph.D. from NIT Calicut, Former Chief Executive Officer (CEO), MathLab Research Private Limited",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/riyasudheen.jpg",
@@ -1536,7 +1554,7 @@ export const faculties: Faculty[] = [
     name: "Dr.Jobin Jose",
     designation: "Assistant Professor",
     additionalRole:
-      "Associate Faculty In-Charge (UG(Academics, Admission), Mess Committee)",
+      "Associate Faculty In-Charge (UG Admission , Mess Committee)",
     qualification:
       "Ph D from the National Institute of Technology (NIT) , Tiruchirappalli.",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/jobin.JPG",
@@ -1888,7 +1906,7 @@ export const faculties: Faculty[] = [
     name: "Dr. Anu Maria Sebastian",
     designation: "Assistant Professor",
     additionalRole:
-      "Associate Faculty In-Charge(Grievance Cell, Cultural Club)",
+      "Associate Faculty In-Charge(Grievance Cell, Cultural Club, Outreach Programmes)",
     qualification: "Ph.D. from Cochin University of Science and Technology",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/anumaria.jpg",
     areas: [
@@ -1946,7 +1964,7 @@ export const faculties: Faculty[] = [
     id: "dr-rosebell-paul",
     name: "Dr. Rosebell Paul",
     designation: "Assistant Professor",
-    additionalRole: null,
+    additionalRole: "Associate Faculty in-Charge (Outreach Programmes)",
     qualification: "Ph.D from Sathyabama University",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/Rosebell.jpg",
     areas: [
@@ -2114,7 +2132,7 @@ export const faculties: Faculty[] = [
     id: "dr-alkha-mohan",
     name: "Dr. Alkha Mohan",
     designation: "Assistant Professor",
-    additionalRole: null,
+    additionalRole: "Associate Faculty-in-Charge (Ph.D Academics)",
     qualification:
       "Ph.D from National Institute of Technology Karnataka, Postdoc from NYUST, Taiwan (under NSTC Taiwan)",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/Alkha.JPG",
@@ -2227,7 +2245,7 @@ export const faculties: Faculty[] = [
     id: "dr-a-v-prajeesh",
     name: "Dr. A V Prajeesh",
     designation: "Assistant Professor",
-    additionalRole: "Associate Faculty In-Charge (Admission - UG)",
+    additionalRole: "Faculty In-Charge (UG Admission)",
     qualification: "PhD from National Institute of Technology Calicut",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/Prajeesh.png",
     areas: [
@@ -2255,7 +2273,7 @@ export const faculties: Faculty[] = [
     id: "dr-jaisooraj-j",
     name: "Dr. Jaisooraj J",
     designation: "Assistant Professor",
-    additionalRole: "Associate Faculty In-Charge (Admission - UG)",
+    additionalRole: "Associate Faculty In-Charge (UG Admission)",
     qualification: "PhD from National Institute of Technology Calicut",
     imageUrl: "https://www.iiitkottayam.ac.in/data/images/jaisooraj.JPG",
     areas: [
@@ -2323,8 +2341,82 @@ export const faculties: Faculty[] = [
     },
   },
   {
+    id: "mr-debabrata-dalai",
+    name: "Mr. Debabrata Dalai",
+    designation: "Assistant Professor",
+    additionalRole: null,
+    qualification: null,
+    imageUrl: "https://www.iiitkottayam.ac.in/data/images/debabrata.jpg",
+    areas: [
+      "Space-Based Hosting Service",
+      "Computer Networks and Network Architecture",
+      "5G/6G Networks and Non-Terrestrial Networks (NTN)",
+      "AI-enabled Satellite and Inter-Satellite Networking",
+      "Satellite Edge Computing and Edge Intelligence",
+      "RL-based Resource Allocation and Optimization",
+    ],
+    contact: {
+      phone: "0482-2202376",
+      email: "debabrata@iiitkottayam.ac.in",
+      room: "AA 116",
+    },
+    page: {
+      text: "Visit Page",
+      link: "https://www.iiitkottayam.ac.in/#!faculty/debabrata",
+    },
+  },
+  {
+    id: "dr-chinju-john",
+    name: "Dr. Chinju John",
+    designation: "Assistant Professor",
+    additionalRole: null,
+    qualification:
+      "Former Senior Scientist at ThinkBio.Ai; Ph.D. from Indian Institute of Information Technology Kottayam",
+    imageUrl: "https://www.iiitkottayam.ac.in/data/images/chinju.jpg",
+    areas: [
+      "AI in Healthcare",
+      "Knowledge graphs",
+      "Explainable AI",
+      "Natural Language Processing",
+      "Computational Biology",
+    ],
+    contact: {
+      phone: "0482-2202224",
+      email: "chinjujohn@iiitkottayam.ac.in",
+      room: "AA 301-F",
+    },
+    page: {
+      text: "Visit Page",
+      link: "https://www.iiitkottayam.ac.in/#!faculty/chinju",
+    },
+  },
+  {
+    id: "dr-unnikrishnan-k-n",
+    name: "Dr. Unnikrishnan K N",
+    designation: "Assistant Professor",
+    additionalRole: null,
+    qualification:
+      "Ph.D., Computer Science and Engineering, Indian Institute of Information Technology",
+    imageUrl: "https://www.iiitkottayam.ac.in/data/images/unnikrishnan.jpg",
+    areas: [
+      "Agentic AI and multi-agent AI systems",
+      "Scalable blockchain architectures and Ethereum",
+      "Zero-knowledge proofs and rollups",
+      "Metaheuristic optimisation and throughput optimisation",
+    ],
+    contact: {
+      phone: "0482-2202375",
+      email: "unnikrishnan@iiitkottayam.ac.in",
+      room: "AC 313",
+    },
+    page: {
+      text: "Visit Page",
+      link: "https://www.iiitkottayam.ac.in/#!faculty/unnikrishnan",
+    },
+  },
+  {
     id: "dr-jalaja-m-j",
-    name: "Dr. JALAJA M J",
+    name: "Dr. Jalaja M J",
     designation: "Adjunct Professor",
     additionalRole: null,
     qualification: "Ph.D from National Institute of Technology Calicut.",
@@ -2370,29 +2462,6 @@ export const faculties: Faculty[] = [
     },
   },
   {
-    id: "dr-sujamol-s",
-    name: "Dr. Sujamol S",
-    designation: "Adjunct Faculty",
-    additionalRole: null,
-    qualification: "Ph.D from Amrita Vishwa Vidyapeetham University.",
-    imageUrl: "https://www.iiitkottayam.ac.in/data/images/sujamol.jpg",
-    areas: [
-      "Machine Learning",
-      "Soft Computing",
-      "Computational Biology",
-      "Bioinformatics",
-    ],
-    contact: {
-      phone: null,
-      email: "sujamol@iiitkottayam.ac.in",
-      room: null,
-    },
-    page: {
-      text: "Visit Page",
-      link: null,
-    },
-  },
-  {
     id: "dr-angel-thomas",
     name: "Dr. Angel Thomas",
     designation: "Adjunct Faculty",
@@ -2409,6 +2478,25 @@ export const faculties: Faculty[] = [
     page: {
       text: "Visit Page",
       link: "https://www.iiitkottayam.ac.in/#!faculty/angelthomas",
+    },
+  },
+  {
+    id: "dr-raju-sebastian",
+    name: "Dr. Raju Sebastian",
+    designation: "Adjunct Professor",
+    additionalRole: null,
+    qualification:
+      "Ph.D, Gandhigram Rural Institute (Deemed University), Gandhigram, Dindigul, TN",
+    imageUrl: "https://www.iiitkottayam.ac.in/data/images/rajusebastian.jpeg",
+    areas: [],
+    contact: {
+      phone: null,
+      email: "rajupunchayil@gmail.com",
+      room: null,
+    },
+    page: {
+      text: "Visit Page",
+      link: "https://www.iiitkottayam.ac.in/#!faculty/rajusebastian",
     },
   },
   {
@@ -3306,6 +3394,29 @@ export const faculties: Faculty[] = [
     },
     page: {
       text: null,
+      link: null,
+    },
+  },
+  {
+    id: "dr-sujamol-s",
+    name: "Dr. Sujamol S",
+    designation: "Former Faculty",
+    additionalRole: null,
+    qualification: "Ph.D from Amrita Vishwa Vidyapeetham University.",
+    imageUrl: "https://www.iiitkottayam.ac.in/data/images/sujamol.jpg",
+    areas: [
+      "Machine Learning",
+      "Soft Computing",
+      "Computational Biology",
+      "Bioinformatics",
+    ],
+    contact: {
+      phone: null,
+      email: "sujamol@iiitkottayam.ac.in",
+      room: null,
+    },
+    page: {
+      text: "Visit Page",
       link: null,
     },
   },
