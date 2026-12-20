@@ -26,15 +26,8 @@ export interface Faculty {
   hostelRoles?: { hostelId: string; role: string }[];
 }
 
-export interface FacultyData {
-  faculties: Faculty[];
-  topFacultyIds: string[];
-  lastUpdated: number;
-}
-
 export interface FacultyState {
   faculties: Faculty[];
-  topFacultyIds: string[];
   recentSearches: string[];
   isLoading: boolean;
   error: string | null;

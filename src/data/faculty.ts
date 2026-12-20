@@ -4189,11 +4189,3 @@ export const faculties: Faculty[] = [
     },
   },
 ];
-
-export const topFacultyIds: string[] = [
-  "prof-ashok-s",
-  "dr-shajulin-benedict",
-  "dr-ebin-deni-raj",
-  "dr-p-victer-paul",
-  "dr-divya-sindhu-lekha",
-];

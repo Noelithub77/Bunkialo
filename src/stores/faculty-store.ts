@@ -5,10 +5,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { zustandStorage } from "./storage";
 
 // bundled faculty data
-import {
-  faculties as facultyList,
-  topFacultyIds as topIds,
-} from "@/data/faculty";
+import { faculties as facultyList } from "@/data/faculty";
 
 // fuse.js search config
 const SEARCH_KEYS = [
@@ -42,7 +39,6 @@ export const useFacultyStore = create<FacultyState & FacultyActions>()(
   persist(
     (set, get) => ({
       faculties: [],
-      topFacultyIds: [],
       recentSearches: [],
       isLoading: false,
       error: null,
@@ -50,7 +46,6 @@ export const useFacultyStore = create<FacultyState & FacultyActions>()(
       loadFaculty: () => {
         set({
           faculties: facultyList,
-          topFacultyIds: topIds,
           isLoading: false,
         });
       },
