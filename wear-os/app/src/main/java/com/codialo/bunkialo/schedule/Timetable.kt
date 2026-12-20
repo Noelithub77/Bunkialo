@@ -15,7 +15,9 @@ enum class TimetableDay(
     THURSDAY(DayOfWeek.THURSDAY, "THU"),
     FRIDAY(DayOfWeek.FRIDAY, "FRI"),
     SATURDAY(DayOfWeek.SATURDAY, "SAT"),
-    SUNDAY(DayOfWeek.SUNDAY, "SUN"),
+    SUNDAY(DayOfWeek.SUNDAY, "SUN");
+
+    val title: String = shortName.lowercase().replaceFirstChar { it.titlecase() }
 }
 
 enum class Course(

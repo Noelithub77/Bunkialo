@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
@@ -62,8 +63,10 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.codialo.bunkialo.R
+import com.codialo.bunkialo.mess.DayMenu
 import com.codialo.bunkialo.mess.MessMenuRepository
 import com.codialo.bunkialo.mess.MessMenuScreen
+import com.codialo.bunkialo.mess.currentOrNextMeal
 import com.codialo.bunkialo.presentation.theme.BunkialoTheme
 import com.codialo.bunkialo.schedule.ScheduledEvent
 import com.codialo.bunkialo.schedule.TimetableDay
@@ -79,10 +82,12 @@ import com.codialo.bunkialo.schedule.focusedEventForToday
 import com.codialo.bunkialo.schedule.nextScheduledEvent
 import com.codialo.bunkialo.ui.CardHighlight
 import com.codialo.bunkialo.ui.DayHeader
+import com.codialo.bunkialo.ui.AmbientGlow
 import com.codialo.bunkialo.ui.MicaCardContainer
 import com.codialo.bunkialo.ui.MicaPalette
 import com.codialo.bunkialo.ui.MicaStatusBadge
 import com.codialo.bunkialo.ui.ScreenModeToggle
+import com.codialo.bunkialo.ui.withToggleClearance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -390,11 +395,16 @@ private fun TimetableApp(
 
             BackHandler(onBack = onToggleMode)
 
+            val glowColor = remember(isMessSelected, now, timetable, messMenu) {
+                ambientGlowColor(isMessSelected, now, timetable, messMenu)
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MicaPalette.CanvasBackground),
             ) {
+                glowColor?.let { AmbientGlow(color = it) }
                 if (isMessSelected) {
                     val activeMenu = messMenu.ifEmpty {
                         messRepository.loadMenu().also { messMenu = it }
@@ -407,8 +417,6 @@ private fun TimetableApp(
                         dayHeader = { day ->
                             DayHeader(
                                 day = day,
-                                canResetTimetable = false,
-                                onResetTimetable = {},
                                 onPreviousDay = onPreviousMessDay,
                                 onNextDay = onNextMessDay,
                             )
@@ -435,11 +443,11 @@ private fun TimetableApp(
                                 now = now,
                                 timetable = timetable,
                                 launchRequest = classFocusRequest,
+                                canResetTimetable = timetable.source != WearTimetableSource.TEMPLATE,
+                                onResetTimetable = onResetTimetable,
                                 dayHeader = {
                                     DayHeader(
                                         day = day,
-                                        canResetTimetable = timetable.source != WearTimetableSource.TEMPLATE,
-                                        onResetTimetable = onResetTimetable,
                                         onPreviousDay = onPreviousTimetableDay,
                                         onNextDay = onNextTimetableDay,
                                     )
@@ -462,8 +470,8 @@ private fun TimetableApp(
                     isMessSelected = isMessSelected,
                     onToggle = onToggleMode,
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 34.dp, end = 38.dp),
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 10.dp),
                 )
             }
         }
@@ -480,6 +488,23 @@ private fun openTimetableEditorOnPhone(context: Context) {
         .startRemoteActivity(intent, null)
 }
 
+private fun ambientGlowColor(
+    isMessSelected: Boolean,
+    now: LocalDateTime,
+    timetable: WearTimetableData,
+    messMenu: Map<DayOfWeek, DayMenu>,
+): Color? {
+    val pastel = if (isMessSelected) {
+        val (current, next) = currentOrNextMeal(now, messMenu)
+        (current ?: next)?.type?.pastel
+    } else {
+        val today = TimetableDay.entries.first { it.dayOfWeek == now.dayOfWeek }
+        today.events(timetable.timetable).firstOrNull { it.isHappeningAt(now) }?.course?.pastel
+            ?: nextScheduledEvent(now, timetable.timetable)?.takeIf { it.day == today }?.event?.course?.pastel
+    }
+    return pastel?.let { MicaPalette.forPastel(it).accent }
+}
+
 private data class DayScheduleFocus(
     val currentEventIndex: Int,
     val focusEventIndex: Int,
@@ -492,6 +517,8 @@ private fun DaySchedule(
     now: LocalDateTime,
     timetable: WearTimetableData,
     launchRequest: TimetableLaunchRequest?,
+    canResetTimetable: Boolean,
+    onResetTimetable: () -> Unit,
     dayHeader: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -568,7 +595,7 @@ private fun DaySchedule(
     ) { contentPadding ->
         TransformingLazyColumn(
             state = listState,
-            contentPadding = contentPadding,
+            contentPadding = contentPadding.withToggleClearance(),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 12.dp),
@@ -630,41 +657,52 @@ private fun DaySchedule(
             }
 
             item(key = "edit_action", contentType = "footer") {
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp),
-                    contentAlignment = Alignment.Center,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(MicaPalette.PillShape)
-                            .background(MicaPalette.MatteSurface)
-                            .border(
-                                width = 0.65.dp,
-                                color = MicaPalette.MatteBorder,
-                                shape = MicaPalette.PillShape,
-                            )
-                            .clickable { openTimetableEditorOnPhone(context) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_edit_24),
-                            contentDescription = "Edit timetable on phone",
-                            tint = MicaPalette.TextSecondary,
-                            modifier = Modifier.size(12.dp),
-                        )
-                        Text(
-                            text = "Edit on phone",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MicaPalette.TextSecondary,
+                    FooterPill(
+                        icon = R.drawable.ic_edit_24,
+                        label = "Edit on phone",
+                        onClick = { openTimetableEditorOnPhone(context) },
+                    )
+                    if (canResetTimetable) {
+                        FooterPill(
+                            icon = R.drawable.ic_reset_24,
+                            label = "Reset",
+                            onClick = onResetTimetable,
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FooterPill(icon: Int, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(MicaPalette.PillShape)
+            .background(MicaPalette.FrostSurface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = MicaPalette.TextSecondary,
+            modifier = Modifier.size(12.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MicaPalette.TextSecondary,
+        )
     }
 }
 
@@ -732,16 +770,9 @@ private fun TransformingLazyColumnItemScope.TimetableCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(36.dp)
-                    .background(tone.accent, MicaPalette.PillShape),
-            )
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(

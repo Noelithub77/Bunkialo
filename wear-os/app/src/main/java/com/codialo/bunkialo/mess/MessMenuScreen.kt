@@ -49,6 +49,7 @@ import com.codialo.bunkialo.ui.CardHighlight
 import com.codialo.bunkialo.ui.MicaCardContainer
 import com.codialo.bunkialo.ui.MicaPalette
 import com.codialo.bunkialo.ui.MicaStatusBadge
+import com.codialo.bunkialo.ui.withToggleClearance
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 
@@ -150,7 +151,7 @@ private fun DayMessMenu(
     ) { contentPadding ->
         TransformingLazyColumn(
             state = listState,
-            contentPadding = contentPadding,
+            contentPadding = contentPadding.withToggleClearance(),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 10.dp),
@@ -241,13 +242,6 @@ private fun TransformingLazyColumnItemScope.MealCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .width(3.dp)
-                    .height(if (isExpanded) 42.dp else 36.dp)
-                    .background(tone.accent, MicaPalette.PillShape),
-            )
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
