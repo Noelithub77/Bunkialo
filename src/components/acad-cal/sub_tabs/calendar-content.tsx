@@ -6,7 +6,7 @@ import type { MarkedDates } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Calendar, DateData } from "react-native-calendars";
+import { Calendar, type DateData } from "@/components/ui/lazy-calendar";
 import { buildEventDates, CATEGORY_META, formatLongDate } from "../constants";
 
 interface CalendarContentProps {

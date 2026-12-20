@@ -1,7 +1,7 @@
 import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
 import { Input } from "@/components/ui/input";
 import { CredentialForm } from "@/components/auth/credential-form";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -108,7 +108,7 @@ export function LoginCredentialsStep({
               showPassword ? "Hide password" : "Show password"
             }
           >
-            <MaterialCommunityIcons
+            <Ionicons
               name={showPassword ? "eye-off-outline" : "eye-outline"}
               size={20}
               color="#A1A1AA"

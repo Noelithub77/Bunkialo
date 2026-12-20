@@ -21,7 +21,7 @@ import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Calendar, DateData } from "react-native-calendars";
+import { Calendar, type DateData } from "@/components/ui/lazy-calendar";
 
 interface UnifiedCourseCardProps {
   course: CourseAttendance | null;

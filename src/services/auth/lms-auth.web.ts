@@ -1,21 +1,31 @@
 import type { Credentials } from "@/types";
-import { z } from "zod";
 import { getBaseUrl } from "../baseurl";
 import { offerWebCredential, preventAutomaticWebSignIn } from "./web-password-manager.web";
 
 let username: string | null = null;
 const CREDENTIALS_KEY = "bunkialo_lms_credentials_v1";
 const LEGACY_USERNAME_KEY = "bunkialo_lms_username";
-const credentialsSchema = z.object({
-  username: z.string().trim().min(1),
-  password: z.string().min(1),
-});
+
+const parseCredentials = (value: unknown): Credentials => {
+  if (typeof value !== "object" || value === null) {
+    throw new Error("Invalid credentials");
+  }
+  const record = value as Record<string, unknown>;
+  const parsedUsername =
+    typeof record.username === "string" ? record.username.trim() : "";
+  const parsedPassword =
+    typeof record.password === "string" ? record.password : "";
+  if (!parsedUsername || !parsedPassword) {
+    throw new Error("Invalid credentials");
+  }
+  return { username: parsedUsername, password: parsedPassword };
+};
 
 export const saveCredentials = async (
   nextUsername: string,
   password: string,
 ): Promise<void> => {
-  const credentials = credentialsSchema.parse({
+  const credentials = parseCredentials({
     username: nextUsername,
     password,
   });
@@ -29,12 +39,13 @@ export const saveCredentials = async (
   });
 };
 
-export const getCredentials = async (): Promise<Credentials | null> => {
+export const getCredentialsSync = (): Credentials | null => {
+  if (typeof localStorage === "undefined") return null;
   const saved = localStorage.getItem(CREDENTIALS_KEY);
   if (!saved) return null;
 
   try {
-    const credentials = credentialsSchema.parse(JSON.parse(saved));
+    const credentials = parseCredentials(JSON.parse(saved));
     username = credentials.username;
     return credentials;
   } catch {
@@ -42,6 +53,9 @@ export const getCredentials = async (): Promise<Credentials | null> => {
     return null;
   }
 };
+
+export const getCredentials = async (): Promise<Credentials | null> =>
+  getCredentialsSync();
 
 export const clearCredentials = async (): Promise<void> => {
   username = null;

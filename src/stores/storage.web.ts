@@ -11,11 +11,11 @@ const getBrowserStorage = (): Storage | null => {
 };
 
 export const zustandStorage: StateStorage = {
-  getItem: async (name) => getBrowserStorage()?.getItem(name) ?? null,
-  setItem: async (name, value) => {
+  getItem: (name) => getBrowserStorage()?.getItem(name) ?? null,
+  setItem: (name, value) => {
     getBrowserStorage()?.setItem(name, value);
   },
-  removeItem: async (name) => {
+  removeItem: (name) => {
     getBrowserStorage()?.removeItem(name);
   },
 };

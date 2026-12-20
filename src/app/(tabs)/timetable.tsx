@@ -35,7 +35,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Portal } from "react-native-paper";
+import { Portal } from "@/components/ui/portal";
 import { FabMenu } from "@/components/shared/fab-menu";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {

@@ -1,9 +1,35 @@
 import { webNotificationIdentifier } from "./portal-notification";
 import type { NotificationChannelConfig } from "./notifications.types";
-import { z } from "zod";
 
-const publicKeySchema = z.object({ publicKey: z.string().min(1) });
-const statusSchema = z.object({ subscribed: z.boolean() });
+const parsePublicKey = (value: unknown): string => {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as Record<string, unknown>).publicKey === "string" &&
+    ((value as Record<string, unknown>).publicKey as string).length > 0
+  ) {
+    return (value as Record<string, unknown>).publicKey as string;
+  }
+  throw new Error("Invalid push public key response.");
+};
+
+const parseSubscribedStatus = (value: unknown): boolean => {
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as Record<string, unknown>).subscribed === "boolean"
+  ) {
+    return (value as Record<string, unknown>).subscribed as boolean;
+  }
+  throw new Error("Invalid push status response.");
+};
+
+const parseStringArray = (value: unknown): string[] => {
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) {
+    return value;
+  }
+  throw new Error("Invalid scheduled reminders response.");
+};
 
 const base64UrlToBytes = (value: string): ArrayBuffer => {
   const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -44,7 +70,7 @@ const ensurePushSubscription = async (): Promise<boolean> => {
   }
   const keyResponse = await fetch("/api/push/key", { credentials: "same-origin" });
   if (!keyResponse.ok) return false;
-  const { publicKey } = publicKeySchema.parse(await keyResponse.json());
+  const publicKey = parsePublicKey(await keyResponse.json());
   const subscription = await registration.pushManager.subscribe({
     applicationServerKey: base64UrlToBytes(publicKey),
     userVisibleOnly: true,
@@ -61,7 +87,7 @@ export const hasNotificationPermissions = async (): Promise<boolean> => {
   if (!("Notification" in globalThis) || Notification.permission !== "granted") return false;
   try {
     const response = await fetch("/api/push/status", { credentials: "same-origin" });
-    return response.ok && statusSchema.parse(await response.json()).subscribed;
+    return response.ok && parseSubscribedStatus(await response.json());
   } catch {
     return false;
   }
@@ -132,5 +158,5 @@ export const getScheduledNotificationIds = async (): Promise<string[] | null> =>
   const response = await fetch("/api/push/reminders", { credentials: "same-origin" });
   if (response.status === 404) return null; // Older deployed web backends lack reconciliation.
   if (!response.ok) throw new Error("Could not read scheduled reminders.");
-  return z.array(z.string()).parse(await response.json());
+  return parseStringArray(await response.json());
 };

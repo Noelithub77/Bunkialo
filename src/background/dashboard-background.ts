@@ -2,19 +2,9 @@ import {
   DASHBOARD_BACKGROUND_INTERVAL_MINUTES,
   DASHBOARD_TASK_NAME,
 } from "@/constants/dashboard";
-import { clearDashboardNotificationState } from "@/services/dashboard-notifications";
-import { useDashboardStore } from "@/stores/dashboard-store";
-import { useSettingsStore } from "@/stores/settings-store";
-import type { DashboardBackgroundTaskAvailability } from "@/types";
-import {
-  cancelAllNotifications,
-  hasNotificationPermissions,
-  sendImmediateNotification,
-} from "@/utils/notifications";
+import type { DashboardBackgroundActivity, DashboardBackgroundTaskAvailability } from "@/types";
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
-import { useAttendanceStore } from "@/stores/attendance-store";
-
 
 const notifyDevSyncResult = async (params: {
   success: boolean;
@@ -22,6 +12,11 @@ const notifyDevSyncResult = async (params: {
   overdueCount: number;
   errorMessage?: string;
 }): Promise<void> => {
+  const [{ useSettingsStore }, { hasNotificationPermissions, sendImmediateNotification }] =
+    await Promise.all([
+      import("@/stores/settings-store"),
+      import("@/utils/notifications"),
+    ]);
   const { backgroundSyncActivityEnabled, devDashboardSyncEnabled } =
     useSettingsStore.getState();
   const shouldSendActivityAlert =
@@ -62,20 +57,20 @@ const getBackgroundTaskAvailability = (
   return "unknown";
 };
 
-const updateBackgroundActivity = (
-  activity: Partial<
-    ReturnType<typeof useDashboardStore.getState>["backgroundActivity"]
-  >,
-): void => {
+const updateBackgroundActivity = async (
+  activity: Partial<DashboardBackgroundActivity>,
+): Promise<void> => {
+  const { useDashboardStore } = await import("@/stores/dashboard-store");
   useDashboardStore.getState().setBackgroundActivity(activity);
 };
 
 const recordBackgroundFailure = async (errorMessage?: string): Promise<void> => {
   const message = errorMessage ?? "Unknown background task error";
+  const { useDashboardStore } = await import("@/stores/dashboard-store");
   const dashboardStore = useDashboardStore.getState();
 
   dashboardStore.addLog(`Background sync failed: ${message}`, "error");
-  updateBackgroundActivity({
+  dashboardStore.setBackgroundActivity({
     lastAttemptAt: Date.now(),
     lastCompletedAt: Date.now(),
     lastError: message,
@@ -94,6 +89,12 @@ const recordBackgroundFailure = async (errorMessage?: string): Promise<void> => 
 
 const runDashboardBackgroundSync =
   async (): Promise<BackgroundTask.BackgroundTaskResult> => {
+    const [{ useDashboardStore }, { useSettingsStore }, { useAttendanceStore }] =
+      await Promise.all([
+        import("@/stores/dashboard-store"),
+        import("@/stores/settings-store"),
+        import("@/stores/attendance-store"),
+      ]);
     await Promise.all([
       useDashboardStore.persist.rehydrate(),
       useSettingsStore.persist.rehydrate(),
@@ -102,7 +103,7 @@ const runDashboardBackgroundSync =
     const elapsed = Date.now() - (dashboardStore.lastSyncTime ?? 0);
     const interval = Math.max(15, useSettingsStore.getState().refreshIntervalMinutes) * 60000;
     if (dashboardStore.lastSyncTime !== null && elapsed >= 0 && elapsed < interval) return BackgroundTask.BackgroundTaskResult.Success;
-    updateBackgroundActivity({
+    dashboardStore.setBackgroundActivity({
       lastAttemptAt: Date.now(),
       lastError: null,
     });
@@ -118,7 +119,7 @@ const runDashboardBackgroundSync =
           .getState()
           .fetchAttendance({ background: true, silent: true }),
       ]);
-      updateBackgroundActivity({
+      dashboardStore.setBackgroundActivity({
         isRegistered: true,
         lastCompletedAt: Date.now(),
         lastError: null,
@@ -153,14 +154,21 @@ TaskManager.defineTask(DASHBOARD_TASK_NAME, async () => {
 });
 
 export const cancelAllScheduledNotifications = async (): Promise<void> => {
+  const [{ cancelAllNotifications }, { clearDashboardNotificationState }] =
+    await Promise.all([
+      import("@/utils/notifications"),
+      import("@/services/dashboard-notifications"),
+    ]);
   await cancelAllNotifications();
   await clearDashboardNotificationState();
 };
 
-export const registerDashboardBackgroundTask = async (): Promise<boolean> => {
+export const registerDashboardBackgroundTask = async (
+  force = false,
+): Promise<boolean> => {
   const isTaskManagerAvailable = await TaskManager.isAvailableAsync();
   if (!isTaskManagerAvailable) {
-    updateBackgroundActivity({
+    await updateBackgroundActivity({
       availability: "restricted",
       isRegistered: false,
     });
@@ -170,15 +178,17 @@ export const registerDashboardBackgroundTask = async (): Promise<boolean> => {
   const status = await BackgroundTask.getStatusAsync();
   const availability = getBackgroundTaskAvailability(status);
 
-  updateBackgroundActivity({ availability });
-
   if (status !== BackgroundTask.BackgroundTaskStatus.Available) {
-    updateBackgroundActivity({ isRegistered: false });
+    await updateBackgroundActivity({ availability, isRegistered: false });
     return false;
   }
 
   const isRegistered =
     await TaskManager.isTaskRegisteredAsync(DASHBOARD_TASK_NAME);
+  if (isRegistered && !force) {
+    await updateBackgroundActivity({ availability, isRegistered: true });
+    return true;
+  }
   if (isRegistered) {
     await BackgroundTask.unregisterTaskAsync(DASHBOARD_TASK_NAME);
   }
@@ -187,7 +197,7 @@ export const registerDashboardBackgroundTask = async (): Promise<boolean> => {
     minimumInterval: DASHBOARD_BACKGROUND_INTERVAL_MINUTES,
   });
 
-  updateBackgroundActivity({
+  await updateBackgroundActivity({
     availability,
     isRegistered: true,
   });
@@ -203,14 +213,14 @@ export const unregisterDashboardBackgroundTask = async (): Promise<void> => {
     await BackgroundTask.unregisterTaskAsync(DASHBOARD_TASK_NAME);
   }
 
-  updateBackgroundActivity({
+  await updateBackgroundActivity({
     availability: getBackgroundTaskAvailability(status),
     isRegistered: false,
   });
 };
 
 export const syncDashboardBackgroundTask = async (): Promise<boolean> => {
-  return registerDashboardBackgroundTask();
+  return registerDashboardBackgroundTask(false);
 };
 
 export const startBackgroundRefresh = (): void => {
@@ -222,5 +232,5 @@ export const stopBackgroundRefresh = (): void => {
 };
 
 export const restartBackgroundRefresh = (): void => {
-  void syncDashboardBackgroundTask();
+  void registerDashboardBackgroundTask(true);
 };

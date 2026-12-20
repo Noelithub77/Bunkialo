@@ -1,17 +1,25 @@
-import { refreshCalendarNotifications } from "@/services/calendar-notification-sync";
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 import {
   PORTAL_BACKGROUND_INTERVAL_MINUTES,
   PORTAL_NOTIFICATION_TASK,
 } from "@/constants/portal-notifications";
-import { syncPortalNotifications } from "@/services/attendance/portal-notification-sync";
-import { checkAttendanceSession } from "@/services/auth/attendance-auth";
-import { usePortalNotificationStore } from "@/stores/portal-notification-store";
-import { useSettingsStore } from "@/stores/settings-store";
 
 TaskManager.defineTask(PORTAL_NOTIFICATION_TASK, async () => {
   try {
+    const [
+      { usePortalNotificationStore },
+      { useSettingsStore },
+      { checkAttendanceSession },
+      { syncPortalNotifications },
+      { refreshCalendarNotifications },
+    ] = await Promise.all([
+      import("@/stores/portal-notification-store"),
+      import("@/stores/settings-store"),
+      import("@/services/auth/attendance-auth"),
+      import("@/services/attendance/portal-notification-sync"),
+      import("@/services/calendar-notification-sync"),
+    ]);
     await Promise.all([
       usePortalNotificationStore.persist.rehydrate(),
       useSettingsStore.persist.rehydrate(),

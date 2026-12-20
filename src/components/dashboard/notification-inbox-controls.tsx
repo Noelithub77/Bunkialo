@@ -2,8 +2,7 @@ import type { Colors } from "@/constants/theme";
 import type { NotificationConcern } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
-import { Pressable, Text, View } from "react-native";
-import { Divider, Menu } from "react-native-paper";
+import { Modal, Pressable, Text, View } from "react-native";
 
 interface NotificationInboxControlsProps {
   concern: NotificationConcern;
@@ -58,78 +57,115 @@ export function NotificationInboxControls({
           </Text>
         </View>
         <View className="flex-row items-center gap-1">
-          <Menu
-            visible={moreMenuVisible}
-            contentStyle={{
-              backgroundColor: theme.group,
-              borderRadius: 20,
-              borderWidth: 1,
-              borderColor: theme.border,
-            }}
-            theme={{
-              colors: {
-                onSurface: theme.text,
-                onSurfaceVariant: theme.textSecondary,
-              },
-            }}
-            onDismiss={() => setMoreMenuVisible(false)}
-            anchor={
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Notification actions"
-                onPress={() => setMoreMenuVisible(true)}
-                className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
-                style={{ backgroundColor: theme.group }}
-              >
-                <Ionicons
-                  name="ellipsis-horizontal"
-                  size={20}
-                  color={theme.textSecondary}
-                />
-              </Pressable>
-            }
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Notification actions"
+            onPress={() => setMoreMenuVisible(true)}
+            className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
+            style={{ backgroundColor: theme.group }}
           >
-            <Menu.Item
-              titleStyle={{ fontSize: 14 }}
-              style={{ height: 44 }}
-              leadingIcon="email-check-outline"
-              title={
-                concern === "all" ? "Mark all read" : `Mark ${concern} read`
-              }
-              disabled={!hasCurrentUnread}
-              onPress={() => {
-                setMoreMenuVisible(false);
-                onMarkCurrentRead();
-              }}
+            <Ionicons
+              name="ellipsis-horizontal"
+              size={20}
+              color={theme.textSecondary}
             />
-            <Menu.Item
-              titleStyle={{ fontSize: 14 }}
-              style={{ height: 44 }}
-              leadingIcon="notification-clear-all"
-              title={concern === "all" ? "Clear inbox" : `Clear ${concern}`}
-              disabled={!hasCurrentItems}
-              onPress={() => {
-                setMoreMenuVisible(false);
-                onRequestClearCurrent();
-              }}
-            />
-            {concern !== "all" && (
-              <>
-                <Divider />
-                <Menu.Item
-                  titleStyle={{ fontSize: 14 }}
-                  style={{ height: 44 }}
-                  leadingIcon="delete-outline"
-                  title="Clear everything"
-                  disabled={!hasAnyItems}
+          </Pressable>
+          <Modal
+            visible={moreMenuVisible}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setMoreMenuVisible(false)}
+          >
+            <Pressable
+              className="flex-1"
+              onPress={() => setMoreMenuVisible(false)}
+            >
+              <View
+                className="absolute right-6 top-20 min-w-[210px] overflow-hidden rounded-[20px] border py-1.5 shadow-lg"
+                style={{
+                  backgroundColor: theme.group,
+                  borderColor: theme.border,
+                }}
+              >
+                <Pressable
+                  accessibilityRole="menuitem"
+                  disabled={!hasCurrentUnread}
                   onPress={() => {
                     setMoreMenuVisible(false);
-                    onRequestClearAll();
+                    onMarkCurrentRead();
                   }}
-                />
-              </>
-            )}
-          </Menu>
+                  className="h-11 flex-row items-center gap-3 px-4 active:opacity-70"
+                  style={{ opacity: hasCurrentUnread ? 1 : 0.4 }}
+                >
+                  <Ionicons
+                    name="checkmark-done-outline"
+                    size={18}
+                    color={theme.textSecondary}
+                  />
+                  <Text
+                    className="text-[14px]"
+                    style={{ color: theme.text }}
+                  >
+                    {concern === "all"
+                      ? "Mark all read"
+                      : `Mark ${concern} read`}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="menuitem"
+                  disabled={!hasCurrentItems}
+                  onPress={() => {
+                    setMoreMenuVisible(false);
+                    onRequestClearCurrent();
+                  }}
+                  className="h-11 flex-row items-center gap-3 px-4 active:opacity-70"
+                  style={{ opacity: hasCurrentItems ? 1 : 0.4 }}
+                >
+                  <Ionicons
+                    name="albums-outline"
+                    size={18}
+                    color={theme.textSecondary}
+                  />
+                  <Text
+                    className="text-[14px]"
+                    style={{ color: theme.text }}
+                  >
+                    {concern === "all" ? "Clear inbox" : `Clear ${concern}`}
+                  </Text>
+                </Pressable>
+                {concern !== "all" && (
+                  <>
+                    <View
+                      className="my-1 h-px"
+                      style={{ backgroundColor: theme.border }}
+                    />
+                    <Pressable
+                      accessibilityRole="menuitem"
+                      disabled={!hasAnyItems}
+                      onPress={() => {
+                        setMoreMenuVisible(false);
+                        onRequestClearAll();
+                      }}
+                      className="h-11 flex-row items-center gap-3 px-4 active:opacity-70"
+                      style={{ opacity: hasAnyItems ? 1 : 0.4 }}
+                    >
+                      <Ionicons
+                        name="trash-outline"
+                        size={18}
+                        color={theme.textSecondary}
+                      />
+                      <Text
+                        className="text-[14px]"
+                        style={{ color: theme.text }}
+                      >
+                        Clear everything
+                      </Text>
+                    </Pressable>
+                  </>
+                )}
+              </View>
+            </Pressable>
+          </Modal>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Close notifications"

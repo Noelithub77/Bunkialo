@@ -53,19 +53,34 @@ export const requestNotificationPermissions = async (): Promise<boolean> => {
   return finalStatus === "granted";
 };
 
-export const initializeNotifications = async (): Promise<void> => {
-  await ensureNotificationChannels([
-    { id: "default", name: "Default" },
-    { id: "attendance", name: "Attendance updates" },
-  ]);
+let initializeNotificationsPromise: Promise<void> | null = null;
 
-  const hasAsked = await zustandStorage.getItem(NOTIFICATION_PERMISSIONS_ASKED);
-  if (hasAsked) {
-    return;
+export const initializeNotifications = async (): Promise<void> => {
+  if (initializeNotificationsPromise) {
+    return initializeNotificationsPromise;
   }
 
-  await requestNotificationPermissions();
-  await zustandStorage.setItem(NOTIFICATION_PERMISSIONS_ASKED, "true");
+  initializeNotificationsPromise = (async () => {
+    await ensureNotificationChannels([
+      { id: "default", name: "Default" },
+      { id: "attendance", name: "Attendance updates" },
+    ]);
+
+    const hasAsked = await zustandStorage.getItem(
+      NOTIFICATION_PERMISSIONS_ASKED,
+    );
+    if (hasAsked) {
+      return;
+    }
+
+    await requestNotificationPermissions();
+    await zustandStorage.setItem(NOTIFICATION_PERMISSIONS_ASKED, "true");
+  })().catch((error: unknown) => {
+    initializeNotificationsPromise = null;
+    throw error;
+  });
+
+  return initializeNotificationsPromise;
 };
 
 export const scheduleDateNotification = async (params: {

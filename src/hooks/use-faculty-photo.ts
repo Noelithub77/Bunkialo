@@ -1,22 +1,26 @@
 import { useEffect, useState } from "react";
-import { AppState } from "react-native";
-import { faculties } from "@/data/faculty";
-import { hostelGroups } from "@/data/hostels";
-import {
-  cacheFacultyPhoto,
-  getCachedFacultyPhoto,
-} from "@/services/faculty-photo-cache";
+import { AppState, Platform } from "react-native";
 import { useFacultyPhotoCacheStore } from "@/stores/faculty-photo-cache-store";
-import { facultyPhotoQueue } from "@/utils/faculty-photo-cache";
 
 let running = false;
 let complete = false;
 
 const cachePhotos = async (): Promise<void> => {
-  if (running || complete) return;
+  if (Platform.OS === "web" || running || complete) return;
   running = true;
   let allCached = true;
   try {
+    const [
+      { faculties },
+      { hostelGroups },
+      { cacheFacultyPhoto },
+      { facultyPhotoQueue },
+    ] = await Promise.all([
+      import("@/data/faculty"),
+      import("@/data/hostels"),
+      import("@/services/faculty-photo-cache"),
+      import("@/utils/faculty-photo-cache"),
+    ]);
     for (const url of facultyPhotoQueue(faculties, hostelGroups)) {
       if (
         AppState.currentState !== "active" &&
@@ -41,11 +45,12 @@ const cachePhotos = async (): Promise<void> => {
 
 export const useFacultyPhotoCaching = (): void => {
   useEffect(() => {
+    if (Platform.OS === "web") return;
     // Never hold up startup or scrolling; download one image at a time.
     const start = () => {
       void cachePhotos();
     };
-    const timer = setTimeout(start, 2000);
+    const timer = setTimeout(start, 3500);
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") start();
     });
@@ -62,9 +67,10 @@ export const useFacultyPhoto = (url?: string | null): string | undefined => {
   );
   const [checkedUrl, setCheckedUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!url || local) return;
+    if (!url || local || Platform.OS === "web") return;
     let active = true;
-    void getCachedFacultyPhoto(url)
+    void import("@/services/faculty-photo-cache")
+      .then(({ getCachedFacultyPhoto }) => getCachedFacultyPhoto(url))
       .then((uri) => {
         if (!active) return;
         if (uri)
@@ -80,6 +86,7 @@ export const useFacultyPhoto = (url?: string | null): string | undefined => {
       active = false;
     };
   }, [url, local]);
+  if (Platform.OS === "web") return url ?? undefined;
   // Check persistent storage before allowing any remote image request.
   return local ?? (checkedUrl === url ? (url ?? undefined) : undefined);
 };

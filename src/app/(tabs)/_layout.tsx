@@ -15,11 +15,6 @@ const SWIPE_LAND_WINDOW_MS = 700;
 const PRIMARY_TAB_WARMUP_PRELOADERS = [
   () => import("./timetable"),
   () => import("./mess"),
-  () => import("@/screens/wifix-screen"),
-];
-const SECONDARY_TAB_WARMUP_PRELOADERS = [
-  () => import("./faculty"),
-  () => import("./attendance"),
 ];
 
 export default function TabLayout() {
@@ -39,21 +34,12 @@ export default function TabLayout() {
   const isHorizontalContentGestureActive = useGestureUiStore(
     (state) => state.isHorizontalContentGestureActive,
   );
-  const [lazyEnabled, setLazyEnabled] = useState(true);
   const [lazyPreloadDistance, setLazyPreloadDistance] = useState(0);
   const hasStartedTabWarmup = useRef(false);
   const isSwipingRef = useRef(false);
   const swipeEndedAtRef = useRef(0);
   const primaryIdleCancelRef = useRef<(() => void) | null>(null);
-  const secondaryIdleCancelRef = useRef<(() => void) | null>(null);
-  const fullMountIdleCancelRef = useRef<(() => void) | null>(null);
   const primaryTimeoutIdRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const secondaryTimeoutIdRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const fullMountTimeoutIdRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
   const insets = useSafeAreaInsets();
@@ -64,23 +50,11 @@ export default function TabLayout() {
 
   const cancelWarmupTimersAndTasks = () => {
     primaryIdleCancelRef.current?.();
-    secondaryIdleCancelRef.current?.();
-    fullMountIdleCancelRef.current?.();
     primaryIdleCancelRef.current = null;
-    secondaryIdleCancelRef.current = null;
-    fullMountIdleCancelRef.current = null;
 
     if (primaryTimeoutIdRef.current) {
       clearTimeout(primaryTimeoutIdRef.current);
       primaryTimeoutIdRef.current = null;
-    }
-    if (secondaryTimeoutIdRef.current) {
-      clearTimeout(secondaryTimeoutIdRef.current);
-      secondaryTimeoutIdRef.current = null;
-    }
-    if (fullMountTimeoutIdRef.current) {
-      clearTimeout(fullMountTimeoutIdRef.current);
-      fullMountTimeoutIdRef.current = null;
     }
   };
 
@@ -99,34 +73,18 @@ export default function TabLayout() {
     if (hasStartedTabWarmup.current) return;
     hasStartedTabWarmup.current = true;
 
+    // Warm only adjacent tabs (timetable, mess) for smooth swipes without eagerly
+    // mounting distant tabs (faculty, attendance) during cold startup.
     primaryIdleCancelRef.current = scheduleIdleTask(() => {
       primaryTimeoutIdRef.current = setTimeout(() => {
-        setLazyPreloadDistance(1);
+        startTransition(() => {
+          setLazyPreloadDistance(1);
+        });
         void Promise.allSettled(
           PRIMARY_TAB_WARMUP_PRELOADERS.map((preloadRoute) => preloadRoute()),
         );
-
-        secondaryIdleCancelRef.current = scheduleIdleTask(() => {
-          secondaryTimeoutIdRef.current = setTimeout(() => {
-            setLazyPreloadDistance(2);
-            void Promise.allSettled(
-              SECONDARY_TAB_WARMUP_PRELOADERS.map((preloadRoute) =>
-                preloadRoute(),
-              ),
-            );
-          }, 200);
-        }, { timeoutMs: 320 });
-
-        fullMountIdleCancelRef.current = scheduleIdleTask(() => {
-          fullMountTimeoutIdRef.current = setTimeout(() => {
-            startTransition(() => {
-              setLazyPreloadDistance(4);
-              setLazyEnabled(false);
-            });
-          }, 650);
-        }, { timeoutMs: 520 });
-      }, 260);
-    }, { timeoutMs: 300 });
+      }, 350);
+    }, { timeoutMs: 500 });
   }, [
     dashboardError,
     hasDashboardHydrated,
@@ -165,7 +123,7 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,
-        lazy: lazyEnabled,
+        lazy: true,
         lazyPreloadDistance,
         sceneStyle: { backgroundColor: theme.background },
         lazyPlaceholder: () => (

@@ -29,7 +29,6 @@ import {
   View,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface NoticesModalProps {
@@ -241,8 +240,7 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
       onRequestClose={onClose}
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <PaperProvider theme={isDark ? MD3DarkTheme : MD3LightTheme}>
-          <View
+        <View
             className="flex-1"
             style={{
               backgroundColor:
@@ -327,8 +325,7 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
               onCancel={() => setClearTarget(null)}
               onConfirm={() => clearNotifications(clearTarget ?? "current")}
             />
-          </View>
-        </PaperProvider>
+        </View>
       </GestureHandlerRootView>
     </Modal>
   );

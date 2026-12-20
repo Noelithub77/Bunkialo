@@ -16,7 +16,7 @@ import { extractCourseName } from "@/utils/course-name";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Calendar, DateData } from "react-native-calendars";
+import { Calendar, type DateData } from "@/components/ui/lazy-calendar";
 
 interface AttendanceCardProps {
   course: CourseAttendance;

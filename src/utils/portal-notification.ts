@@ -60,19 +60,20 @@ export const presentPortalNotification = (
 
 export const notificationAppearance = (kind: string) => {
   if (/ABSENT|REJECT|CANCEL|CRITICAL/i.test(kind))
-    return { icon: "account-remove-outline", color: "#E58E97" } as const;
+    return { icon: "person-remove-outline", color: "#E58E97" } as const;
   if (/SHORTAGE|LOW/i.test(kind))
-    return { icon: "chart-line-variant", color: "#D7AB67" } as const;
+    return { icon: "trending-down-outline", color: "#D7AB67" } as const;
   if (/LEAVE.*ADVISOR|PENDING|FORWARD/i.test(kind))
-    return { icon: "file-clock-outline", color: "#9DAFE2" } as const;
+    return { icon: "time-outline", color: "#9DAFE2" } as const;
   if (/LEAVE.*APPROVED/i.test(kind))
-    return { icon: "file-check-outline", color: "#8CC9AC" } as const;
+    return { icon: "checkmark-circle-outline", color: "#8CC9AC" } as const;
   if (/PRESENT|EXCUSED|CORRECT/i.test(kind))
-    return { icon: "account-check-outline", color: "#8CC9AC" } as const;
+    return { icon: "shield-checkmark-outline", color: "#8CC9AC" } as const;
   if (/CALENDAR|REMINDER|DEADLINE/i.test(kind))
-    return { icon: "calendar-clock", color: "#B5A1DB" } as const;
-  if (/APP/i.test(kind)) return { icon: "creation", color: "#DCA4C3" } as const;
-  return { icon: "bell-outline", color: "#9DAFE2" } as const;
+    return { icon: "calendar-outline", color: "#B5A1DB" } as const;
+  if (/APP/i.test(kind))
+    return { icon: "sparkles-outline", color: "#DCA4C3" } as const;
+  return { icon: "notifications-outline", color: "#9DAFE2" } as const;
 };
 
 export const notificationIdentifier = (value: string): string => {

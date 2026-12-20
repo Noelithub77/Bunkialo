@@ -11,7 +11,7 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
-import { Calendar, DateData } from "react-native-calendars";
+import { Calendar, type DateData } from "@/components/ui/lazy-calendar";
 import { ScrollView } from "react-native-gesture-handler";
 
 interface AbsenceInfo {

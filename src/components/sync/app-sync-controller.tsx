@@ -1,13 +1,10 @@
-import { setPortalBackgroundSync } from "@/background/portal-notification-background";
 import { PORTAL_NOTIFICATION_POLL_MINUTES } from "@/constants/portal-notifications";
-import { checkAttendanceSession } from "@/services/auth/attendance-auth";
-import { syncPortalNotifications } from "@/services/attendance/portal-notification-sync";
 import { usePortalNotificationStore } from "@/stores/portal-notification-store";
-import { syncAppData } from "@/services/sync/app-sync";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import { scheduleIdleTask } from "@/utils/scheduling";
 import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
 
@@ -67,6 +64,7 @@ export function AppSyncController() {
 
     running.current = true;
     try {
+      const { syncAppData } = await import("@/services/sync/app-sync");
       await syncAppData({ silent: true, source: "foreground" });
     } finally {
       running.current = false;
@@ -89,21 +87,52 @@ export function AppSyncController() {
   }, [intervalMinutes, isLoggedIn, syncIfStale]);
 
   useEffect(() => {
-    void setPortalBackgroundSync(isLoggedIn, notificationsEnabled).catch((error: unknown) => console.warn("Background notification registration failed", error instanceof Error ? error.message : "Unknown error"));
-    if (!isLoggedIn) return;
+    const cancelInit = scheduleIdleTask(() => {
+      void import("@/background/portal-notification-background")
+        .then(({ setPortalBackgroundSync }) =>
+          setPortalBackgroundSync(isLoggedIn, notificationsEnabled),
+        )
+        .catch((error: unknown) =>
+          console.warn(
+            "Background notification registration failed",
+            error instanceof Error ? error.message : "Unknown error",
+          ),
+        );
+    }, { timeoutMs: 1500 });
+
+    if (!isLoggedIn) return () => cancelInit();
     const poll = () => {
       if (AppState.currentState !== "active") return;
       const lastSync = usePortalNotificationStore.getState().lastSyncAt ?? 0;
       if (Date.now() - lastSync < PORTAL_NOTIFICATION_POLL_MINUTES * 60000)
         return;
-      void checkAttendanceSession().then((ready) => ready ? syncPortalNotifications() : undefined).catch((error: unknown) => console.warn("Notification refresh failed", error instanceof Error ? error.message : "Unknown error"));
+      void Promise.all([
+        import("@/services/auth/attendance-auth"),
+        import("@/services/attendance/portal-notification-sync"),
+      ])
+        .then(([{ checkAttendanceSession }, { syncPortalNotifications }]) =>
+          checkAttendanceSession().then((ready) =>
+            ready ? syncPortalNotifications() : undefined,
+          ),
+        )
+        .catch((error: unknown) =>
+          console.warn(
+            "Notification refresh failed",
+            error instanceof Error ? error.message : "Unknown error",
+          ),
+        );
     };
-    poll();
+    const cancelFirstPoll = scheduleIdleTask(poll, {
+      timeoutMs: 2000,
+      fallbackDelayMs: 600,
+    });
     const timer = setInterval(poll, PORTAL_NOTIFICATION_POLL_MINUTES * 60000);
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") poll();
     });
     return () => {
+      cancelInit();
+      cancelFirstPoll();
       clearInterval(timer);
       subscription.remove();
     };

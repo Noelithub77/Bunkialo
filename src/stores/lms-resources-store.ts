@@ -1,5 +1,3 @@
-import { fetchCourseResources as fetchCourseResourcesFromLms } from "@/services/resources-scraper";
-import { fetchCourses } from "@/services/lms-courses";
 import type { LmsCourseResourcesTree, LmsResourcesState } from "@/types";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -116,7 +114,10 @@ export const useLmsResourcesStore = create<LmsResourcesStoreState>()(
 
         let request = inFlightByCourseId.get(courseId);
         if (!request) {
-          request = fetchCourseResourcesFromLms(courseId);
+          request = import("@/services/resources-scraper").then(
+            ({ fetchCourseResources: fetchCourseResourcesFromLms }) =>
+              fetchCourseResourcesFromLms(courseId),
+          );
           inFlightByCourseId.set(courseId, request);
         }
 
@@ -195,6 +196,7 @@ export const useLmsResourcesStore = create<LmsResourcesStoreState>()(
 
         prefetchInFlight = (async () => {
           try {
+            const { fetchCourses } = await import("@/services/lms-courses");
             const courses = await fetchCourses();
             if (generationAtPrefetchStart !== resourceGeneration) {
               return;
@@ -285,11 +287,17 @@ export const useLmsResourcesStore = create<LmsResourcesStoreState>()(
         expandedByCourseId: state.expandedByCourseId,
         lastPrefetchTime: state.lastPrefetchTime,
       }),
-      onRehydrateStorage: () => (_state, error) => {
+      onRehydrateStorage: () => (state, error) => {
         if (error) {
           console.warn("LMS resources store rehydration failed", error);
         }
-        useLmsResourcesStore.setState({ hasHydrated: true });
+        if (state) {
+          state.setHasHydrated(true);
+        } else {
+          queueMicrotask(() =>
+            useLmsResourcesStore.setState({ hasHydrated: true }),
+          );
+        }
       },
     },
   ),

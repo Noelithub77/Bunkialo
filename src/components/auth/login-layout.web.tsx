@@ -1,5 +1,5 @@
 import { remapProps } from "nativewind";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -28,7 +28,7 @@ export function LoginLayout({
           <View className="mx-auto w-full max-w-[440px] gap-5 lg:mx-0 lg:max-w-none lg:flex-1 lg:gap-12">
             <View className="flex-row items-center gap-3">
               <View className="h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900">
-                <MaterialCommunityIcons name="school-outline" size={23} color="#D4D4D8" />
+                <Ionicons name="school-outline" size={23} color="#D4D4D8" />
               </View>
               <Text className="text-2xl font-bold tracking-[-0.8px] text-zinc-50">
                 Bunkialo
@@ -49,11 +49,11 @@ export function LoginLayout({
             </View>
             <View className="hidden flex-row flex-wrap gap-x-5 gap-y-3 lg:flex">
               <View className="flex-row items-center gap-2">
-                <MaterialCommunityIcons name="calendar-check-outline" size={17} color="#A1A1AA" />
+                <Ionicons name="calendar-outline" size={17} color="#A1A1AA" />
                 <Text className="text-sm text-zinc-400">Stay on track</Text>
               </View>
               <View className="flex-row items-center gap-2">
-                <MaterialCommunityIcons name="coffee-outline" size={17} color="#A1A1AA" />
+                <Ionicons name="cafe-outline" size={17} color="#A1A1AA" />
                 <Text className="text-sm text-zinc-400">Plan your breaks</Text>
               </View>
             </View>
@@ -65,7 +65,7 @@ export function LoginLayout({
                 <View role="listitem" className="flex-row items-center gap-2">
                   <View className="h-6 w-6 items-center justify-center rounded-full bg-zinc-200">
                     {step === "attendance" ? (
-                      <MaterialCommunityIcons name="check" size={15} color="#18181B" />
+                      <Ionicons name="checkmark" size={15} color="#18181B" />
                     ) : (
                       <Text className="text-xs font-bold text-zinc-900">1</Text>
                     )}
@@ -97,7 +97,7 @@ export function LoginLayout({
               ) : null}
             </View>
             <View className="flex-row items-start justify-center gap-2 px-3">
-              <MaterialCommunityIcons name="lock-outline" size={14} color="#71717A" />
+              <Ionicons name="lock-closed-outline" size={14} color="#71717A" />
               <Text className="max-w-[310px] flex-shrink text-center text-xs leading-[18px] text-zinc-500">
                 Saved in this browser to keep you signed in.
               </Text>

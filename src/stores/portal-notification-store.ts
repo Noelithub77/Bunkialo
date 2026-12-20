@@ -1,4 +1,3 @@
-import { markPortalNotificationRead } from "@/services/attendance/attendance-api";
 import type { PortalNotification } from "@/types";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -39,6 +38,7 @@ interface PortalNotificationState {
   markRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
   clearPortalNotifications: () => void;
+  setHasHydrated: (hasHydrated: boolean) => void;
 }
 
 export const usePortalNotificationStore = create<PortalNotificationState>()(
@@ -53,6 +53,7 @@ export const usePortalNotificationStore = create<PortalNotificationState>()(
       lastSyncAt: null,
       pendingDeliveryIds: [],
       pendingReadIds: [],
+      setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       setPendingDeliveryIds: (ids) =>
         set({ pendingDeliveryIds: [...new Set(ids)] }),
       setFetched: (items) =>
@@ -136,11 +137,16 @@ export const usePortalNotificationStore = create<PortalNotificationState>()(
           };
         }),
       flushPendingReads: async () => {
+        const pendingIds = get().pendingReadIds ?? [];
+        if (pendingIds.length === 0) return;
         // Failed acknowledgements stay persisted for the next foreground/background fetch.
         await Promise.all(
-          (get().pendingReadIds ?? []).map(async (id) => {
+          pendingIds.map(async (id) => {
             if (readRequests.has(id)) return readRequests.get(id);
-            const request = markPortalNotificationRead(id)
+            const request = import("@/services/attendance/attendance-api")
+              .then(({ markPortalNotificationRead }) =>
+                markPortalNotificationRead(id),
+              )
               .then(() => {
                 set((state) => ({
                   pendingReadIds: state.pendingReadIds.filter(
@@ -208,7 +214,13 @@ export const usePortalNotificationStore = create<PortalNotificationState>()(
       storage: createJSONStorage(() => zustandStorage),
       onRehydrateStorage: () => (state) => {
         state?.pruneExpired();
-        usePortalNotificationStore.setState({ hasHydrated: true });
+        if (state) {
+          state.setHasHydrated(true);
+        } else {
+          queueMicrotask(() =>
+            usePortalNotificationStore.setState({ hasHydrated: true }),
+          );
+        }
       },
     },
   ),

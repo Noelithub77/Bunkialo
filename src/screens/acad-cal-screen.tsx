@@ -20,7 +20,7 @@ import { useIsFocused } from "expo-router";
 import { router } from "expo-router";
 import { useEffect, useMemo } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { Portal } from "react-native-paper";
+import { Portal } from "@/components/ui/portal";
 import { FabMenu } from "@/components/shared/fab-menu";
 
 const VIEW_MODES: ViewMode[] = ["upnext", "calendar"];

@@ -20,6 +20,26 @@ if (!config.resolver.assetExts.includes("wasm")) {
   config.resolver.assetExts.push("wasm");
 }
 
+// Defer non-startup module evaluation until first access for faster cold startup.
+// Keep inlineRequires off for expo-widgets registry bundles so widget layouts register eagerly.
+const defaultGetTransformOptions = config.transformer.getTransformOptions;
+config.transformer.getTransformOptions = async (entryPoints, options, getDependenciesOf) => {
+  const base = defaultGetTransformOptions
+    ? await defaultGetTransformOptions(entryPoints, options, getDependenciesOf)
+    : {};
+  const isWidgetEntry =
+    Array.isArray(entryPoints) &&
+    entryPoints.some((entry) => entry.includes("expo-widgets"));
+  return {
+    ...base,
+    transform: {
+      ...base?.transform,
+      experimentalImportSupport: true,
+      inlineRequires: !isWidgetEntry,
+    },
+  };
+};
+
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (platform === "web" && moduleName === "zustand/middleware") {
     return {

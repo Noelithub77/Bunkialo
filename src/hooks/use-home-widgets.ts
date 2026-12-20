@@ -3,12 +3,13 @@ import { AppState, Platform } from "react-native";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useTimetableStore } from "@/stores/timetable-store";
-import { syncHomeWidgets } from "@/widgets/sync";
+import { scheduleIdleTask } from "@/utils/scheduling";
 
 export function useHomeWidgets() {
   useEffect(() => {
     if (Platform.OS === "web") return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancelIdle: (() => void) | undefined;
     let disposed = false;
     let running = false;
     let pending = false;
@@ -19,6 +20,7 @@ export function useHomeWidgets() {
       }
       running = true;
       try {
+        const { syncHomeWidgets } = await import("@/widgets/sync");
         await syncHomeWidgets();
       } catch (error) {
         console.warn("Widget refresh failed", error);
@@ -30,11 +32,15 @@ export function useHomeWidgets() {
         }
       }
     };
-    const refresh = () => {
+    const refresh = (delayMs = 400) => {
       clearTimeout(timer);
+      cancelIdle?.();
       timer = setTimeout(() => {
-        if (!disposed) void flush();
-      }, 200);
+        if (disposed) return;
+        cancelIdle = scheduleIdleTask(() => {
+          if (!disposed) void flush();
+        }, { timeoutMs: 1000 });
+      }, delayMs);
     };
     const unsubscribe = [
       useTimetableStore.subscribe((state, previous) => {
@@ -55,15 +61,17 @@ export function useHomeWidgets() {
         )
           refresh();
       }),
-      useTimetableStore.persist.onFinishHydration(refresh),
+      useTimetableStore.persist.onFinishHydration(() => refresh()),
     ];
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") refresh();
     });
-    refresh();
+    // Defer initial widget snapshot so cold startup frames remain uncontested.
+    refresh(1500);
     return () => {
       disposed = true;
       clearTimeout(timer);
+      cancelIdle?.();
       unsubscribe.forEach((stop) => stop());
       appState.remove();
     };

@@ -10,7 +10,6 @@ import { useAssignmentStore } from "@/stores/assignment-store";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AssignmentUploadLocalFile } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import * as DocumentPicker from "expo-document-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
@@ -1032,8 +1031,8 @@ export default function AssignmentDetailScreen() {
               >
                 LMS
               </Text>
-              <MaterialCommunityIcons
-                name="arrow-top-right"
+              <Ionicons
+                name="open-outline"
                 size={18}
                 color={theme.textSecondary}
               />

@@ -1,14 +1,11 @@
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
-import { startBackgroundRefresh } from "@/background/dashboard-background";
 import { getLauncherItems } from "@/components/dashboard/launcher-items";
 import { FabMenu } from "@/components/shared/fab-menu";
 import { EventCard } from "@/components/dashboard/event-card";
-import { NoticesModal } from "@/components/dashboard/notices-modal";
-import { NoticePopup } from "@/components/dashboard/popup/notice-popup";
 import { TimelineSection } from "@/components/dashboard/timeline-section";
 import { UpNextSection } from "@/components/dashboard/up-next-section";
-import { DevInfoModal } from "@/components/modals/dev-info-modal";
 import { Container } from "@/components/ui/container";
+import { Portal } from "@/components/ui/portal";
 import { WifixQuickAction } from "@/components/wifix/wifix-quick-action";
 import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
@@ -21,14 +18,19 @@ import { useLmsResourcesStore } from "@/stores/lms-resources-store";
 import { useAcademicCalendarFeedStore } from "@/stores/academic-calendar-feed-store";
 import { usePopupStore } from "@/stores/popup-store";
 import { useSettingsStore } from "@/stores/settings-store";
-import { syncDashboardNotifications } from "@/services/dashboard-notifications";
-import { initializeNotifications } from "@/utils/notifications";
-import { syncPortalNotifications } from "@/services/attendance/portal-notification-sync";
 import { usePortalNotificationStore } from "@/stores/portal-notification-store";
 import { scheduleDeferredTask, scheduleIdleTask } from "@/utils/scheduling";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -38,7 +40,21 @@ import {
   View,
 } from "react-native";
 
-import { Portal } from "react-native-paper";
+const DevInfoModal = lazy(() =>
+  import("@/components/modals/dev-info-modal").then((mod) => ({
+    default: mod.DevInfoModal,
+  })),
+);
+const NoticesModal = lazy(() =>
+  import("@/components/dashboard/notices-modal").then((mod) => ({
+    default: mod.NoticesModal,
+  })),
+);
+const NoticePopup = lazy(() =>
+  import("@/components/dashboard/popup/notice-popup").then((mod) => ({
+    default: mod.NoticePopup,
+  })),
+);
 
 const formatSyncTime = (timestamp: number | null): string => {
   if (!timestamp) return "";
@@ -85,6 +101,7 @@ export default function DashboardScreen() {
   const [showDevInfo, setShowDevInfo] = useState(false);
   const notificationBellRef = useRef<ComponentRef<typeof View> | null>(null);
   const [showNoticesModal, setShowNoticesModal] = useState(false);
+  const [popupReady, setPopupReady] = useState(false);
   const hasUnseenPopups = usePopupStore(
     (state) => state.hasHydrated && hasUnreadNotices(POPUP_NOTICES, state),
   );
@@ -99,6 +116,14 @@ export default function DashboardScreen() {
   const hasFetchedAcademicCalendar = useRef(false);
 
   useEffect(() => {
+    const cancel = scheduleIdleTask(
+      () => setPopupReady(true),
+      { timeoutMs: 1200, fallbackDelayMs: 300 },
+    );
+    return cancel;
+  }, []);
+
+  useEffect(() => {
     if (
       !hasHydrated ||
       !academicCalendarFeedHydrated ||
@@ -109,23 +134,10 @@ export default function DashboardScreen() {
     }
     hasFetchedAcademicCalendar.current = true;
 
+    // CalendarNotificationController reconciles reminders when googleEvents update.
     const task = scheduleDeferredTask(() => {
-      void (async () => {
-        await fetchAcademicCalendarEvents();
-        await initializeNotifications();
-
-        const settings = useSettingsStore.getState();
-        const academicEvents = useAcademicCalendarFeedStore.getState().googleEvents;
-        const dashboard = useDashboardStore.getState();
-        await syncDashboardNotifications({
-          academicEvents,
-          notificationsEnabled: settings.notificationsEnabled,
-          reminderMinutes: settings.reminders,
-          source: "foreground",
-          upcomingEvents: dashboard.upcomingEvents,
-        });
-      })().catch((error: unknown) => {
-        console.warn("Failed to schedule academic calendar notifications", error);
+      void fetchAcademicCalendarEvents().catch((error: unknown) => {
+        console.warn("Failed to refresh academic calendar events", error);
       });
     });
 
@@ -146,7 +158,9 @@ export default function DashboardScreen() {
         () => {
           void Promise.allSettled([
             fetchAttendance({ background: true }),
-            syncPortalNotifications(),
+            import("@/services/attendance/portal-notification-sync").then(
+              ({ syncPortalNotifications }) => syncPortalNotifications(),
+            ),
           ]).finally(() => {
             isAttendanceRefreshQueued.current = false;
           });
@@ -205,9 +219,14 @@ export default function DashboardScreen() {
   useEffect(() => {
     if (hasHydrated) {
       const task = scheduleDeferredTask(() => {
-        // Initialize notifications on first load
-        initializeNotifications();
-        startBackgroundRefresh();
+        void import("@/utils/notifications").then(
+          ({ initializeNotifications }) => initializeNotifications(),
+        );
+        if (process.env.EXPO_OS !== "web") {
+          void import("@/background/dashboard-background").then(
+            ({ startBackgroundRefresh }) => startBackgroundRefresh(),
+          );
+        }
       });
       return () => task.cancel();
     }
@@ -222,7 +241,7 @@ export default function DashboardScreen() {
     const task = scheduleDeferredTask(() => {
       timeoutId = setTimeout(() => {
         void prefetchEnrolledCourseResources();
-      }, 1200);
+      }, 4500);
     });
 
     return () => {
@@ -478,17 +497,29 @@ export default function DashboardScreen() {
         </Portal>
       )}
 
-      <DevInfoModal
-        visible={showDevInfo}
-        onClose={() => setShowDevInfo(false)}
-      />
+      {showDevInfo ? (
+        <Suspense fallback={null}>
+          <DevInfoModal
+            visible={showDevInfo}
+            onClose={() => setShowDevInfo(false)}
+          />
+        </Suspense>
+      ) : null}
 
-      <NoticesModal
-        anchorRef={notificationBellRef}
-        visible={showNoticesModal}
-        onClose={() => setShowNoticesModal(false)}
-      />
-      <NoticePopup anchorRef={notificationBellRef} />
+      {showNoticesModal ? (
+        <Suspense fallback={null}>
+          <NoticesModal
+            anchorRef={notificationBellRef}
+            visible={showNoticesModal}
+            onClose={() => setShowNoticesModal(false)}
+          />
+        </Suspense>
+      ) : null}
+      {popupReady ? (
+        <Suspense fallback={null}>
+          <NoticePopup anchorRef={notificationBellRef} />
+        </Suspense>
+      ) : null}
     </Container>
   );
 }

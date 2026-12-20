@@ -267,7 +267,9 @@ export const usePopupStore = create<PopupState>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (state && !state.firstOpenedAt) {
-          usePopupStore.setState({ firstOpenedAt: new Date().toISOString() });
+          queueMicrotask(() =>
+            usePopupStore.setState({ firstOpenedAt: new Date().toISOString() }),
+          );
         }
         state?.pruneExpiredPopups();
         state?.setHasHydrated(true);

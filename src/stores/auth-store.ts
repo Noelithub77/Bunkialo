@@ -1,37 +1,21 @@
 import { create } from "zustand";
-import {
-  cancelAllScheduledNotifications,
-  syncDashboardBackgroundTask,
-  stopBackgroundRefresh,
-} from "@/background/dashboard-background";
-import {
-  syncWifixBackgroundTask,
-  unregisterWifixBackgroundTask,
-} from "@/background/wifix-background";
-import { logoutFromAttendancePortal } from "@/services/auth/attendance-auth";
-import { login as loginProvider } from "@/services/auth/login";
 import * as lmsAuth from "@/services/auth/lms-auth";
-import { useAttendanceStore } from "@/stores/attendance-store";
-import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
-import { useBunkStore } from "@/stores/bunk-store";
-import { useDashboardStore } from "@/stores/dashboard-store";
-import { useFacultyStore } from "@/stores/faculty-store";
-import { useLmsResourcesStore } from "@/stores/lms-resources-store";
-import { useAssignmentStore } from "@/stores/assignment-store";
-import { useAssignmentShareStore } from "@/stores/assignment-share-store";
-import { useTimetableStore } from "@/stores/timetable-store";
-import { useCourseLinkStore } from "@/stores/course-link-store";
-import { usePortalNotificationStore } from "@/stores/portal-notification-store";
 import type { AuthState } from "@/types";
 import { scheduleIdleTask } from "@/utils/scheduling";
-import { isAxiosError } from "axios";
 
 const isNetworkError = (error: unknown): boolean => {
-  if (isAxiosError(error)) {
-    if (error.code === "ERR_NETWORK" || error.code === "ECONNABORTED") {
-      return true;
+  if (typeof error === "object" && error !== null && "isAxiosError" in error) {
+    const axiosErr = error as {
+      isAxiosError?: boolean;
+      code?: string;
+      response?: unknown;
+    };
+    if (axiosErr.isAxiosError) {
+      if (axiosErr.code === "ERR_NETWORK" || axiosErr.code === "ECONNABORTED") {
+        return true;
+      }
+      return !axiosErr.response;
     }
-    return !error.response;
   }
   if (error instanceof Error) {
     const message = error.message.toLowerCase();
@@ -53,12 +37,32 @@ interface AuthActions {
   setOffline: (isOffline: boolean) => void;
 }
 
+const readInitialCredentialsSync = (): {
+  resolved: boolean;
+  username: string | null;
+} => {
+  if (typeof lmsAuth.getCredentialsSync !== "function") {
+    return { resolved: false, username: null };
+  }
+  try {
+    const credentials = lmsAuth.getCredentialsSync();
+    return {
+      resolved: true,
+      username: credentials?.username ?? null,
+    };
+  } catch {
+    return { resolved: false, username: null };
+  }
+};
+
+const initialCredentials = readInitialCredentialsSync();
+
 export const useAuthStore = create<AuthState & AuthActions>((set) => ({
-  isLoggedIn: false,
+  isLoggedIn: Boolean(initialCredentials.username),
   isLoading: false,
-  isCheckingAuth: true,
+  isCheckingAuth: !initialCredentials.resolved,
   isOffline: false,
-  username: null,
+  username: initialCredentials.username,
   error: null,
 
   completeLogin: (username) =>
@@ -74,6 +78,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
   login: async (username, password) => {
     set({ isLoading: true, error: null, isOffline: false });
     try {
+      const { login: loginProvider } = await import("@/services/auth/login");
       const result = await loginProvider({
         provider: "lms",
         mode: "password",
@@ -89,11 +94,17 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
           isOffline: false,
         });
         try {
+          const { syncDashboardBackgroundTask } = await import(
+            "@/background/dashboard-background"
+          );
           await syncDashboardBackgroundTask();
         } catch (error) {
           console.error("Failed to start dashboard background task", error);
         }
         try {
+          const { syncWifixBackgroundTask } = await import(
+            "@/background/wifix-background"
+          );
           await syncWifixBackgroundTask();
         } catch (error) {
           console.error("Failed to start WiFix background task", error);
@@ -116,35 +127,69 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
   logout: async () => {
     set({ isLoading: true, error: null, isOffline: false });
     try {
-      stopBackgroundRefresh();
+      const [
+        dashboardBg,
+        wifixBg,
+        attendanceAuth,
+        attendanceStoreMod,
+        attendanceUiStoreMod,
+        bunkStoreMod,
+        dashboardStoreMod,
+        facultyStoreMod,
+        lmsResourcesStoreMod,
+        assignmentStoreMod,
+        assignmentShareStoreMod,
+        timetableStoreMod,
+        courseLinkStoreMod,
+        portalNotificationStoreMod,
+      ] = await Promise.all([
+        import("@/background/dashboard-background"),
+        import("@/background/wifix-background"),
+        import("@/services/auth/attendance-auth"),
+        import("@/stores/attendance-store"),
+        import("@/stores/attendance-ui-store"),
+        import("@/stores/bunk-store"),
+        import("@/stores/dashboard-store"),
+        import("@/stores/faculty-store"),
+        import("@/stores/lms-resources-store"),
+        import("@/stores/assignment-store"),
+        import("@/stores/assignment-share-store"),
+        import("@/stores/timetable-store"),
+        import("@/stores/course-link-store"),
+        import("@/stores/portal-notification-store"),
+      ]);
+
+      dashboardBg.stopBackgroundRefresh();
       try {
-        await cancelAllScheduledNotifications();
+        await dashboardBg.cancelAllScheduledNotifications();
       } catch (error) {
         console.error("Failed to cancel notifications during logout", error);
       }
       try {
-        await unregisterWifixBackgroundTask();
+        await wifixBg.unregisterWifixBackgroundTask();
       } catch (error) {
         console.error("Failed to stop WiFix background task", error);
       }
 
-      useAttendanceStore.getState().clearAttendance();
-      useBunkStore.getState().clearBunks();
-      const dashboardState = useDashboardStore.getState();
+      attendanceStoreMod.useAttendanceStore.getState().clearAttendance();
+      bunkStoreMod.useBunkStore.getState().clearBunks();
+      const dashboardState = dashboardStoreMod.useDashboardStore.getState();
       dashboardState.clearDashboard();
       dashboardState.clearLogs();
-      useTimetableStore.getState().clearTimetable();
-      useFacultyStore.getState().clearRecentSearches();
-      useLmsResourcesStore.getState().clearCourseResources();
-      useAssignmentStore.getState().clearAssignmentCache();
-      useAssignmentShareStore.getState().clearSharedFiles();
-      useAttendanceUIStore.getState().resetUI();
+      timetableStoreMod.useTimetableStore.getState().clearTimetable();
+      facultyStoreMod.useFacultyStore.getState().clearRecentSearches();
+      lmsResourcesStoreMod.useLmsResourcesStore.getState().clearCourseResources();
+      assignmentStoreMod.useAssignmentStore.getState().clearAssignmentCache();
+      assignmentShareStoreMod.useAssignmentShareStore.getState().clearSharedFiles();
+      attendanceUiStoreMod.useAttendanceUIStore.getState().resetUI();
 
-      useCourseLinkStore.getState().clearCourseLinks();
-      usePortalNotificationStore.getState().clearPortalNotifications();
+      courseLinkStoreMod.useCourseLinkStore.getState().clearCourseLinks();
+      portalNotificationStoreMod.usePortalNotificationStore
+        .getState()
+        .clearPortalNotifications();
       await Promise.allSettled([
         lmsAuth.logout(),
-        logoutFromAttendancePortal(),
+        attendanceAuth.logoutFromAttendancePortal(),
       ]);
     } catch (error) {
       console.error("Logout failed", error);
@@ -161,25 +206,31 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
   },
 
   checkAuth: async () => {
-    set({ isCheckingAuth: true, error: null, isOffline: false });
-    let credentials: Awaited<ReturnType<typeof lmsAuth.getCredentials>>;
+    const syncCredentials = readInitialCredentialsSync();
+    let username: string | null = null;
 
-    try {
-      credentials = await lmsAuth.getCredentials();
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to read credentials";
-      set({
-        isLoggedIn: false,
-        username: null,
-        isCheckingAuth: false,
-        error: message,
-        isOffline: false,
-      });
-      return;
+    if (syncCredentials.resolved) {
+      username = syncCredentials.username;
+    } else {
+      set({ isCheckingAuth: true, error: null, isOffline: false });
+      try {
+        const credentials = await lmsAuth.getCredentials();
+        username = credentials?.username ?? null;
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Failed to read credentials";
+        set({
+          isLoggedIn: false,
+          username: null,
+          isCheckingAuth: false,
+          error: message,
+          isOffline: false,
+        });
+        return;
+      }
     }
 
-    if (!credentials?.username) {
+    if (!username) {
       set({
         isLoggedIn: false,
         username: null,
@@ -192,9 +243,10 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
     // Optimistic UI: show cached data while auth refreshes in background.
     set({
       isLoggedIn: true,
-      username: credentials.username,
+      username,
       isCheckingAuth: false,
       isOffline: false,
+      error: null,
     });
 
     // Background session validation / re-auth.
@@ -212,15 +264,23 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
           }
 
           set({ isOffline: false });
-          try {
-            await syncDashboardBackgroundTask();
-          } catch (error) {
-            console.error("Failed to start dashboard background task", error);
-          }
-          try {
-            await syncWifixBackgroundTask();
-          } catch (error) {
-            console.error("Failed to start WiFix background task", error);
+          if (process.env.EXPO_OS !== "web") {
+            try {
+              const { syncDashboardBackgroundTask } = await import(
+                "@/background/dashboard-background"
+              );
+              await syncDashboardBackgroundTask();
+            } catch (error) {
+              console.error("Failed to start dashboard background task", error);
+            }
+            try {
+              const { syncWifixBackgroundTask } = await import(
+                "@/background/wifix-background"
+              );
+              await syncWifixBackgroundTask();
+            } catch (error) {
+              console.error("Failed to start WiFix background task", error);
+            }
           }
         } catch (error) {
           if (isNetworkError(error)) {

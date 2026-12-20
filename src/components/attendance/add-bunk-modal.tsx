@@ -6,7 +6,7 @@ import {
   Text,
   Pressable,
 } from "react-native";
-import { Calendar, DateData } from "react-native-calendars";
+import { Calendar, type DateData } from "@/components/ui/lazy-calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Colors, CalendarTheme } from "@/constants/theme";

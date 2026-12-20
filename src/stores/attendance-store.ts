@@ -1,4 +1,3 @@
-import { syncAttendance } from "@/services/attendance/attendance-sync";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import type { AttendanceState, CourseAttendance, CourseStats } from "@/types";
 import { getErrorMessage } from "@/utils/error-details";
@@ -59,6 +58,9 @@ export const useAttendanceStore = create<
                 `Starting attendance sync${background ? " (background)" : ""}...`,
                 "info",
               );
+            const { syncAttendance } = await import(
+              "@/services/attendance/attendance-sync"
+            );
             const result = await syncAttendance(
               useAttendanceStore.getState().courses,
               (courses) => set({ courses, lastSyncTime: Date.now() }),

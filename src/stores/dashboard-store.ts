@@ -1,5 +1,4 @@
 import type { DashboardSyncSource } from "@/services/dashboard-sync";
-import { runDashboardSync } from "@/services/dashboard-sync";
 import type {
   DashboardBackgroundActivity,
   DashboardLog,
@@ -95,6 +94,7 @@ export const useDashboardStore = create<DashboardStore>()(
         try {
           addLog(`Starting ${syncLabel}...`, "info");
 
+          const { runDashboardSync } = await import("@/services/dashboard-sync");
           const { upcoming, overdue, newUpcomingEvents, syncedAt } =
             await runDashboardSync({ source });
 
@@ -182,8 +182,11 @@ export const useDashboardStore = create<DashboardStore>()(
         if (error) {
           console.warn("Dashboard store rehydration failed", error);
         }
-        state?.setHasHydrated(true);
-        useDashboardStore.setState({ hasHydrated: true });
+        if (state) {
+          state.setHasHydrated(true);
+        } else {
+          queueMicrotask(() => useDashboardStore.setState({ hasHydrated: true }));
+        }
       },
     },
   ),

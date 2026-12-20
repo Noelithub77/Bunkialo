@@ -8,8 +8,8 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuthStore } from "@/stores/auth-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { ToastProviderWithViewport } from "@/components/shared/ui/molecules/toast";
+import { Portal, PortalProvider } from "@/components/ui/portal";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import {
@@ -22,22 +22,39 @@ import {
   usePathname,
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { PaperProvider, Portal } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { AttendanceSetupSheet } from "@/components/auth/attendance-setup-sheet";
-import { CalendarNotificationController } from "@/components/sync/calendar-notification-controller";
-import { AppSyncController } from "@/components/sync/app-sync-controller";
-import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import { DESKTOP_PAIRING_ROUTE } from "@/services/desktop-pairing";
 import { useTimetableAccount } from "@/hooks/use-timetable-account";
 import { useHomeWidgets } from "@/hooks/use-home-widgets";
 import { useAssignmentShareIntent } from "@/hooks/use-assignment-share-intent";
 import { useAssignmentShareStore } from "@/stores/assignment-share-store";
 import { SHARED_ASSIGNMENT_ROUTE } from "@/utils/assignment-share";
+import { scheduleIdleTask } from "@/utils/scheduling";
+
+const AttendanceSetupSheet = lazy(() =>
+  import("@/components/auth/attendance-setup-sheet").then((mod) => ({
+    default: mod.AttendanceSetupSheet,
+  })),
+);
+const CalendarNotificationController = lazy(() =>
+  import("@/components/sync/calendar-notification-controller").then((mod) => ({
+    default: mod.CalendarNotificationController,
+  })),
+);
+const AppSyncController = lazy(() =>
+  import("@/components/sync/app-sync-controller").then((mod) => ({
+    default: mod.AppSyncController,
+  })),
+);
+const PwaInstallPrompt = lazy(() =>
+  import("@/components/pwa/pwa-install-prompt").then((mod) => ({
+    default: mod.PwaInstallPrompt,
+  })),
+);
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -79,8 +96,8 @@ export default function RootLayout() {
   const insets = useSafeAreaInsets();
   const [fontsLoaded, fontError] = useFonts({
     ...Ionicons.font,
-    ...MaterialCommunityIcons.font,
   });
+  const [deferredReady, setDeferredReady] = useState(false);
   const splashHiddenRef = useRef(false);
   const fontsReady = fontsLoaded || Boolean(fontError);
   const appHydrated = dashboardHydrated;
@@ -88,6 +105,14 @@ export default function RootLayout() {
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  useEffect(() => {
+    const cancel = scheduleIdleTask(
+      () => setDeferredReady(true),
+      { timeoutMs: 800, fallbackDelayMs: 120 },
+    );
+    return cancel;
+  }, []);
 
   useEffect(() => {
     if (
@@ -163,11 +188,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <ToastProviderWithViewport>
-          <PaperProvider
-            settings={{
-              icon: (props) => <MaterialCommunityIcons {...props} />,
-            }}
-          >
+          <PortalProvider>
             <ThemeProvider value={isDark ? CustomDarkTheme : CustomLightTheme}>
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="login" />
@@ -238,8 +259,8 @@ export default function RootLayout() {
                     borderColor: Colors.status.warning,
                   }}
                 >
-                  <MaterialCommunityIcons
-                    name="cloud-off-outline"
+                  <Ionicons
+                    name="cloud-offline-outline"
                     size={14}
                     color={Colors.status.warning}
                   />
@@ -254,19 +275,21 @@ export default function RootLayout() {
                 </View>
               )}
             </Portal>
-            <AttendanceSetupSheet
-              enabled={
-                isLoggedIn &&
+            {deferredReady ? (
+              <Suspense fallback={null}>
+                {isLoggedIn &&
                 pathname !== "/login" &&
-                pathname !== DESKTOP_PAIRING_ROUTE
-              }
-            />
-            <AppSyncController />
-            <CalendarNotificationController />
-            {process.env.EXPO_OS === "web" ? (
-              <PwaInstallPrompt isLoggedIn={isLoggedIn} />
+                pathname !== DESKTOP_PAIRING_ROUTE ? (
+                  <AttendanceSetupSheet enabled />
+                ) : null}
+                <AppSyncController />
+                <CalendarNotificationController />
+                {process.env.EXPO_OS === "web" ? (
+                  <PwaInstallPrompt isLoggedIn={isLoggedIn} />
+                ) : null}
+              </Suspense>
             ) : null}
-          </PaperProvider>
+          </PortalProvider>
         </ToastProviderWithViewport>
       </KeyboardProvider>
     </GestureHandlerRootView>

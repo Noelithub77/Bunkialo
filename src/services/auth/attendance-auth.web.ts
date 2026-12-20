@@ -3,7 +3,6 @@ import type {
   AuthLoginRequest,
   AuthLoginResult,
 } from "@/types";
-import { z } from "zod";
 import {
   getAttendanceCredentials,
   saveAttendanceCredentials,
@@ -11,14 +10,29 @@ import {
 
 export const ATTENDANCE_PORTAL_URL = "https://attendance.iiitkottayam.ac.in";
 
-const responseSchema = z
-  .object({
-    authenticated: z.boolean().optional(),
-    intermediate: z.string().optional(),
-    needs2fa: z.boolean().optional(),
-    needsEmailOtp: z.boolean().optional(),
-  })
-  .passthrough();
+interface WebAttendanceAuthResponse {
+  authenticated?: boolean;
+  intermediate?: string;
+  needs2fa?: boolean;
+  needsEmailOtp?: boolean;
+}
+
+const parseAuthResponse = (value: unknown): WebAttendanceAuthResponse | null => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  if (record.authenticated !== undefined && typeof record.authenticated !== "boolean") return null;
+  if (record.intermediate !== undefined && typeof record.intermediate !== "string") return null;
+  if (record.needs2fa !== undefined && typeof record.needs2fa !== "boolean") return null;
+  if (record.needsEmailOtp !== undefined && typeof record.needsEmailOtp !== "boolean") return null;
+  return {
+    authenticated: record.authenticated,
+    intermediate: record.intermediate,
+    needs2fa: record.needs2fa,
+    needsEmailOtp: record.needsEmailOtp,
+  };
+};
 const AUTH_REQUEST_TIMEOUT_MS = 30_000;
 let pendingCredentials: { email: string; password: string } | null = null;
 
@@ -59,8 +73,8 @@ export const loginToAttendancePortal = async (
       method: "POST",
     });
     if (!response.ok) return failure(response.status);
-    const parsed = responseSchema.safeParse(await response.json());
-    if (!parsed.success) {
+    const parsed = parseAuthResponse(await response.json());
+    if (!parsed) {
       return {
         status: "failure",
         provider: "attendancePortal",
@@ -68,8 +82,8 @@ export const loginToAttendancePortal = async (
         message: "The attendance portal returned an unexpected response.",
       };
     }
-    if (parsed.data.needs2fa || parsed.data.needsEmailOtp) {
-      if (!parsed.data.intermediate) {
+    if (parsed.needs2fa || parsed.needsEmailOtp) {
+      if (!parsed.intermediate) {
         return {
           status: "failure",
           provider: "attendancePortal",
@@ -80,11 +94,11 @@ export const loginToAttendancePortal = async (
       return {
         status: "challenge",
         provider: "attendancePortal",
-        challenge: parsed.data.needsEmailOtp ? "emailOtp" : "totp",
-        intermediate: parsed.data.intermediate,
+        challenge: parsed.needsEmailOtp ? "emailOtp" : "totp",
+        intermediate: parsed.intermediate,
       };
     }
-    if (!parsed.data.authenticated) return failure(401);
+    if (!parsed.authenticated) return failure(401);
     if (pendingCredentials) await saveAttendanceCredentials(pendingCredentials);
     pendingCredentials = null;
     return { status: "success", provider: "attendancePortal" };

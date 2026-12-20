@@ -139,6 +139,29 @@ export const saveCredentials = async (username: string, password: string) => {
   debug.auth(`Credentials saved for: ${username}`);
 };
 
+// Get saved credentials synchronously when SecureStore sync API is available
+export const getCredentialsSync = (): Credentials | null => {
+  if (typeof SecureStore.getItem !== "function") {
+    return null;
+  }
+  try {
+    const stored = SecureStore.getItem(CREDENTIALS_KEY);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as Partial<Credentials>;
+    if (
+      typeof parsed?.username === "string" &&
+      parsed.username.trim().length > 0 &&
+      typeof parsed?.password === "string" &&
+      parsed.password.length > 0
+    ) {
+      return { username: parsed.username, password: parsed.password };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
 // Get saved credentials
 export const getCredentials = async (): Promise<Credentials | null> => {
   const stored = await SecureStore.getItemAsync(CREDENTIALS_KEY);

@@ -4,7 +4,6 @@ import { Colors } from "@/constants/theme";
 import { notificationAppearance } from "@/utils/portal-notification";
 import type { NotificationInboxItem } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { formatDistanceToNowStrict } from "date-fns/formatDistanceToNowStrict";
 import { Image } from "expo-image";
 import { Pressable, Text, View } from "react-native";
@@ -125,7 +124,7 @@ export function NotificationListItem({
                     className="h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
                     style={{ backgroundColor: `${appearance.color}1A` }}
                   >
-                    <MaterialCommunityIcons
+                    <Ionicons
                       name={appearance.icon}
                       size={23}
                       color={appearance.color}

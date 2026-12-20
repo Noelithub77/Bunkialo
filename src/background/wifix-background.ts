@@ -1,14 +1,4 @@
 import { PORTAL_BACKGROUND_INTERVAL_MINUTES } from "@/constants/portal-notifications";
-import { getCredentials } from "@/services/auth/lms-auth";
-import {
-  checkConnectivity,
-  isRecognizedCampusPortal,
-  loginToCaptivePortal,
-  resolvePortalSelection,
-  verifyPortalLogin,
-} from "@/services/wifix";
-import { useWifixStore } from "@/stores/wifix-store";
-import { wifixLogger } from "@/utils/wifix-logger";
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 
@@ -16,6 +6,13 @@ const WIFIX_TASK_NAME = "wifix-background-login";
 
 const runWifixLogin =
   async (): Promise<BackgroundTask.BackgroundTaskResult> => {
+    const [{ useWifixStore }, { wifixLogger }, { getCredentials }, wifixService] =
+      await Promise.all([
+        import("@/stores/wifix-store"),
+        import("@/utils/wifix-logger"),
+        import("@/services/auth/lms-auth"),
+        import("@/services/wifix"),
+      ]);
     await useWifixStore.persist.rehydrate();
     const { autoReconnectEnabled, portalBaseUrl, portalSource, manualPortalUrl } =
       useWifixStore.getState();
@@ -38,26 +35,26 @@ const runWifixLogin =
     }
 
     wifixLogger.info("Background task: Checking connectivity");
-    const connectivity = await checkConnectivity();
+    const connectivity = await wifixService.checkConnectivity();
     if (connectivity.state === "online") {
       wifixLogger.success("Background task: Already online");
       return BackgroundTask.BackgroundTaskResult.Success;
     }
 
-    if (!isRecognizedCampusPortal(connectivity)) {
+    if (!wifixService.isRecognizedCampusPortal(connectivity)) {
       wifixLogger.info("Background task: Campus captive portal not detected");
       return BackgroundTask.BackgroundTaskResult.Success;
     }
 
     wifixLogger.info("Background task: Attempting login");
-    const selection = resolvePortalSelection({
+    const selection = wifixService.resolvePortalSelection({
       detectedPortalUrl: connectivity.portalUrl,
       detectedPortalBaseUrl: connectivity.portalBaseUrl,
       manualPortalUrl,
       portalSource,
     });
 
-    const loginResult = await loginToCaptivePortal({
+    const loginResult = await wifixService.loginToCaptivePortal({
       username: credentials.username,
       password: credentials.password,
       portalUrl: selection.portalUrl,
@@ -70,7 +67,7 @@ const runWifixLogin =
     }
 
     wifixLogger.info("Background task: Verifying connection");
-    const verification = await verifyPortalLogin();
+    const verification = await wifixService.verifyPortalLogin();
     if (verification.state === "online") {
       wifixLogger.success("Background task: Successfully reconnected");
       return BackgroundTask.BackgroundTaskResult.Success;
@@ -90,6 +87,7 @@ TaskManager.defineTask(WIFIX_TASK_NAME, async () => {
 
 export const registerWifixBackgroundTask = async (
   _intervalMinutes: number,
+  force = false,
 ): Promise<boolean> => {
   const status = await BackgroundTask.getStatusAsync();
   if (status !== BackgroundTask.BackgroundTaskStatus.Available) {
@@ -97,6 +95,9 @@ export const registerWifixBackgroundTask = async (
   }
 
   const isRegistered = await TaskManager.isTaskRegisteredAsync(WIFIX_TASK_NAME);
+  if (isRegistered && !force) {
+    return true;
+  }
   if (isRegistered) {
     await BackgroundTask.unregisterTaskAsync(WIFIX_TASK_NAME);
   }
@@ -116,6 +117,7 @@ export const unregisterWifixBackgroundTask = async (): Promise<void> => {
 };
 
 export const syncWifixBackgroundTask = async (): Promise<void> => {
+  const { useWifixStore } = await import("@/stores/wifix-store");
   const { autoReconnectEnabled, backgroundIntervalMinutes } =
     useWifixStore.getState();
 

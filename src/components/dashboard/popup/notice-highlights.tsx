@@ -1,4 +1,4 @@
-import Feather from "@expo/vector-icons/Feather";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Linking, Pressable, Text, View } from "react-native";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -24,7 +24,7 @@ export function NoticeHighlights({ highlights }: { highlights: PopupHighlight[] 
             </View>
             <Text className="text-[12px] leading-[18px]" style={{ color: theme.textSecondary }}>{highlight.description}</Text>
           </View>
-          <Feather name="arrow-up-right" size={15} color={theme.textSecondary} />
+          <Ionicons name="open-outline" size={15} color={theme.textSecondary} />
         </Pressable>
       ))}
     </View>

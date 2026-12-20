@@ -1,4 +1,3 @@
-import { fetchGoogleCalendarEvents } from "@/services/academic-calendar-feed";
 import type { AcademicEvent } from "@/types";
 import { isVisibleAcademicEvent } from "@/utils/academic-event-visibility";
 import { create } from "zustand";
@@ -46,6 +45,9 @@ export const useAcademicCalendarFeedStore = create<AcademicCalendarFeedState>()(
         const fetchPromise = (async (): Promise<CalendarFetchResult> => {
           set({ error: null, isFetching: true });
           try {
+            const { fetchGoogleCalendarEvents } = await import(
+              "@/services/academic-calendar-feed"
+            );
             const googleEvents = await fetchGoogleCalendarEvents();
             set({
               googleEvents,
@@ -94,8 +96,13 @@ export const useAcademicCalendarFeedStore = create<AcademicCalendarFeedState>()(
       onRehydrateStorage: () => (state, error) => {
         if (error)
           console.warn("Google Calendar cache hydration failed", error);
-        state?.setHasHydrated(true);
-        useAcademicCalendarFeedStore.setState({ hasHydrated: true });
+        if (state) {
+          state.setHasHydrated(true);
+        } else {
+          queueMicrotask(() =>
+            useAcademicCalendarFeedStore.setState({ hasHydrated: true }),
+          );
+        }
       },
     },
   ),
