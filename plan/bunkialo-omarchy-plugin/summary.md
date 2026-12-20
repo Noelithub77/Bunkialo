@@ -11,4 +11,8 @@ local development link.
 
 The plugin shows current and next classes in the bar, opens with `SUPER+B`,
 shows horizontal timetable and mess pages, sends class and newly fetched inbox
-alerts, and keeps the mess JSON generated from `src/data/mess.ts`.
+alerts, and reads a bundled menu.
+
+[chosen] Edit the menu in `src/data/mess.ts`. Run `pnpm run generate:omarchy-menu`
+to regenerate the plugin’s local copy. The plugin can read this file without
+a TypeScript runtime or network request. Desktop timetable sync stays separate.

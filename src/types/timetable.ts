@@ -64,15 +64,15 @@ export interface TimetableState {
   isLoading: boolean;
 }
 
-export type TimetableSemester = 4 | 6 | 8;
-export type TimetableBranch = "BCS" | "BCD" | "BEC" | "BCY";
+export type TimetableSemester = (typeof import("@/data/timetable").semesters)[number];
+export type TimetableBranch = keyof typeof import("@/data/timetable").branches;
 
 export type PublishedClass = [
   day: DayOfWeek,
   start: string,
   end: string,
   type: SessionType,
-  code: keyof typeof import("@/data/timetable/courses").courses,
+  code: keyof typeof import("@/data/timetable").courses,
   faculty: string,
   room: string,
 ];

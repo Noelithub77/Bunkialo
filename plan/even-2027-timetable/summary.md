@@ -6,6 +6,7 @@
 - [chosen] Preserve attendance as a selectable backup and as the default outside known roll numbers. Remove manual slots and schedule overrides. Keep custom courses and attendance history in Bunks.
 - [chosen] Use the day view for unresolved electives and sections. Only prompt automatically for a missing batch. Keep profile details inside timetable settings.
 - [chosen] Fix the concurrent tab bar's invalid event prop if still present. The installed router exposes `emitter` for both tab events.
+- [chosen] Keep the term, intake rules, branches, courses and all three schedules in `src/data/timetable.ts`. Keep account resolution and elective filtering in `src/utils/published-timetable.ts`. The data migration leaves device sync and watch templates separate.
 
 ## Data checks
 

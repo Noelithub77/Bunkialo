@@ -313,7 +313,8 @@ components/
 
 The phone and web app resolve the even 2026–27 timetable from the signed-in
 roll number and local overrides in `src/utils/published-timetable.ts`. Maintain
-the supplied schedules in `src/data/timetable/`. Keep undecided sections in
+the term, intake and batch rules, branch mappings, courses and schedules in
+`src/data/timetable.ts`. Keep undecided sections in
 the day view until selected. Only confirmed classes belong in the shared slots
 used by the dashboard, calendar export, widgets and phone-to-watch sync.
 See [semester, batch and section rules](docs/timetable.md) for the intake mapping,
@@ -335,7 +336,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 
 ### Mess Menu
 
-1. Static menu data stored in `src/data/mess.ts`.
+1. Edit meal times and dishes in `src/data/mess.ts`. Run `pnpm run generate:omarchy-menu` and commit the generated `omarchy-plugin/data/mess-menu.json` with menu changes. Wear OS generates its own resource at build time.
 2. Helper functions to get current/next meal based on time.
 3. Carousel display for upcoming meals with expandable items.
 4. Daily schedule view with timeline visualization.

@@ -9,10 +9,11 @@ bunkialo2/
     BunkialoApi.js
     BunkialoCache.js
     BunkialoPanel.qml
-    data/mess-menu.json -> ../../data/mess-menu.json
-  data/mess-menu.json # canonical menu shared by the app and plugin
+    data/mess-menu.json # generated with pnpm run generate:omarchy-menu
+  src/data/mess.ts # editable weekly menu and meal times
+  src/data/timetable.ts # published schedules and roll number defaults
   shared/desktop.ts
-  src/components/settings/desktop-plugin-section.tsx
+  src/app/pair/desktop.tsx
   src/services/desktop-pairing.ts
   src/types/desktop.ts
   worker/desktop/timetable.ts

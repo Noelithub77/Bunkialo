@@ -1,38 +1,19 @@
-import { courses } from "@/data/timetable/courses";
-import { semester4 } from "@/data/timetable/semester-4";
-import { semester6 } from "@/data/timetable/semester-6";
-import { semester8 } from "@/data/timetable/semester-8";
+import { branches, courses, intakes, isTimetableBranch, schedules, term } from "@/data/timetable";
 import type {
   BunkState,
   CourseAttendance,
   DayOfWeek,
-  PublishedSchedule,
-  TimetableBranch,
   TimetablePreferences,
-  TimetableSemester,
   TimetableSlot,
 } from "@/types";
 
-export const branches = {
-  BCS: "Computer science",
-  BCD: "AI and data science",
-  BEC: "Electronics",
-  BCY: "Cyber security",
-} satisfies Record<TimetableBranch, string>;
-
-const pages: Record<TimetableSemester, Record<"cs" | "cyber" | "ec", Record<number, PublishedSchedule>>> = {
-  4: semester4,
-  6: semester6,
-  8: semester8,
-};
-
-function fromRollNumber(username: string): { semester: TimetableSemester; branch: TimetableBranch; roll: number } | null {
-  const match = /^(202[345])([A-Z]{3})(\d+)$/.exec(username.trim().toUpperCase());
+function fromRollNumber(username: string) {
+  const match = /^(\d{4})([A-Z]{3})(\d+)$/.exec(username.trim().toUpperCase());
   if (!match) return null;
   const [, year, branch, suffix] = match;
-  if (branch !== "BCS" && branch !== "BCD" && branch !== "BEC" && branch !== "BCY") return null;
-  const semester: TimetableSemester = year === "2023" ? 8 : year === "2024" ? 6 : 4;
-  return { semester, branch, roll: Number(suffix) };
+  const intake = intakes.find((entry) => entry.year === Number(year));
+  if (!intake || !isTimetableBranch(branch)) return null;
+  return { ...intake, branch, roll: Number(suffix) };
 }
 
 export function resolveTimetable(username: string, preferences: TimetablePreferences = {}) {
@@ -40,14 +21,12 @@ export function resolveTimetable(username: string, preferences: TimetablePrefere
   const semester = preferences.semester ?? defaults?.semester;
   const branch = preferences.branch ?? defaults?.branch;
   const source = preferences.source ?? (defaults ? "published" : "attendance");
-  const programme = branch === "BCY" ? "cyber" : branch === "BEC" ? "ec" : "cs";
-  const available = semester && branch ? pages[semester]?.[programme] : undefined;
+  const available = semester && branch ? schedules[semester]?.[branches[branch].programme] : undefined;
   const batches = Object.keys(available ?? {}).map(Number);
-  const batchCount = defaults?.semester === 8 ? 3 : 4;
   const automaticBatch = batches.length === 1
     ? batches[0]
-    : defaults && batches.length === batchCount
-      ? defaults.roll % batchCount + 1
+    : defaults && batches.length === defaults.batchCount
+      ? defaults.roll % defaults.batchCount + 1
       : undefined;
   const batch = preferences.batch && batches.includes(preferences.batch)
     ? preferences.batch
@@ -81,11 +60,11 @@ export function publishedSlots(
     // Old attendance for a repeated code must not hide a new published class.
     const courseId = match && hiddenCourses[match.courseId]?.reason !== "auto-semester"
       ? match.courseId
-      : `even-2027:${code}`;
+      : `${term.id}:${code}`;
     const config = configured.find((course) => course.courseId === courseId)?.config;
     if (hiddenCourses[courseId]) continue;
     result.push({
-      id: `even-2027:${code}:${dayOfWeek}:${startTime}`,
+      id: `${term.id}:${code}:${dayOfWeek}:${startTime}`,
       courseId,
       courseName: config?.alias || courses[code],
       courseCode: code,

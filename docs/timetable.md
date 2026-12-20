@@ -47,9 +47,9 @@ Choices are stored on this device for the signed-in account. Signing out or chan
 
 ## Updating the next semester
 
-- Update the intake mapping and batch exceptions in [the timetable resolver](../src/utils/published-timetable.ts). The year mapping is specific to this term.
-- Update the [course names](../src/data/timetable/courses.ts) and [semester 4](../src/data/timetable/semester-4.ts), [semester 6](../src/data/timetable/semester-6.ts) and [semester 8](../src/data/timetable/semester-8.ts) schedules. Preserve the printed start and end times, lab spans, section identifiers, instructors and rooms. The [extraction notes](../plan/even-2027-timetable/summary.md) describe the exceptions.
-- Use a new term key for preferences in the [timetable store](../src/stores/timetable-store.ts) and update the source label in [settings](../src/components/timetable/timetable-setup.tsx). Reusing a section identifier across terms can silently select the wrong course.
+- Edit [the timetable data](../src/data/timetable.ts). Update the term identifier and label, intake years, semester and batch counts, branch mappings, courses and schedule pages together. The settings options use the same data.
+- Preserve the printed start and end times, lab spans, section identifiers, instructors and rooms. The [extraction notes](../plan/even-2027-timetable/summary.md) describe the exceptions.
+- Change [the resolver](../src/utils/published-timetable.ts) only when the selection rules change. Use a new term key for preferences in the [timetable store](../src/stores/timetable-store.ts). Reusing a section identifier across terms can silently select the wrong course.
 - Run the [published schedule tests](../tests/unit/utils/published-timetable.test.ts) and the attendance fallback tests together.
 
 ```sh

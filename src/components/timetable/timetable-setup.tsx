@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Colors } from "@/constants/theme";
-import { courses } from "@/data/timetable/courses";
+import { branchCodes, branches, courses, semesters, term } from "@/data/timetable";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTimetableStore } from "@/stores/timetable-store";
 import type { TimetablePreferences } from "@/types";
-import { branches, resolveTimetable } from "@/utils/published-timetable";
+import { resolveTimetable } from "@/utils/published-timetable";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -102,7 +102,7 @@ export function TimetableSetup({
         <Choices
           values={["published", "attendance"] as const}
           selected={source}
-          label={(value) => value === "published" ? "Even 2027" : "Attendance"}
+          label={(value) => value === "published" ? term.label : "Attendance"}
           onSelect={(value) => setDraft({ ...draft, source: value })}
         />
         {source === "published" && (
@@ -115,7 +115,7 @@ export function TimetableSetup({
               onPress={() => setEditProfile(!editProfile)}
             >
               <Text className="flex-1 text-base font-semibold" style={heading}>
-                {branch ? branches[branch] : "Choose branch"}
+                {branch ? branches[branch].name : "Choose branch"}
               </Text>
               <Text className="shrink text-sm" style={secondary}>{semester ? `Semester ${semester}` : "Choose semester"}</Text>
               <Ionicons name={editProfile ? "chevron-up" : "chevron-down"} size={16} color={theme.textSecondary} />
@@ -123,14 +123,14 @@ export function TimetableSetup({
             {editProfile && (
               <View className="gap-2">
                 <Choices
-                  values={["BCS", "BCD", "BEC", "BCY"] as const}
+                  values={branchCodes}
                   columns
-                  label={(value) => branches[value]}
+                  label={(value) => branches[value].name}
                   selected={branch}
                   onSelect={(value) => { if (value !== branch) changeProfile({ branch: value }); }}
                 />
                 <Choices
-                  values={[4, 6, 8] as const}
+                  values={semesters}
                   label={(value) => `Sem ${value}`}
                   selected={semester}
                   onSelect={(value) => { if (value !== semester) changeProfile({ semester: value }); }}

@@ -1,5 +1,5 @@
 import { Colors } from "@/constants/theme";
-import { courses } from "@/data/timetable/courses";
+import { courses } from "@/data/timetable";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { ScheduleChoice } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";

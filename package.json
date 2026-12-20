@@ -6,6 +6,7 @@
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
+    "generate:omarchy-menu": "tsx scripts/generate-wear-mess-menu.ts omarchy-plugin/data/mess-menu.json",
     "generate-icons": "node ./src/scripts/generate-icons.mjs",
     "fetch-faculty": "node ./src/scripts/fetch-faculty.mjs",
     "android": "expo run:android",
