@@ -10,16 +10,17 @@ type WifixSettingsSectionProps = {
   theme: typeof Colors.light;
 };
 
-export const WifixSettingsSection = ({
+export function WifixReconnectRow({
   autoReconnectEnabled,
-  backgroundIntervalMinutes,
-  onPressBackgroundInterval,
   onToggleAutoReconnect,
   theme,
-}: WifixSettingsSectionProps) => (
-  <SettingsGroup title="WiFix" theme={theme}>
+  icon = "wifi",
+}: Pick<WifixSettingsSectionProps, "autoReconnectEnabled" | "onToggleAutoReconnect" | "theme"> & {
+  icon?: "wifi" | "sync-outline";
+}) {
+  return (
     <SettingRow
-      icon="wifi"
+      icon={icon}
       label="Auto reconnect"
       theme={theme}
       rightElement={
@@ -34,6 +35,22 @@ export const WifixSettingsSection = ({
           thumbColor={autoReconnectEnabled ? theme.background : Colors.white}
         />
       }
+    />
+  );
+}
+
+export const WifixSettingsSection = ({
+  autoReconnectEnabled,
+  backgroundIntervalMinutes,
+  onPressBackgroundInterval,
+  onToggleAutoReconnect,
+  theme,
+}: WifixSettingsSectionProps) => (
+  <SettingsGroup title="WiFix" theme={theme}>
+    <WifixReconnectRow
+      autoReconnectEnabled={autoReconnectEnabled}
+      onToggleAutoReconnect={onToggleAutoReconnect}
+      theme={theme}
     />
     <RowDivider theme={theme} />
     <SettingRow

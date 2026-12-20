@@ -149,7 +149,7 @@ const resolveCampusPortalOnWifi = async (): Promise<boolean> => {
   }
 };
 
-const isCampusPortalUrl = (url: string | null): boolean => {
+export const isCampusPortalUrl = (url: string | null): boolean => {
   if (!url) return false;
   try {
     return new URL(url).hostname === CAMPUS_PORTAL_HOST;

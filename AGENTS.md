@@ -371,7 +371,7 @@ Auto Reconnect defaults to off. When enabled, the dashboard checks WiFi on openi
 and attempts login only after detecting the campus captive portal URL. The scheduled
 background task uses the same portal check before attempting login.
 
-1. Screen: `screens/wifix-screen.tsx` (lazy-loaded via `app/(fab-group)/wifix.tsx`).
+1. The Android screen in `src/screens/wifix-screen.tsx` centers the signal above one connection action. Check the current campus connection before offering sign-in or sign-out. General internet access and a saved portal address alone are insufficient. Use the same auto reconnect preference as Settings and keep connection logs visible. Web redirects to the dashboard.
 2. Background task: `background/wifix-background.ts` (expo-background-task + task manager).
 3. Service: `services/wifix.ts` handles connectivity detection, login/logout, URL normalization.
 4. Store: `stores/wifix-store.ts` for settings; `stores/wifix-log-store.ts` for logs; `components/wifix/wifix-log-modal.tsx` for viewing logs.
