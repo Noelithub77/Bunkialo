@@ -391,6 +391,13 @@ background task uses the same portal check before attempting login.
    with the `bunkialo://timetable?wear=1` deep link.
 5. Build or install the watch app from `wear-os/` with the scripts in `wear-os/scripts/`;
    refresh active ADB devices immediately before any installation.
+   The Data Layer only connects apps signed with the same certificate. The Play phone app
+   carries Play's app signing key, so the watch only syncs with it when the watch build is
+   also Play-signed. Build `:app:bundleRelease` with the EAS keystore from `credentials.json`,
+   upload it to the Wear OS track in Play Console and sideload the "Signed, universal APK"
+   from the app bundle explorer. Debug, benchmark and upload-key builds never receive phone syncs.
+   The watch also reads the latest sync item when it opens, so a fresh install picks up the
+   last phone sync without a new push.
 6. The Wear OS mess menu is generated from `src/data/mess.ts` by
    `scripts/generate-wear-mess-menu.ts` during Gradle builds. Do not maintain a
    separate hand-edited Android menu JSON.

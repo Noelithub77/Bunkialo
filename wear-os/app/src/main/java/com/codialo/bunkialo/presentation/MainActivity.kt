@@ -70,6 +70,7 @@ import com.codialo.bunkialo.schedule.TimetableDay
 import com.codialo.bunkialo.schedule.TimetableEvent
 import com.codialo.bunkialo.schedule.WearTimetableData
 import com.codialo.bunkialo.schedule.WearTimetableRepository
+import com.codialo.bunkialo.schedule.importLatestSync
 import com.codialo.bunkialo.schedule.WearTimetableSource
 import com.codialo.bunkialo.schedule.breakLabelBetween
 import com.codialo.bunkialo.schedule.complicationEvent
@@ -276,6 +277,15 @@ private fun TimetableApp(
                 if (modeToggleId != handledModeToggleId) {
                     handledModeToggleId = modeToggleId
                     isMessSelected = !isMessSelected
+                }
+            }
+
+            // Pick up a phone sync that arrived before install or while the app was closed.
+            LaunchedEffect(openingId) {
+                val imported = withContext(Dispatchers.IO) { importLatestSync(context) }
+                if (imported) {
+                    timetable = repository.load()
+                    messMenu = withContext(Dispatchers.IO) { messRepository.loadMenu() }
                 }
             }
 
