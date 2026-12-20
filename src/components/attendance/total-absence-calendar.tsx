@@ -167,7 +167,7 @@ export function TotalAbsenceCalendar({
     <View className="flex-1">
       {/* summary */}
       <View
-        className="mb-4 items-center rounded-[12px] p-4"
+        className="mb-4 items-center rounded-xl p-4"
         style={{ backgroundColor: theme.backgroundSecondary }}
       >
         <Text className="text-[12px]" style={{ color: theme.textSecondary }}>

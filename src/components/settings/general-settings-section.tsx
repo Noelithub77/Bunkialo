@@ -31,14 +31,14 @@ export const GeneralSettingsSection = ({
 }: GeneralSettingsSectionProps) => (
   <>
     <Text
-      className="mt-6 mb-2 ml-1 text-xs font-semibold uppercase"
+      className="mt-6 mb-2 ml-1 text-xs font-semibold"
       style={{ color: theme.textSecondary }}
     >
       General
     </Text>
     <View
-      className="overflow-hidden rounded-xl border"
-      style={{ borderColor: theme.border }}
+      className="overflow-hidden rounded-2xl border"
+      style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
     >
       <SettingRow
         icon="color-palette-outline"
@@ -52,7 +52,7 @@ export const GeneralSettingsSection = ({
       />
       <SettingRow
         icon="chatbox-ellipses-outline"
-        label="Course Feedback"
+        label="Course feedback"
         onPress={onOpenCourseFeedback}
         theme={theme}
       />
@@ -62,7 +62,7 @@ export const GeneralSettingsSection = ({
       />
       <SettingRow
         icon="cloud-download-outline"
-        label="Check for Updates"
+        label="Check for updates"
         onPress={onCheckForUpdates}
         loading={isCheckingUpdate}
         theme={theme}
@@ -87,7 +87,7 @@ export const GeneralSettingsSection = ({
       />
       <SettingRow
         icon="trash-outline"
-        label="Clear Cache"
+        label="Clear cache"
         onPress={onClearCache}
         theme={theme}
       />

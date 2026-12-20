@@ -3,10 +3,8 @@ import {
   Text,
   ActivityIndicator,
   ViewStyle,
-  View,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { Colors, Gradients } from "@/constants/theme";
+import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
 interface ButtonProps {
@@ -32,118 +30,33 @@ export function Button({
   const isDark = colorScheme === "dark";
   const isDisabled = disabled || loading;
 
-  if (variant === "ghost") {
-    return (
-      <Pressable
-        onPress={onPress}
-        disabled={isDisabled}
-        className={`h-11 items-center justify-center ${className ?? ""}`}
-        style={({ pressed }) => [
-          pressed && { opacity: 0.8 },
-          isDisabled && { opacity: 0.5 },
-          style,
-        ]}
-      >
-        <Text
-          className="text-sm font-medium"
-          style={{ color: isDark ? Colors.white : Colors.black }}
-        >
-          {title}
-        </Text>
-      </Pressable>
-    );
-  }
-
-  if (variant === "secondary") {
-    const secondaryBg = isDark ? Colors.gray[800] : Colors.gray[100];
-    const secondaryBorder = isDark ? Colors.gray[600] : Colors.gray[300];
-    return (
-      <Pressable
-        onPress={onPress}
-        disabled={isDisabled}
-        className={`h-[52px] items-center justify-center rounded-xl border ${className ?? ""}`}
-        style={({ pressed }) => [
-          { borderColor: secondaryBorder, backgroundColor: secondaryBg },
-          pressed && { opacity: 0.8 },
-          isDisabled && { opacity: 0.5 },
-          style,
-        ]}
-      >
-        {loading ? (
-          <ActivityIndicator color={isDark ? Colors.white : Colors.black} />
-        ) : (
-          <Text
-            className="text-base font-semibold"
-            style={{ color: isDark ? Colors.white : Colors.black }}
-          >
-            {title}
-          </Text>
-        )}
-      </Pressable>
-    );
-  }
-
-  if (variant === "danger") {
-    return (
-      <Pressable
-        onPress={onPress}
-        disabled={isDisabled}
-        className={`h-[52px] items-center justify-center rounded-xl border ${className ?? ""}`}
-        style={({ pressed }) => [
-          {
-            backgroundColor: Colors.status.danger,
-            borderColor: Colors.status.danger,
-          },
-          pressed && { opacity: 0.8 },
-          isDisabled && { opacity: 0.5 },
-          style,
-        ]}
-      >
-        {loading ? (
-          <ActivityIndicator color={Colors.white} />
-        ) : (
-          <Text className="text-base font-semibold" style={{ color: Colors.white }}>
-            {title}
-          </Text>
-        )}
-      </Pressable>
-    );
-  }
+  const theme = isDark ? Colors.dark : Colors.light;
+  const backgroundColor = {
+    primary: "#FFBF54",
+    secondary: theme.group,
+    danger: Colors.status.danger + "1F",
+    ghost: "transparent",
+  }[variant];
+  const color = variant === "primary" ? "#301D00"
+    : variant === "danger" ? theme.dangerInk : theme.text;
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}
       disabled={isDisabled}
-      className={`overflow-hidden rounded-xl border ${className ?? ""}`}
+      className={`min-h-12 flex-row items-center justify-center rounded-full px-4 py-3 ${className ?? ""}`}
       style={({ pressed }) => [
-        { borderColor: Colors.gray[700] },
-        pressed && { opacity: 0.8 },
-        isDisabled && { opacity: 0.5 },
+        { backgroundColor, opacity: isDisabled ? 0.5 : pressed ? 0.76 : 1 },
         style,
       ]}
     >
-      <LinearGradient
-        colors={Gradients.dark.button as [string, string]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          position: "absolute",
-          top: 0,
-          right: 0,
-          bottom: 0,
-          left: 0,
-        }}
-      >
-      </LinearGradient>
-      <View className="h-[52px] w-full items-center justify-center">
-        {loading ? (
-          <ActivityIndicator color={Colors.white} />
-        ) : (
-          <Text className="text-base font-semibold" style={{ color: Colors.white }}>
-            {title}
-          </Text>
-        )}
-      </View>
+      {loading ? (
+        <ActivityIndicator color={color} />
+      ) : (
+        <Text className="shrink text-center text-[15px] font-semibold" style={{ color }}>{title}</Text>
+      )}
     </Pressable>
   );
 }

@@ -1,3 +1,5 @@
+import { extractCourseName, extractCourseCode } from "@/utils/course-name";
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Colors } from "@/constants/theme";
 import { findCreditsByCode } from "@/data/credits";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -14,8 +16,7 @@ import { getCurrentSemesterWindow } from "@/utils/semester-course-filter";
 import { Ionicons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 interface ChangesModalProps {
   visible: boolean;
@@ -61,22 +62,6 @@ const Section = ({
   );
 };
 
-const formatTime = (time: string): string => {
-  const [hours] = time.split(":").map(Number);
-  const period = hours >= 12 ? "PM" : "AM";
-  const displayHours = hours % 12 || 12;
-  return `${displayHours}${period}`;
-};
-
-const formatSlot = (slot: { dayOfWeek: number; startTime: string; endTime: string }) => {
-  const dayLabel = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][
-    slot.dayOfWeek
-  ];
-  return `${dayLabel} ${formatTime(slot.startTime)} - ${formatTime(
-    slot.endTime,
-  )}`;
-};
-
 type CourseBunkEntry = { courseId: string; bunk: BunkRecord };
 
 const flattenBunks = (courses: CourseBunkData[]): CourseBunkEntry[] => {
@@ -89,37 +74,8 @@ const flattenBunks = (courses: CourseBunkData[]): CourseBunkEntry[] => {
   return result;
 };
 
-const extractCourseName = (courseName: string): string => {
-  const trimmed = courseName.trim();
-  const patterns = [
-    /^[\w\d]+\s*[-:]\s*/,
-    /^[\w\d]+\s{2,}/,
-    /^[\w\d]+\s+/,
-  ];
-  for (const pattern of patterns) {
-    if (pattern.test(trimmed)) {
-      return trimmed.replace(pattern, "").trim();
-    }
-  }
-  return trimmed;
-};
-
-const extractCourseCode = (courseName: string): string => {
-  const trimmed = courseName.trim();
-  const patterns = [
-    /^([\w\d]+)\s*[-:]\s*/,
-    /^([\w\d]+)\s{2,}/,
-    /^([\w\d]+)\s+/,
-  ];
-  for (const pattern of patterns) {
-    const match = trimmed.match(pattern);
-    if (match) return match[1];
-  }
-  return trimmed;
-};
-
 const getDefaultCredits = (course: CourseAttendance): number => {
-  const code = extractCourseCode(course.courseName);
+  const code = course.courseCode || extractCourseCode(course.courseName);
   return findCreditsByCode(code) ?? 3;
 };
 
@@ -151,45 +107,10 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
     [hiddenCourses],
   );
 
-  const overrideCourses = useMemo(
-    () =>
-      bunkCourses.filter(
-        (course) =>
-          !course.isCustomCourse && course.config?.overrideLmsSlots,
-      ),
-    [bunkCourses],
-  );
-
-  const manualSlotCourses = useMemo(
-    () =>
-      bunkCourses.filter((course) => (course.manualSlots?.length ?? 0) > 0),
-    [bunkCourses],
-  );
-
-  const manualSlotsCount = useMemo(() => {
-    return manualSlotCourses.reduce(
-      (sum, course) => sum + course.manualSlots.length,
-      0,
-    );
-  }, [manualSlotCourses]);
-
-  const manualBunks = useMemo(() => {
-    return flattenBunks(bunkCourses).filter(
-      (entry) => entry.bunk.source === "user",
-    );
-  }, [bunkCourses]);
-
-  const dutyLeaves = useMemo(() => {
-    return flattenBunks(bunkCourses).filter(
-      (entry) => entry.bunk.isDutyLeave,
-    );
-  }, [bunkCourses]);
-
-  const presentMarks = useMemo(() => {
-    return flattenBunks(bunkCourses).filter(
-      (entry) => entry.bunk.isMarkedPresent,
-    );
-  }, [bunkCourses]);
+  const allEntries = useMemo(() => flattenBunks(bunkCourses), [bunkCourses]);
+  const manualBunks = allEntries.filter(({ bunk }) => bunk.source === "user");
+  const dutyLeaves = allEntries.filter(({ bunk }) => bunk.isDutyLeave);
+  const presentMarks = allEntries.filter(({ bunk }) => bunk.isMarkedPresent);
 
   const configChanges = useMemo(() => {
     return attendanceCourses
@@ -218,14 +139,10 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
   const hasChanges =
     hiddenCourseList.length > 0 ||
     customCourses.length > 0 ||
-    overrideCourses.length > 0 ||
-    manualSlotsCount > 0 ||
     manualBunks.length > 0 ||
     dutyLeaves.length > 0 ||
     presentMarks.length > 0 ||
     configChanges.length > 0;
-
-  const totalCourses = attendanceCourses.length + customCourses.length;
 
   const handleRestoreCourse = (hiddenCourse: HiddenCourseMeta) => {
     const keepVisibleForSemesterKey =
@@ -257,8 +174,8 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
               {items.map((bunk) => (
                 <View
                   key={bunk.id}
-                  className="flex-row items-center justify-between rounded-[8px] p-2"
-                  style={{ backgroundColor: theme.backgroundSecondary }}
+                  className="flex-row items-center justify-between rounded-lg p-2"
+                  style={{ backgroundColor: theme.group }}
                 >
                   <View className="flex-1 gap-0.5">
                     <Text className="text-[12px] font-medium" style={{ color: theme.text }}>
@@ -283,7 +200,7 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
                   </View>
                   {bunk.isDutyLeave && (
                     <View
-                      className="rounded-[8px] px-2 py-0.5"
+                      className="rounded-lg px-2 py-0.5"
                       style={{ backgroundColor: Colors.status.info + "20" }}
                     >
                       <Text
@@ -296,14 +213,14 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
                   )}
                   {bunk.isMarkedPresent && (
                     <View
-                      className="rounded-[8px] px-2 py-0.5"
+                      className="rounded-lg px-2 py-0.5"
                       style={{ backgroundColor: Colors.status.success + "20" }}
                     >
                       <Text
                         className="text-[10px] font-bold"
                         style={{ color: Colors.status.success }}
                       >
-                        PRESENT
+                        Present
                       </Text>
                     </View>
                   )}
@@ -317,283 +234,139 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="fullScreen"
-      onRequestClose={onClose}
-    >
-      <SafeAreaView className="flex-1" style={{ backgroundColor: theme.background }}>
-        <View className="flex-1 px-6">
-        <View className="mb-4 flex-row items-center justify-between">
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={24} color={theme.textSecondary} />
-          </Pressable>
-          <Text className="text-[18px] font-semibold" style={{ color: theme.text }}>
-            Changes
-          </Text>
-          <View className="w-6" />
-        </View>
-
-        <ScrollView
-          contentContainerClassName="pb-8"
-          showsVerticalScrollIndicator={false}
-        >
+    <PopupSheet visible={visible} onClose={onClose} title="Changes" icon="time-outline">
+      <ScrollView
+        contentContainerClassName="pb-8"
+        showsVerticalScrollIndicator={false}
+      >
+        {!hasChanges && (
           <View
-            className="mb-6 rounded-[12px] p-4"
-            style={{ backgroundColor: theme.backgroundSecondary }}
+            className="mb-6 items-center gap-2 rounded-xl p-6"
+            style={{ backgroundColor: theme.group }}
           >
-            <View className="flex-row justify-between">
-              <View className="flex-1 items-center">
-                <Text className="text-[18px] font-bold" style={{ color: theme.text }}>
-                  {totalCourses}
-                </Text>
-                <Text
-                  className="mt-0.5 text-[11px]"
-                  style={{ color: theme.textSecondary }}
-                >
-                  courses
-                </Text>
-              </View>
-              <View className="flex-1 items-center">
-                <Text className="text-[18px] font-bold" style={{ color: theme.text }}>
-                  {manualSlotsCount}
-                </Text>
-                <Text
-                  className="mt-0.5 text-[11px]"
-                  style={{ color: theme.textSecondary }}
-                >
-                  slots edited
-                </Text>
-              </View>
-              <View className="flex-1 items-center">
-                <Text className="text-[18px] font-bold" style={{ color: theme.text }}>
-                  {manualBunks.length}
-                </Text>
-                <Text
-                  className="mt-0.5 text-[11px]"
-                  style={{ color: theme.textSecondary }}
-                >
-                  manual bunks
-                </Text>
-              </View>
-            </View>
+            <Ionicons
+              name="sparkles-outline"
+              size={32}
+              color={theme.textSecondary}
+            />
+            <Text className="text-center text-[12px]" style={{ color: theme.textSecondary }}>
+              No changes yet.
+            </Text>
           </View>
+        )}
 
-          {!hasChanges && (
-            <View
-              className="mb-6 items-center gap-2 rounded-[12px] p-6"
-              style={{ backgroundColor: theme.backgroundSecondary }}
-            >
-              <Ionicons
-                name="sparkles-outline"
-                size={32}
-                color={theme.textSecondary}
-              />
-              <Text className="text-center text-[12px]" style={{ color: theme.textSecondary }}>
-                No manual changes yet. Your schedule matches LMS data.
-              </Text>
-            </View>
-          )}
-
-          {customCourses.length > 0 && (
-            <Section title="Custom Courses" count={customCourses.length}>
-              {customCourses.map((course) => (
-                <View
-                  key={course.courseId}
-                  className="flex-row items-center justify-between rounded-[8px] p-2"
-                  style={{ backgroundColor: theme.backgroundSecondary }}
-                >
-                  <View className="flex-1">
-                    <Text className="text-[13px] font-semibold" style={{ color: theme.text }}>
-                      {getDisplayName(course)}
-                    </Text>
-                    <Text
-                      className="mt-0.5 text-[11px]"
-                      style={{ color: theme.textSecondary }}
-                    >
-                      {course.manualSlots.length} slot
-                      {course.manualSlots.length === 1 ? "" : "s"}
-                    </Text>
-                  </View>
-                  <View
-                    className="rounded-[8px] px-2 py-0.5"
-                    style={{ backgroundColor: Colors.status.success + "20" }}
-                  >
-                    <Text
-                      className="text-[10px] font-bold"
-                      style={{ color: Colors.status.success }}
-                    >
-                      CUSTOM
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </Section>
-          )}
-
-          {hiddenCourseList.length > 0 && (
-            <Section title="Hidden Courses" count={hiddenCourseList.length}>
-              {hiddenCourseList.map((hiddenCourse) => (
-                <View
-                  key={hiddenCourse.courseId}
-                  className="flex-row items-center justify-between rounded-[8px] p-2"
-                  style={{ backgroundColor: theme.backgroundSecondary }}
-                >
-                  <View className="mr-2 flex-1">
-                    <Text className="text-[13px] font-semibold" style={{ color: theme.text }}>
-                      {hiddenCourse.courseName}
-                    </Text>
-                    <Text
-                      className="mt-0.5 text-[11px]"
-                      style={{ color: theme.textSecondary }}
-                    >
-                      Hidden from app views
-                    </Text>
-                  </View>
-                  <View className="mr-2 rounded-[8px] px-2 py-0.5" style={{
-                    backgroundColor:
-                      hiddenCourse.reason === "manual"
-                        ? Colors.status.warning + "20"
-                        : Colors.status.info + "20",
-                  }}>
-                    <Text
-                      className="text-[10px] font-bold"
-                      style={{
-                        color:
-                          hiddenCourse.reason === "manual"
-                            ? Colors.status.warning
-                            : Colors.status.info,
-                      }}
-                    >
-                      {hiddenCourse.reason === "manual" ? "MANUAL" : "AUTO"}
-                    </Text>
-                  </View>
-                  <Pressable
-                    onPress={() => handleRestoreCourse(hiddenCourse)}
-                    className="rounded-[8px] px-2 py-1"
-                    style={{ backgroundColor: Colors.status.success + "20" }}
-                  >
-                    <Text
-                      className="text-[11px] font-semibold"
-                      style={{ color: Colors.status.success }}
-                    >
-                      Restore
-                    </Text>
-                  </Pressable>
-                </View>
-              ))}
-            </Section>
-          )}
-
-          {overrideCourses.length > 0 && (
-            <Section title="LMS Overrides" count={overrideCourses.length}>
-              {overrideCourses.map((course) => (
-                <View
-                  key={course.courseId}
-                  className="flex-row items-center justify-between rounded-[8px] p-2"
-                  style={{ backgroundColor: theme.backgroundSecondary }}
-                >
-                  <View className="flex-1">
-                    <Text className="text-[13px] font-semibold" style={{ color: theme.text }}>
-                      {getDisplayName(course)}
-                    </Text>
-                    <Text
-                      className="mt-0.5 text-[11px]"
-                      style={{ color: theme.textSecondary }}
-                    >
-                      Manual schedule enabled
-                    </Text>
-                  </View>
-                  <View
-                    className="rounded-[8px] px-2 py-0.5"
-                    style={{ backgroundColor: Colors.status.info + "20" }}
-                  >
-                    <Text
-                      className="text-[10px] font-bold"
-                      style={{ color: Colors.status.info }}
-                    >
-                      OVERRIDE
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </Section>
-          )}
-
-          {configChanges.length > 0 && (
-            <Section title="Course Settings" count={configChanges.length}>
-              {configChanges.map((change) => (
-                <View
-                  key={change.courseId}
-                  className="flex-row items-center justify-between rounded-[8px] p-2"
-                  style={{ backgroundColor: theme.backgroundSecondary }}
-                >
-                  <View className="flex-1">
-                    <Text className="text-[13px] font-semibold" style={{ color: theme.text }}>
-                      {change.name}
-                    </Text>
-                    {change.aliasChanged && (
-                      <Text
-                        className="mt-0.5 text-[11px]"
-                        style={{ color: theme.textSecondary }}
-                      >
-                        Alias: {change.defaultAlias} {"->"}{" "}
-                        {change.currentAlias}
-                      </Text>
-                    )}
-                    {change.creditsChanged && (
-                      <Text
-                        className="mt-0.5 text-[11px]"
-                        style={{ color: theme.textSecondary }}
-                      >
-                        Credits: {change.defaultCredits} {"->"}{" "}
-                        {change.currentCredits}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-              ))}
-            </Section>
-          )}
-
-          {manualSlotCourses.length > 0 && (
-            <Section title="Manual Slots" count={manualSlotsCount}>
-              {manualSlotCourses.map((course) => (
-                <View key={course.courseId} className="gap-2">
+        {customCourses.length > 0 && (
+          <Section title="Custom courses" count={customCourses.length}>
+            {customCourses.map((course) => (
+              <View
+                key={course.courseId}
+                className="flex-row items-center justify-between rounded-lg p-2"
+                style={{ backgroundColor: theme.group }}
+              >
+                <View className="flex-1">
                   <Text className="text-[13px] font-semibold" style={{ color: theme.text }}>
                     {getDisplayName(course)}
                   </Text>
-                  <View className="gap-2">
-                    {course.manualSlots.map((slot) => (
-                      <View
-                        key={slot.id}
-                        className="rounded-[8px] p-2"
-                        style={{ backgroundColor: theme.backgroundSecondary }}
-                      >
-                        <Text className="text-[12px] font-medium" style={{ color: theme.text }}>
-                          {formatSlot(slot)}
-                        </Text>
-                        <Text
-                          className="text-[10px] capitalize"
-                          style={{ color: theme.textSecondary }}
-                        >
-                          {slot.sessionType}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
                 </View>
-              ))}
-            </Section>
-          )}
+              </View>
+            ))}
+          </Section>
+        )}
 
-          {renderBunkGroup("Manual Bunks", manualBunks)}
-          {renderBunkGroup("Duty Leaves", dutyLeaves)}
-          {renderBunkGroup("Present Marks", presentMarks)}
-        </ScrollView>
-        </View>
-      </SafeAreaView>
-    </Modal>
+        {hiddenCourseList.length > 0 && (
+          <Section title="Hidden courses" count={hiddenCourseList.length}>
+            {hiddenCourseList.map((hiddenCourse) => (
+              <View
+                key={hiddenCourse.courseId}
+                className="flex-row items-center justify-between rounded-lg p-2"
+                style={{ backgroundColor: theme.group }}
+              >
+                <View className="mr-2 flex-1">
+                  <Text className="text-[13px] font-semibold" style={{ color: theme.text }}>
+                    {extractCourseName(hiddenCourse.courseName)}
+                  </Text>
+                  <Text
+                    className="mt-0.5 text-[11px]"
+                    style={{ color: theme.textSecondary }}
+                  >
+                    Hidden from app views
+                  </Text>
+                </View>
+                <View className="mr-2 rounded-lg px-2 py-0.5" style={{
+                  backgroundColor:
+                    hiddenCourse.reason === "manual"
+                      ? Colors.status.warning + "20"
+                      : Colors.status.info + "20",
+                }}>
+                  <Text
+                    className="text-[10px] font-bold"
+                    style={{
+                      color:
+                        hiddenCourse.reason === "manual"
+                          ? Colors.status.warning
+                          : Colors.status.info,
+                    }}
+                  >
+                    {hiddenCourse.reason === "manual" ? "Manual" : "Auto"}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => handleRestoreCourse(hiddenCourse)}
+                  className="rounded-lg px-2 py-1"
+                  style={{ backgroundColor: Colors.status.success + "20" }}
+                >
+                  <Text
+                    className="text-[11px] font-semibold"
+                    style={{ color: Colors.status.success }}
+                  >
+                    Restore
+                  </Text>
+                </Pressable>
+              </View>
+            ))}
+          </Section>
+        )}
+
+        {configChanges.length > 0 && (
+          <Section title="Course settings" count={configChanges.length}>
+            {configChanges.map((change) => (
+              <View
+                key={change.courseId}
+                className="flex-row items-center justify-between rounded-lg p-2"
+                style={{ backgroundColor: theme.group }}
+              >
+                <View className="flex-1">
+                  <Text className="text-[13px] font-semibold" style={{ color: theme.text }}>
+                    {change.name}
+                  </Text>
+                  {change.aliasChanged && (
+                    <Text
+                      className="mt-0.5 text-[11px]"
+                      style={{ color: theme.textSecondary }}
+                    >
+                      Alias: {change.defaultAlias} {"->"}{" "}
+                      {change.currentAlias}
+                    </Text>
+                  )}
+                  {change.creditsChanged && (
+                    <Text
+                      className="mt-0.5 text-[11px]"
+                      style={{ color: theme.textSecondary }}
+                    >
+                      Credits: {change.defaultCredits} {"->"}{" "}
+                      {change.currentCredits}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            ))}
+          </Section>
+        )}
+
+        {renderBunkGroup("Manual bunks", manualBunks)}
+        {renderBunkGroup("Duty leave", dutyLeaves)}
+        {renderBunkGroup("Marked present", presentMarks)}
+      </ScrollView>
+    </PopupSheet>
   );
 }

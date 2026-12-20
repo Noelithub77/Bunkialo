@@ -1,6 +1,5 @@
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
-import { GradientCard } from "@/components/ui/gradient-card";
 import { Colors } from "@/constants/theme";
 import { useBunkActions } from "@/hooks/use-bunk-actions";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -9,9 +8,8 @@ import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
 import { selectAllDutyLeaves, useBunkStore } from "@/stores/bunk-store";
 import { useCallback, useMemo } from "react";
 import { Platform, RefreshControl, ScrollView } from "react-native";
-import { DLInputModal } from "./../dl-input-modal";
+import { AttendanceNoteModal } from "./../attendance-note-modal";
 import { DutyLeaveModal } from "./../duty-leave-modal";
-import { PresenceInputModal } from "./../presence-input-modal";
 import { TotalAbsenceCalendar } from "./../total-absence-calendar";
 import { UnknownStatusModal } from "./../unknown-status-modal";
 
@@ -117,21 +115,20 @@ export const AllBunksContent = () => {
           />
         }
       >
-        <GradientCard>
-          <TotalAbsenceCalendar
-            onMarkPresent={handleMarkPresentAbsences}
-            onMarkDL={handleMarkDLAbsences}
-            onRemoveDL={(courseId, bunkId) =>
-              openModal({ type: "confirm-remove-dl", courseId, bunkId })
-            }
-            onRemovePresent={(courseId, bunkId) =>
-              openModal({ type: "confirm-remove-present", courseId, bunkId })
-            }
-          />
-        </GradientCard>
+        <TotalAbsenceCalendar
+          onMarkPresent={handleMarkPresentAbsences}
+          onMarkDL={handleMarkDLAbsences}
+          onRemoveDL={(courseId, bunkId) =>
+            openModal({ type: "confirm-remove-dl", courseId, bunkId })
+          }
+          onRemovePresent={(courseId, bunkId) =>
+            openModal({ type: "confirm-remove-present", courseId, bunkId })
+          }
+        />
       </ScrollView>
 
-      <PresenceInputModal
+      <AttendanceNoteModal
+        kind="presence"
         visible={isPresenceInputVisible}
         onClose={closeModal}
         onConfirm={(note) => {
@@ -144,7 +141,8 @@ export const AllBunksContent = () => {
         }}
       />
 
-      <DLInputModal
+      <AttendanceNoteModal
+        kind="duty-leave"
         visible={isDLInputVisible}
         onClose={closeModal}
         onConfirm={(note) => {

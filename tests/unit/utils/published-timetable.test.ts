@@ -61,15 +61,14 @@ test("shared sections leave gaps and the missing Tuesday intact", () => {
 });
 
 test("one choice clears all of its periods without removing another elective on the same day", () => {
-  const roll = "2024BCS023";
+  const roll = "2024BEC023";
   const before = pendingPeriods(resolveTimetable(roll), 2);
-  const morning = before.find((period) => period.startTime === "09:30");
-  expect(morning?.courses.get("Blockchain Technology and Applications")).toEqual([
-    { section: "B1", faculty: "AKR" },
-    { section: "B2", faculty: "UKN" },
+  const afternoon = before.find((period) => period.startTime === "15:30");
+  expect(afternoon?.courses.get("Advanced Digital Signal Processing")).toEqual([
+    { section: "B1", faculty: "Minu & Ram" },
   ]);
   const after = pendingPeriods(resolveTimetable(roll, { sections: { css322: "B3" } }), 2);
-  expect(after.map((period) => period.startTime)).toEqual(["09:30"]);
+  expect(after.map((period) => period.startTime)).toEqual(["15:30"]);
 });
 
 test("a manually hidden portal course stays hidden while an auto-dropped old term cannot suppress it", () => {
@@ -84,4 +83,15 @@ test("a manually hidden portal course stays hidden while an auto-dropped old ter
     courses: [], hiddenCourses: { old: { ...hidden, reason: "auto-semester" } },
   });
   expect(otherTerm.some((slot) => slot.courseCode === "CSE321")).toBe(true);
+});
+
+test("machine learning follows the computer science batch even with a stale section choice", () => {
+  const normal = slots("2024BCD023", { sections: { css322: "B1" } })
+    .filter((slot) => slot.courseCode === "CSS322");
+  expect(normal).toHaveLength(3);
+  expect(normal.every((slot) => slot.faculty === "Alkha" && slot.room === "AB-211")).toBe(true);
+  const changed = slots("2024BCS023", { batch: 2 });
+  expect(changed).toContainEqual(expect.objectContaining({
+    courseCode: "CSS322", dayOfWeek: 3, room: "AA-103", faculty: "Priyadarshini",
+  }));
 });

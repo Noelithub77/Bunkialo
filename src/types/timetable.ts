@@ -17,16 +17,6 @@ export interface TimetableSlot {
   startTime: string;
   endTime: string;
   sessionType: SessionType;
-  isManual: boolean;
-  isCustomCourse: boolean;
-}
-
-export interface ManualSlot {
-  id: string;
-  dayOfWeek: DayOfWeek;
-  startTime: string;
-  endTime: string;
-  sessionType: SessionType;
 }
 
 export interface SlotOccurrenceStats {

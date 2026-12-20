@@ -14,9 +14,8 @@ components/
 │   ├── add-bunk-modal.tsx
 │   ├── attendance-card.tsx
 │   ├── course-edit-modal.tsx
-│   ├── dl-input-modal.tsx
+│   ├── attendance-note-modal.tsx
 │   ├── duty-leave-modal.tsx
-│   ├── presence-input-modal.tsx
 │   ├── swipeable-attendance-slot.tsx
 │   ├── swipeable-bunk-item.tsx
 │   ├── total-absence-calendar.tsx
@@ -37,7 +36,6 @@ components/
 │   ├── meal-day-selector.tsx
 │   └── index.ts
 ├── shared/            # Shared components used across multiple tabs
-│   ├── confirm-modal.tsx
 │   ├── external-link.tsx
 │   ├── haptic-tab.tsx
 │   ├── logs-section.tsx
@@ -50,9 +48,12 @@ components/
 │   ├── gradient-card.tsx
 │   ├── input.tsx
 │   ├── loading.tsx
+│   ├── popup-sheet.tsx
 │   ├── pressable-card.tsx
 │   └── index.ts
-├── modals/            # All modal components re-exported
+├── modals/            # Dialogs and modal exports
+│   ├── confirm-modal.tsx
+│   ├── selection-modal.tsx
 │   └── index.ts
 ├── themed-text.tsx    # Theme components (kept at root)
 ├── themed-view.tsx    # Theme components (kept at root)
@@ -68,10 +69,10 @@ components/
    import { EventCard } from "@/components/dashboard";
    ```
 
-2. **Shared components**: Import from shared directory
+2. **Shared dialogs**: Import from the modals directory
 
    ```tsx
-   import { ConfirmModal } from "@/components/shared";
+   import { ConfirmModal } from "@/components/modals";
    ```
 
 3. **UI components**: Import from ui directory

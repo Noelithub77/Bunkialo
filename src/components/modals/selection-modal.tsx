@@ -1,7 +1,8 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Ionicons } from "@expo/vector-icons";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { PopupSheet } from "@/components/ui/popup-sheet";
+import { Pressable, ScrollView, Text } from "react-native";
 
 interface SelectionOption {
   label: string;
@@ -39,89 +40,36 @@ export function SelectionModal({
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View className="flex-1 items-center justify-center">
-        <Pressable
-          className="absolute inset-0"
-          style={{ backgroundColor: "rgba(0,0,0,0.6)" }}
-          onPress={onClose}
-        />
-        <View
-          className="w-[90%] max-w-[380px] max-h-[70%] rounded-2xl p-6"
-          style={{ backgroundColor: theme.background }}
-        >
-          <View className="mb-2 flex-row items-center gap-2">
-            {icon && (
-              <View
-                className="h-[30px] w-[30px] items-center justify-center rounded-full"
-                style={{ backgroundColor: Colors.status.info }}
-              >
-                <Ionicons name={icon} size={18} color={Colors.white} />
-              </View>
-            )}
-            <Text
-              className="flex-1 text-[18px] font-semibold"
-              style={{ color: theme.text }}
+    <PopupSheet visible={visible} title={title} icon={icon} onClose={onClose}>
+      <ScrollView contentContainerClassName="gap-1.5">
+        {message && (
+          <Text className="mb-2 text-sm leading-5" style={{ color: theme.textSecondary }}>
+            {message}
+          </Text>
+        )}
+        {options.map((option) => {
+          const selected = selectedValue === option.value;
+          const selector = selectedValue !== undefined;
+          const ink = selected ? theme.amberInk : theme.text;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole={selector ? "radio" : "button"}
+              accessibilityState={selector ? { checked: selected } : undefined}
+              className="min-h-12 flex-row items-center gap-2 rounded-xl px-4 py-3 active:opacity-70"
+              style={{ backgroundColor: selected ? theme.amberSoft : theme.group }}
+              onPress={() => handleSelect(option.value)}
             >
-              {title}
-            </Text>
-          </View>
-
-          {message && (
-            <Text
-              className="mb-4 text-[13px] leading-[18px]"
-              style={{ color: theme.textSecondary }}
-            >
-              {message}
-            </Text>
-          )}
-
-          <ScrollView className="max-h-[300px]" showsVerticalScrollIndicator={false}>
-            {options.map((option) => (
-              <Pressable
-                key={option.value.toString()}
-                className="flex-row items-center justify-between rounded-lg px-2 py-4"
-                style={({ pressed }) => ({
-                  backgroundColor: pressed
-                    ? theme.backgroundSecondary
-                    : "transparent",
-                })}
-                onPress={() => handleSelect(option.value)}
-              >
-                <Text className="text-[15px]" style={{ color: theme.text }}>
-                  {option.label}
-                </Text>
-                {selectedValue !== undefined ? (
-                  <Ionicons
-                    name={
-                      option.value === selectedValue
-                        ? "checkmark-circle"
-                        : "ellipse-outline"
-                    }
-                    size={20}
-                    color={
-                      option.value === selectedValue
-                        ? Colors.status.success
-                        : theme.textSecondary
-                    }
-                  />
-                ) : (
-                  <Ionicons
-                    name="chevron-forward"
-                    size={18}
-                    color={theme.textSecondary}
-                  />
-                )}
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+              <Text className="flex-1 text-[15px] font-medium" style={{ color: ink }}>{option.label}</Text>
+              <Ionicons
+                name={selected ? "checkmark-circle" : selector ? "ellipse-outline" : "chevron-forward"}
+                size={20}
+                color={selected ? ink : theme.textSecondary}
+              />
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </PopupSheet>
   );
 }

@@ -1,15 +1,11 @@
+import type { Colors } from "@/constants/theme";
 import { useCourseLinkStore } from "@/stores/course-link-store";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { LayoutAnimation, Pressable, Text, View } from "react-native";
 
 interface CourseLinkSettingsSectionProps {
-  theme: {
-    text: string;
-    textSecondary: string;
-    border: string;
-    background: string;
-  };
+  theme: typeof Colors.light;
 }
 
 export function CourseLinkSettingsSection({
@@ -42,7 +38,7 @@ export function CourseLinkSettingsSection({
           color={theme.textSecondary}
         />
         <Text
-          className="text-xs font-semibold uppercase"
+          className="text-xs font-semibold"
           style={{ color: theme.textSecondary }}
         >
           Course links
@@ -51,10 +47,10 @@ export function CourseLinkSettingsSection({
 
       {expanded && (
         <View
-          className="overflow-hidden rounded-xl border"
+          className="overflow-hidden rounded-2xl border"
           style={{
-            borderColor: theme.border,
-            backgroundColor: theme.background,
+            borderColor: theme.sheetBorder,
+            backgroundColor: theme.sheet,
           }}
         >
           {linkedCourses.map((identity, index) => (

@@ -23,23 +23,23 @@ export const SettingRow = ({
   theme,
 }: SettingRowProps) => (
   <Pressable
-    className="flex-row items-center justify-between px-4 py-3"
+    className="min-h-14 flex-row items-center justify-between gap-2 px-4 py-3"
     style={({ pressed }) => ({
       backgroundColor:
-        pressed && onPress ? theme.backgroundSecondary : "transparent",
+        pressed && onPress ? theme.group : "transparent",
     })}
     onPress={onPress}
     disabled={loading || !onPress}
   >
-    <View className="flex-row items-center gap-2">
+    <View className="flex-1 flex-row items-center gap-3">
       <Ionicons
         name={icon}
         size={20}
-        color={danger ? Colors.status.danger : theme.textSecondary}
+        color={danger ? theme.dangerInk : theme.amberInk}
       />
       <Text
-        className="text-[15px]"
-        style={{ color: danger ? Colors.status.danger : theme.text }}
+        className="shrink text-[15px]"
+        style={{ color: danger ? theme.dangerInk : theme.text }}
       >
         {label}
       </Text>

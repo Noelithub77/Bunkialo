@@ -1,5 +1,4 @@
 import { SwipeableBunkItem } from "@/components/attendance/swipeable-bunk-item";
-import { GradientCard } from "@/components/ui/gradient-card";
 import { CalendarTheme, Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { filterPastBunks, useBunkStore } from "@/stores/bunk-store";
@@ -249,7 +248,7 @@ export function AttendanceCard({
 
   if (pastRecords.length === 0) {
     return (
-      <GradientCard>
+      <View className="overflow-hidden rounded-2xl border p-4" style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
         <View className="flex-row items-start justify-between">
           <View className="flex-1 flex-row items-start gap-2 mr-4">
             {courseColor && (
@@ -270,7 +269,7 @@ export function AttendanceCard({
             No attendance data
           </Text>
         </View>
-      </GradientCard>
+      </View>
     );
   }
 
@@ -281,7 +280,7 @@ export function AttendanceCard({
   };
 
   return (
-    <GradientCard>
+    <View className="overflow-hidden rounded-2xl border p-4" style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
       <Pressable onPress={() => setExpanded(!expanded)}>
         <View className="flex-row items-start justify-between">
           <View className="mr-4 flex-1 flex-row items-start gap-2">
@@ -474,6 +473,6 @@ export function AttendanceCard({
           </View>
         </View>
       )}
-    </GradientCard>
+    </View>
   );
 }

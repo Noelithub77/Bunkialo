@@ -149,12 +149,6 @@ export default function AttendanceScreen() {
     setActiveTab(tab);
   };
 
-  const isBunkTransferVisible = activeModal?.type === "bunk-transfer";
-  const bunkTransferAllowImport =
-    activeModal?.type === "bunk-transfer"
-      ? activeModal.allowImport !== false
-      : true;
-
   return (
     <Container>
       {/* Header */}
@@ -280,12 +274,12 @@ export default function AttendanceScreen() {
 
         {/* Tab Switcher */}
         <View
-          className="flex-row rounded-[12px] p-1"
+          className="flex-row rounded-xl p-1"
           style={{ backgroundColor: theme.backgroundSecondary }}
         >
           <Pressable
             onPress={() => handleTabChange("courses")}
-            className="flex-1 flex-row items-center justify-center gap-1 rounded-[8px] py-2"
+            className="flex-1 flex-row items-center justify-center gap-1 rounded-lg py-2"
             style={
               activeTab === "courses"
                 ? { backgroundColor: theme.background }
@@ -309,7 +303,7 @@ export default function AttendanceScreen() {
           </Pressable>
           <Pressable
             onPress={() => handleTabChange("absences")}
-            className="flex-1 flex-row items-center justify-center gap-1 rounded-[8px] py-2"
+            className="flex-1 flex-row items-center justify-center gap-1 rounded-lg py-2"
             style={
               activeTab === "absences"
                 ? { backgroundColor: theme.background }
@@ -339,17 +333,13 @@ export default function AttendanceScreen() {
       {/* Tab Content */}
       {activeTab === "absences" ? <AllBunksContent /> : <CoursesContent />}
 
-      <BunkTransferModal
-        visible={isBunkTransferVisible}
-        onClose={closeModal}
-        scope={
-          activeModal?.type === "bunk-transfer"
-            ? activeModal.scope
-            : "duty-leave"
-        }
-        courses={visibleBunkCourses}
-        allowImport={bunkTransferAllowImport}
-      />
+      {activeModal?.type === "bunk-transfer" && (
+        <BunkTransferModal
+          onClose={closeModal}
+          scope={activeModal.scope}
+          courses={visibleBunkCourses}
+        />
+      )}
 
       {/* FAB - Attendance actions on all subtabs */}
       {isFocused && (

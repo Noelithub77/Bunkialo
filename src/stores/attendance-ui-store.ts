@@ -15,10 +15,8 @@ export type ModalState =
   | {
       type: "bunk-transfer";
       scope: "duty-leave" | "all-bunks";
-      allowImport?: boolean;
     }
   | { type: "unknown-status" }
-  | { type: "slot-conflict" }
   | { type: "confirm-remove-dl"; courseId: string; bunkId: string }
   | { type: "confirm-remove-present"; courseId: string; bunkId: string }
   | {

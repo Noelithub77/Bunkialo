@@ -108,13 +108,12 @@ wifix logout
 
 The native Wear OS timetable extension lives in [`wear-os/`](wear-os/). It is a separate Kotlin/Compose app inside this repository, using the same Play Store application ID as the phone app: `com.codialo.Bunkialo2`. Its internal Kotlin namespace remains `com.codialo.bunkialo`.
 
-The watch uses the built-in timetable template by default. A small pen icon at the bottom of each day's timetable opens the timetable editor on the paired phone. From there, the phone can send one of these sources to the watch:
+The watch uses the built-in timetable template by default. Open the timetable settings on the paired phone from the watch. From there, the phone can send one of these sources to the watch:
 
 - **Template timetable**: the hard-coded timetable shipped with the Wear OS app (the default).
 - **Current account timetable**: the signed-in account's current timetable.
-- **Manual timetable**: entries edited directly on the phone.
 
-The phone includes a **Reset to template** action. It removes the phone-supplied timetable and restores the built-in timetable from [`Timetable.kt`](wear-os/app/src/main/java/com/codialo/bunkialo/schedule/Timetable.kt). The watch has the same reset action, so the template stays available without a phone.
+Choose **Built-in template** and tap **Restore watch template** on the phone. This removes the phone-supplied timetable and restores the built-in timetable from [`Timetable.kt`](wear-os/app/src/main/java/com/codialo/bunkialo/schedule/Timetable.kt). The watch has the same reset action, so the template stays available without a phone.
 
 The phone and watch talk over the [Wear OS Data Layer](https://developer.android.com/training/wearables/data/overview), and only display data is sent. The watch never receives Moodle credentials, cookies, attendance records or other account secrets. Opening the editor from the watch uses [`RemoteActivityHelper`](https://developer.android.com/reference/androidx/wear/remote/interactions/RemoteActivityHelper), so Bunkialo must be installed on the phone and the watch must be paired.
 
@@ -125,7 +124,7 @@ JAVA_HOME=/opt/android-studio/jbr ./gradlew :app:assembleDebug
 ./scripts/deploy-prod
 ```
 
-Production deployment needs the signing variables in [`wear-os/AGENTS.md`](wear-os/AGENTS.md). The phone-side editor needs a native Android development or production build with the `wear-timetable` module; it is not available in Expo Go.
+Production deployment needs the signing variables in [`wear-os/AGENTS.md`](wear-os/AGENTS.md). Phone-to-watch sync needs a native Android development or production build with the `wear-timetable` module; it is not available in Expo Go.
 
 </details>
 

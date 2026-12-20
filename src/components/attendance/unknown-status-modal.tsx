@@ -1,3 +1,4 @@
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type {
@@ -14,7 +15,7 @@ import {
 } from "@/utils/attendance-helpers";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Modal, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
 
 interface UnknownStatusModalProps {
   visible: boolean;
@@ -306,7 +307,7 @@ export function UnknownStatusModal({
                 style={{ backgroundColor: `${Colors.status.unknown}22` }}
               >
                 <Text
-                  className="text-[10px] font-semibold uppercase"
+                  className="text-[10px] font-semibold"
                   style={{ color: Colors.status.unknown }}
                 >
                   pending
@@ -407,88 +408,31 @@ export function UnknownStatusModal({
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <View className="flex-1 justify-end">
-        <Pressable className="absolute inset-0 bg-black/50" onPress={onClose} />
-        <View
-          className="max-h-[72%] rounded-t-3xl px-5 pb-5 pt-3"
-          style={{ backgroundColor: theme.background }}
-        >
-          <View className="mb-2 items-center">
-            <View
-              className="h-1.5 w-14 rounded-full"
-              style={{ backgroundColor: theme.border }}
-            />
-          </View>
-          <View className="mb-2 flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <View
-                className="h-9 w-9 items-center justify-center rounded-full"
-                style={{ backgroundColor: Colors.status.unknown }}
-              >
-                <Ionicons name="help" size={18} color={Colors.white} />
-              </View>
-              <Text
-                className="text-[22px] font-semibold tracking-tight"
-                style={{ color: theme.text }}
-              >
-                Unknown Sessions
-              </Text>
-            </View>
-            <Pressable
-              onPress={onClose}
-              hitSlop={8}
-              className="h-9 w-9 items-center justify-center rounded-full"
-              style={{
-                backgroundColor: theme.surface,
-                borderWidth: 1,
-                borderColor: theme.border,
-              }}
-            >
-              <Ionicons name="close" size={22} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-          <View className="mb-4 items-center">
-            <Text
-              className="max-w-[290px] text-center text-[10px] leading-4"
-              style={{ color: `${theme.textSecondary}BF` }}
-            >
-              Some faculty add slots without marking attendance. Update those
-              sessions manually here.
-            </Text>
-          </View>
-
-          {unknownEntries.length === 0 ? (
-            <View className="items-center gap-4 py-12">
-              <Ionicons
-                name="checkmark-circle"
-                size={48}
-                color={Colors.status.success}
-              />
-              <Text className="text-sm" style={{ color: theme.textSecondary }}>
-                No unknown sessions found
-              </Text>
-            </View>
-          ) : (
-            <>
-              <FlatList
-                data={unknownEntries}
-                keyExtractor={(item, idx) =>
-                  `${item.courseId}-${item.record.date}-${item.resolution}-${idx}`
-                }
-                renderItem={renderItem}
-                contentContainerStyle={{ paddingBottom: 4 }}
-                showsVerticalScrollIndicator={false}
-              />
-            </>
-          )}
+    <PopupSheet visible={visible} onClose={onClose} title="Unmarked sessions" icon="help-circle-outline">
+      {unknownEntries.length === 0 ? (
+        <View className="items-center gap-4 py-12">
+          <Ionicons
+            name="checkmark-circle"
+            size={48}
+            color={Colors.status.success}
+          />
+          <Text className="text-sm" style={{ color: theme.textSecondary }}>
+            No unknown sessions found
+          </Text>
         </View>
-      </View>
-    </Modal>
+      ) : (
+        <>
+          <FlatList
+            data={unknownEntries}
+            keyExtractor={(item, idx) =>
+              `${item.courseId}-${item.record.date}-${item.resolution}-${idx}`
+            }
+            renderItem={renderItem}
+            contentContainerStyle={{ paddingBottom: 4 }}
+            showsVerticalScrollIndicator={false}
+          />
+        </>
+      )}
+    </PopupSheet>
   );
 }

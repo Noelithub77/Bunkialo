@@ -83,7 +83,7 @@ export function publishedSlots(
       ? match.courseId
       : `even-2027:${code}`;
     const config = configured.find((course) => course.courseId === courseId)?.config;
-    if (hiddenCourses[courseId] || config?.overrideLmsSlots) continue;
+    if (hiddenCourses[courseId]) continue;
     result.push({
       id: `even-2027:${code}:${dayOfWeek}:${startTime}`,
       courseId,
@@ -95,8 +95,6 @@ export function publishedSlots(
       startTime,
       endTime,
       sessionType,
-      isManual: false,
-      isCustomCourse: false,
     });
   }
   return result;

@@ -99,7 +99,10 @@ const makeCourseConfig = (
   index: number,
   existing?: CourseBunkData,
 ): { config: CourseConfig; isConfigured: boolean } => {
-  const alias = extractCourseName(course.courseName);
+  const savedAlias = existing?.config?.alias;
+  const alias = existing && savedAlias && savedAlias !== extractCourseName(existing.courseName)
+    ? savedAlias
+    : extractCourseName(course.courseName);
   const courseCode = course.courseCode || extractCourseCode(course.courseName);
   const credits = findCreditsByCode(courseCode);
   return {
@@ -108,14 +111,12 @@ const makeCourseConfig = (
           ...existing.config,
           alias,
           courseCode,
-          overrideLmsSlots: existing.config.overrideLmsSlots ?? false,
         }
       : {
           credits: credits ?? 3,
           alias,
           courseCode,
           color: Colors.courseColors[index % Colors.courseColors.length],
-          overrideLmsSlots: false,
         },
     isConfigured: existing?.isConfigured === true || credits !== null,
   };
@@ -183,7 +184,6 @@ export const buildSyncedBunkState = (
       ...config,
       bunks: [...merged, ...userBunks],
       isCustomCourse: false,
-      manualSlots: existing?.manualSlots ?? [],
     };
   });
 
@@ -234,7 +234,6 @@ export const buildResetBunkCourses = (
       ...makeCourseConfig(course, index, existing),
       bunks: makePortalBunks(course),
       isCustomCourse: false,
-      manualSlots: existing?.manualSlots ?? [],
     };
   }),
   ...savedCourses.filter((course) => course.isCustomCourse),

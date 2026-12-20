@@ -1,3 +1,4 @@
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Button } from "@/components/ui/button";
 import { Colors } from "@/constants/theme";
 import { ACADEMIC_EVENTS } from "@/data/acad-cal";
@@ -8,9 +9,6 @@ import type { AcademicTermId } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
 import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -102,141 +100,117 @@ export const ChangesModal = ({ termId }: ChangesModalProps) => {
   if (!isVisible) return null;
 
   return (
-    <Modal
-      visible={isVisible}
-      transparent
-      animationType="slide"
-      onRequestClose={closeModal}
-    >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "position"}
-        className="flex-1 justify-end"
+    <PopupSheet visible={isVisible} onClose={closeModal} title="Calendar changes" icon="time-outline">
+      <ScrollView
+        contentContainerClassName="gap-4 pb-4"
+        showsVerticalScrollIndicator={false}
       >
-        <Pressable className="absolute inset-0 bg-black/45" onPress={closeModal} />
-        <View
-          className="max-h-[90%] rounded-t-3xl px-4 pt-4 pb-6"
-          style={{ backgroundColor: theme.background }}
-        >
-          <View className="mb-4 flex-row items-center justify-between">
-            <Text className="text-lg font-semibold" style={{ color: theme.text }}>
-              Changes
-            </Text>
-            <Pressable onPress={closeModal} hitSlop={8}>
-              <Ionicons name="close" size={20} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-          <ScrollView
-            contentContainerClassName="gap-4 pb-4"
-            showsVerticalScrollIndicator={false}
+        {changes.length === 0 ? (
+          <View
+            className="flex-row items-center gap-2 rounded-2xl border p-4"
+            style={{
+              borderColor: theme.border,
+              backgroundColor: theme.group,
+            }}
           >
-            {changes.length === 0 ? (
+            <Ionicons
+              name="checkmark-circle-outline"
+              size={20}
+              color={theme.textSecondary}
+            />
+            <Text
+              className="text-[13px]"
+              style={{ color: theme.textSecondary }}
+            >
+              No overrides or custom events yet
+            </Text>
+          </View>
+        ) : (
+          <View className="gap-2">
+            {changes.map((change) => (
               <View
-                className="flex-row items-center gap-2 rounded-2xl border p-4"
-                style={{
-                  borderColor: theme.border,
-                  backgroundColor: theme.backgroundSecondary,
-                }}
+                key={`${change.source}-${change.id}`}
+                className="gap-1 rounded-2xl p-4"
+                style={{ backgroundColor: theme.group }}
               >
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={20}
-                  color={theme.textSecondary}
-                />
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="flex-1 text-sm font-semibold" style={{ color: theme.text }}>
+                    {change.title}
+                  </Text>
+                  <Text
+                    className="text-xs"
+                    style={{ color: theme.textSecondary }}
+                  >
+                    {change.type}
+                  </Text>
+                </View>
                 <Text
-                  className="text-[13px]"
+                  className="text-xs"
                   style={{ color: theme.textSecondary }}
                 >
-                  No overrides or custom events yet
+                  {change.endDate
+                    ? `${formatShortDate(change.date)} - ${formatShortDate(
+                        change.endDate,
+                      )}`
+                    : formatLongDate(change.date)}
                 </Text>
-              </View>
-            ) : (
-              <View className="gap-2">
-                {changes.map((change) => (
-                  <View
-                    key={`${change.source}-${change.id}`}
-                    className="gap-1 rounded-2xl p-4"
-                    style={{ backgroundColor: theme.backgroundSecondary }}
+                <View className="mt-2 flex-row gap-2">
+                  <Pressable
+                    onPress={() =>
+                      openChangeEditor(change.id, change.source)
+                    }
+                    className="rounded-full border px-3 py-1.5"
+                    style={{ borderColor: theme.border }}
                   >
-                    <View className="flex-row items-center justify-between gap-2">
-                      <Text className="flex-1 text-sm font-semibold" style={{ color: theme.text }}>
-                        {change.title}
-                      </Text>
-                      <Text
-                        className="text-xs"
-                        style={{ color: theme.textSecondary }}
-                      >
-                        {change.type}
-                      </Text>
-                    </View>
                     <Text
-                      className="text-xs"
-                      style={{ color: theme.textSecondary }}
+                      className="text-xs font-semibold"
+                      style={{ color: theme.text }}
                     >
-                      {change.endDate
-                        ? `${formatShortDate(change.date)} - ${formatShortDate(
-                            change.endDate,
-                          )}`
-                        : formatLongDate(change.date)}
+                      Edit
                     </Text>
-                    <View className="mt-2 flex-row gap-2">
-                      <Pressable
-                        onPress={() =>
-                          openChangeEditor(change.id, change.source)
-                        }
-                        className="rounded-full border px-3 py-1.5"
-                        style={{ borderColor: theme.border }}
-                      >
-                        <Text
-                          className="text-xs font-semibold"
-                          style={{ color: theme.text }}
-                        >
-                          Edit
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        onPress={() => {
-                          if (change.source === "custom") {
-                            removeCustomEvent(change.id);
-                            return;
-                          }
-                          clearBaseOverride(change.id);
-                        }}
-                        className="rounded-full border px-3 py-1.5"
-                        style={{
-                          borderColor: Colors.status.danger,
-                          backgroundColor: Colors.status.danger + "10",
-                        }}
-                      >
-                        <Text
-                          className="text-xs font-semibold"
-                          style={{ color: Colors.status.danger }}
-                        >
-                          {change.source === "custom" ? "Remove" : "Restore"}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                ))}
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      if (change.source === "custom") {
+                        removeCustomEvent(change.id);
+                        return;
+                      }
+                      clearBaseOverride(change.id);
+                    }}
+                    className="rounded-full border px-3 py-1.5"
+                    style={{
+                      borderColor: Colors.status.danger,
+                      backgroundColor: Colors.status.danger + "10",
+                    }}
+                  >
+                    <Text
+                      className="text-xs font-semibold"
+                      style={{ color: Colors.status.danger }}
+                    >
+                      {change.source === "custom" ? "Remove" : "Restore"}
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
-            )}
-          </ScrollView>
-          {changes.length > 0 && (
-            <View className="mt-4 w-full flex-row gap-2">
-              <Button
-                title="Reset All"
-                variant="secondary"
-                onPress={resetCalendar}
-                className="flex-1"
-              />
-              <Button
-                title="Done"
-                onPress={closeModal}
-                className="flex-1"
-              />
-            </View>
-          )}
+            ))}
+          </View>
+        )}
+      </ScrollView>
+      {changes.length > 0 && (
+        <View className="mt-4 w-full flex-row gap-2">
+          <Button
+            title="Reset All"
+            variant="secondary"
+            onPress={resetCalendar}
+            className="flex-1"
+          />
+          <Button
+            title="Done"
+            onPress={closeModal}
+            className="flex-1"
+          />
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      )}
+    </PopupSheet>
   );
 };

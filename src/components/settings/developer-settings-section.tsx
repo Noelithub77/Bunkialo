@@ -57,7 +57,7 @@ export function DeveloperSettingsSection({
           color={theme.textSecondary}
         />
         <Text
-          className="text-xs font-semibold uppercase"
+          className="text-xs font-semibold"
           style={{ color: theme.textSecondary }}
         >
           Developer
@@ -67,8 +67,8 @@ export function DeveloperSettingsSection({
       {expanded ? (
         <>
           <View
-            className="mb-3 overflow-hidden rounded-xl border"
-            style={{ borderColor: theme.border }}
+            className="mb-3 overflow-hidden rounded-2xl border"
+            style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
           >
             <SettingRow
               icon="pulse-outline"
@@ -113,7 +113,7 @@ export function DeveloperSettingsSection({
           ) : null}
           <CourseLinkSettingsSection theme={theme} />
           <Text
-            className="mb-2 ml-1 mt-6 text-xs font-semibold uppercase"
+            className="mb-2 ml-1 mt-6 text-xs font-semibold"
             style={{ color: theme.textSecondary }}
           >
             Logs

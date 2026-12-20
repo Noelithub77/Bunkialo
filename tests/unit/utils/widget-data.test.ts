@@ -15,8 +15,6 @@ const slot: TimetableSlot = {
   startTime: "09:00",
   endTime: "10:30",
   sessionType: "regular",
-  isManual: true,
-  isCustomCourse: false,
 };
 const course: CourseBunkData = {
   courseId: "CS",
@@ -26,16 +24,14 @@ const course: CourseBunkData = {
     color: "#A78BFA",
     courseCode: "CS",
     credits: 3,
-    overrideLmsSlots: false,
   },
   bunks: [],
   isConfigured: true,
   isCustomCourse: false,
-  manualSlots: [],
 };
 
 describe("home widget data", () => {
-  test("uses aliases and course colours, hides courses, and preserves custom slots", () => {
+  test("uses aliases and course colours and excludes hidden or invalid classes", () => {
     const props = buildTimetableWidgetProps([slot], [course], {});
     expect(props.cards[0].name).toBe("Algorithms");
     expect(props.cards[0].time).toBe("9am–10:30am");
@@ -46,11 +42,6 @@ describe("home widget data", () => {
     expect(
       buildTimetableWidgetProps([slot], [course], { CS: true }).cards,
     ).toHaveLength(0);
-    expect(
-      buildTimetableWidgetProps([{ ...slot, isCustomCourse: true }], [course], {
-        CS: true,
-      }).cards,
-    ).toHaveLength(1);
     expect(
       buildTimetableWidgetProps([{ ...slot, endTime: "08:00" }], [], {}).cards,
     ).toHaveLength(0);

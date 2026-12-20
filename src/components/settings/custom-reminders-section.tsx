@@ -21,14 +21,14 @@ export const CustomRemindersSection = ({
 }: CustomRemindersSectionProps) => (
   <>
     <Text
-      className="mt-6 mb-2 ml-1 text-xs font-semibold uppercase"
+      className="mt-6 mb-2 ml-1 text-xs font-semibold"
       style={{ color: theme.textSecondary }}
     >
-      Custom Reminders
+      Custom reminders
     </Text>
     <View
-      className="overflow-hidden rounded-xl border"
-      style={{ borderColor: theme.border }}
+      className="overflow-hidden rounded-2xl border"
+      style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
     >
       {reminders.map((minutes) => (
         <View
@@ -38,7 +38,7 @@ export const CustomRemindersSection = ({
           <Text className="text-sm" style={{ color: theme.text }}>
             {minutes} min before
           </Text>
-          <Pressable onPress={() => onRemoveReminder(minutes)}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${minutes} minute reminder`} hitSlop={10} onPress={() => onRemoveReminder(minutes)}>
             <Ionicons
               name="close-circle"
               size={20}
@@ -58,11 +58,13 @@ export const CustomRemindersSection = ({
           keyboardType="numeric"
         />
         <Pressable
-          className="h-9 w-9 items-center justify-center rounded-lg"
-          style={{ backgroundColor: Colors.status.info }}
+          className="h-11 w-11 items-center justify-center rounded-full"
+          accessibilityRole="button"
+          accessibilityLabel="Add reminder"
+          style={{ backgroundColor: theme.amberSoft }}
           onPress={onAddReminder}
         >
-          <Ionicons name="add" size={20} color={Colors.white} />
+          <Ionicons name="add" size={20} color={theme.amberInk} />
         </Pressable>
       </View>
     </View>

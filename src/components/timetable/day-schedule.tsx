@@ -10,13 +10,12 @@ import type { DayOfWeek, TimetableSlot } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useMemo } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 interface DayScheduleProps {
   slots: TimetableSlot[];
   timetable: ResolvedTimetable;
   selectedDay: DayOfWeek;
-  onCoursePress?: (courseId: string) => void;
 }
 
 const timeToMinutes = (time: string): number => {
@@ -48,7 +47,6 @@ export function DaySchedule({
   slots,
   timetable,
   selectedDay,
-  onCoursePress,
 }: DayScheduleProps) {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
@@ -206,11 +204,9 @@ export function DaySchedule({
               {"group" in slot ? (
                 <PendingClass period={slot} />
               ) : (
-                <Pressable
+                <View
                   className="ml-0.5 flex-1 overflow-hidden rounded-2xl"
-                  onPress={() => onCoursePress?.(slot.courseId)}
-                  disabled={!onCoursePress}
-                  style={({ pressed }) => [
+                  style={[
                     {
                       borderLeftColor: isNow
                         ? Colors.status.success
@@ -230,7 +226,6 @@ export function DaySchedule({
                         shadowOpacity: 0.2,
                         shadowRadius: 9,
                       },
-                    onCoursePress && pressed && { opacity: 0.86 },
                   ]}
                 >
                   <LinearGradient
@@ -267,57 +262,23 @@ export function DaySchedule({
                       )}
                     </View>
                     <ClassDetails slot={slot} />
-                    {(slot.sessionType === "lab" ||
-                      slot.isManual ||
-                      slot.isCustomCourse) && (
-                      <View className="mt-2 flex-row flex-wrap items-center gap-1">
-                        {slot.sessionType === "lab" && (
-                          <View
-                            className="rounded-lg px-2 py-0.5"
-                            style={{
-                              backgroundColor: theme.backgroundSecondary + "DD",
-                            }}
-                          >
-                            <Text
-                              className="text-[10px]"
-                              style={{ color: theme.textSecondary }}
-                            >
-                              Lab
-                            </Text>
-                          </View>
-                        )}
-                        {slot.isManual && (
-                          <View
-                            className="rounded px-1 py-0.5"
-                            style={{ backgroundColor: Colors.status.info + "20" }}
-                          >
-                            <Text
-                              className="text-[9px] font-medium"
-                              style={{ color: Colors.status.info }}
-                            >
-                              Manual
-                            </Text>
-                          </View>
-                        )}
-                        {slot.isCustomCourse && (
-                          <View
-                            className="rounded px-1 py-0.5"
-                            style={{
-                              backgroundColor: Colors.status.success + "20",
-                            }}
-                          >
-                            <Text
-                              className="text-[9px] font-medium"
-                              style={{ color: Colors.status.success }}
-                            >
-                              Custom
-                            </Text>
-                          </View>
-                        )}
+                    {slot.sessionType === "lab" && (
+                      <View
+                        className="mt-2 self-start rounded-full px-2 py-0.5"
+                        style={{
+                          backgroundColor: theme.backgroundSecondary + "DD",
+                        }}
+                      >
+                        <Text
+                          className="text-[10px]"
+                          style={{ color: theme.textSecondary }}
+                        >
+                          Lab
+                        </Text>
                       </View>
                     )}
                   </View>
-                </Pressable>
+                </View>
               )}
             </View>
           </View>

@@ -1,3 +1,5 @@
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Colors } from "@/constants/theme";
@@ -14,11 +16,7 @@ import type {
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -231,203 +229,180 @@ export const EventEditorModal = ({ termId }: EventEditorModalProps) => {
   if (!isVisible) return null;
 
   return (
-    <Modal
-      visible={isVisible}
-      transparent
-      animationType="slide"
-      onRequestClose={closeModal}
-    >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "position"}
-        className="flex-1 justify-end"
+    <PopupSheet visible={isVisible} onClose={closeModal} title={editorMode === "create" ? "Add event" : "Edit event"} icon="calendar-outline">
+      <KeyboardAwareScrollView
+        bottomOffset={32}
+        contentContainerClassName="gap-4 pb-4"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <Pressable className="absolute inset-0 bg-black/45" onPress={closeModal} />
-        <View
-          className="max-h-[90%] rounded-t-3xl px-4 pt-4 pb-6"
-          style={{ backgroundColor: theme.background }}
-        >
-          <View className="mb-4 flex-row items-center justify-between">
-            <Text className="text-lg font-semibold" style={{ color: theme.text }}>
-              {editorMode === "create" ? "Add Event" : "Edit Event"}
-            </Text>
-            <Pressable onPress={closeModal} hitSlop={8}>
-              <Ionicons name="close" size={20} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-          <ScrollView
-            contentContainerClassName="gap-4 pb-4"
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Input
-              label="Title"
-              value={draft.title}
-              onChangeText={(value) =>
-                setDraft((prev) => ({ ...prev, title: value }))
-              }
-              error={draftErrors.title}
-              placeholder="Event title"
-            />
-            <Input
-              label="Date"
-              value={draft.date}
-              onChangeText={(value) =>
-                setDraft((prev) => ({ ...prev, date: value }))
-              }
-              error={draftErrors.date}
-              placeholder="YYYY-MM-DD"
-              autoCapitalize="none"
-            />
-            <Input
-              label="End Date (optional)"
-              value={draft.endDate}
-              onChangeText={(value) =>
-                setDraft((prev) => ({ ...prev, endDate: value }))
-              }
-              error={draftErrors.endDate}
-              placeholder="YYYY-MM-DD"
-              autoCapitalize="none"
-            />
+        <Input
+          label="Title"
+          value={draft.title}
+          onChangeText={(value) =>
+            setDraft((prev) => ({ ...prev, title: value }))
+          }
+          error={draftErrors.title}
+          placeholder="Event title"
+        />
+        <Input
+          label="Date"
+          value={draft.date}
+          onChangeText={(value) =>
+            setDraft((prev) => ({ ...prev, date: value }))
+          }
+          error={draftErrors.date}
+          placeholder="YYYY-MM-DD"
+          autoCapitalize="none"
+        />
+        <Input
+          label="End Date (optional)"
+          value={draft.endDate}
+          onChangeText={(value) =>
+            setDraft((prev) => ({ ...prev, endDate: value }))
+          }
+          error={draftErrors.endDate}
+          placeholder="YYYY-MM-DD"
+          autoCapitalize="none"
+        />
 
-            <View className="gap-1">
-              <Text className="ml-1 text-[13px] font-medium" style={{ color: theme.textSecondary }}>
-                Category
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {CATEGORY_ORDER.map((category) => {
-                  const meta = CATEGORY_META[category];
-                  const isSelected = draft.category === category;
-                  return (
-                    <Pressable
-                      key={category}
-                      onPress={() =>
-                        setDraft((prev) => ({ ...prev, category }))
-                      }
-                      style={({ pressed }) => [
-                        {
-                          paddingHorizontal: 10,
-                          paddingVertical: 6,
-                          borderRadius: 9999,
-                          borderWidth: 1,
-                        },
-                        {
-                          borderColor: isSelected ? meta.color : theme.border,
-                          backgroundColor: isSelected
-                            ? `${meta.color}20`
-                            : theme.background,
-                        },
-                        pressed && { opacity: 0.85 },
-                      ]}
-                    >
-                      <Text
-                        className="text-xs font-semibold"
-                        style={{ color: isSelected ? meta.color : theme.text }}
-                      >
-                        {meta.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <Input
-              label="Note (optional)"
-              value={draft.note}
-              onChangeText={(value) =>
-                setDraft((prev) => ({ ...prev, note: value }))
-              }
-              placeholder="Extra details"
-              multiline
-              style={{ height: 96, textAlignVertical: "top" }}
-            />
-
-            <Pressable
-              onPress={() =>
-                setDraft((prev) => ({
-                  ...prev,
-                  isTentative: !prev.isTentative,
-                }))
-              }
-              className="flex-row items-center gap-2 rounded-2xl border p-2"
-              style={{ borderColor: theme.border }}
-            >
-              <View
-                className="h-7 w-7 items-center justify-center rounded-full"
-                style={{
-                  backgroundColor: draft.isTentative
-                    ? Colors.status.warning
-                    : theme.backgroundSecondary,
-                }}
-              >
-                <Ionicons
-                  name={draft.isTentative ? "alert" : "checkmark"}
-                  size={14}
-                  color={draft.isTentative ? Colors.black : theme.text}
-                />
-              </View>
-              <Text className="text-sm font-medium" style={{ color: theme.text }}>
-                Mark as tentative
-              </Text>
-            </Pressable>
-
-            {editorMode === "edit-base" && (
-              <Pressable
-                onPress={() => setDraftHidden((prev) => !prev)}
-                className="flex-row items-center gap-2 rounded-2xl border p-2"
-                style={{ borderColor: theme.border }}
-              >
-                <View
-                  className="h-7 w-7 items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor: draftHidden
-                      ? Colors.status.danger
-                      : theme.backgroundSecondary,
-                  }}
+        <View className="gap-1">
+          <Text className="ml-1 text-[13px] font-medium" style={{ color: theme.textSecondary }}>
+            Category
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {CATEGORY_ORDER.map((category) => {
+              const meta = CATEGORY_META[category];
+              const isSelected = draft.category === category;
+              return (
+                <Pressable
+                  key={category}
+                  onPress={() =>
+                    setDraft((prev) => ({ ...prev, category }))
+                  }
+                  style={({ pressed }) => [
+                    {
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 9999,
+                      borderWidth: 1,
+                    },
+                    {
+                      borderColor: isSelected ? meta.color : theme.border,
+                      backgroundColor: isSelected
+                        ? `${meta.color}20`
+                        : theme.background,
+                    },
+                    pressed && { opacity: 0.85 },
+                  ]}
                 >
-                  <Ionicons
-                    name={draftHidden ? "eye-off" : "eye"}
-                    size={14}
-                    color={draftHidden ? Colors.white : theme.text}
-                  />
-                </View>
-                <Text className="text-sm font-medium" style={{ color: theme.text }}>
-                  Hide this base event
-                </Text>
-              </Pressable>
-            )}
-
-            {editorMode === "edit-custom" && (
-              <Button
-                title="Delete Event"
-                variant="danger"
-                onPress={handleDelete}
-              />
-            )}
-
-            {editorMode === "edit-base" && (
-              <Button
-                title="Restore Default"
-                variant="secondary"
-                onPress={handleRestore}
-              />
-            )}
-          </ScrollView>
-          <View className="mt-4 w-full flex-row gap-2">
-            <Button
-              title="Cancel"
-              variant="secondary"
-              onPress={closeModal}
-              className="flex-1"
-            />
-            <Button
-              title="Save"
-              onPress={handleSave}
-              className="flex-1"
-            />
+                  <Text
+                    className="text-xs font-semibold"
+                    style={{ color: isSelected ? meta.color : theme.text }}
+                  >
+                    {meta.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+
+        <Input
+          label="Note (optional)"
+          value={draft.note}
+          onChangeText={(value) =>
+            setDraft((prev) => ({ ...prev, note: value }))
+          }
+          placeholder="Extra details"
+          multiline
+          style={{ height: 96, textAlignVertical: "top" }}
+        />
+
+        <Pressable
+          onPress={() =>
+            setDraft((prev) => ({
+              ...prev,
+              isTentative: !prev.isTentative,
+            }))
+          }
+          className="flex-row items-center gap-2 rounded-2xl border p-2"
+          style={{ borderColor: theme.border }}
+        >
+          <View
+            className="h-7 w-7 items-center justify-center rounded-full"
+            style={{
+              backgroundColor: draft.isTentative
+                ? Colors.status.warning
+                : theme.group,
+            }}
+          >
+            <Ionicons
+              name={draft.isTentative ? "alert" : "checkmark"}
+              size={14}
+              color={draft.isTentative ? Colors.black : theme.text}
+            />
+          </View>
+          <Text className="text-sm font-medium" style={{ color: theme.text }}>
+            Mark as tentative
+          </Text>
+        </Pressable>
+
+        {editorMode === "edit-base" && (
+          <Pressable
+            onPress={() => setDraftHidden((prev) => !prev)}
+            className="flex-row items-center gap-2 rounded-2xl border p-2"
+            style={{ borderColor: theme.border }}
+          >
+            <View
+              className="h-7 w-7 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: draftHidden
+                  ? Colors.status.danger
+                  : theme.group,
+              }}
+            >
+              <Ionicons
+                name={draftHidden ? "eye-off" : "eye"}
+                size={14}
+                color={draftHidden ? Colors.white : theme.text}
+              />
+            </View>
+            <Text className="text-sm font-medium" style={{ color: theme.text }}>
+              Hide this base event
+            </Text>
+          </Pressable>
+        )}
+
+        {editorMode === "edit-custom" && (
+          <Button
+            title="Delete Event"
+            variant="danger"
+            onPress={handleDelete}
+          />
+        )}
+
+        {editorMode === "edit-base" && (
+          <Button
+            title="Restore Default"
+            variant="secondary"
+            onPress={handleRestore}
+          />
+        )}
+      </KeyboardAwareScrollView>
+      <View className="mt-4 w-full flex-row gap-2">
+        <Button
+          title="Cancel"
+          variant="secondary"
+          onPress={closeModal}
+          className="flex-1"
+        />
+        <Button
+          title="Save"
+          onPress={handleSave}
+          className="flex-1"
+        />
+      </View>
+    </PopupSheet>
   );
 };

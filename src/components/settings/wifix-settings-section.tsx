@@ -19,14 +19,14 @@ export const WifixSettingsSection = ({
 }: WifixSettingsSectionProps) => (
   <>
     <Text
-      className="mt-6 mb-2 ml-1 text-xs font-semibold uppercase"
+      className="mt-6 mb-2 ml-1 text-xs font-semibold"
       style={{ color: theme.textSecondary }}
     >
       WiFix
     </Text>
     <View
-      className="overflow-hidden rounded-xl border"
-      style={{ borderColor: theme.border }}
+      className="overflow-hidden rounded-2xl border"
+      style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
     >
       <SettingRow
         icon="wifi"

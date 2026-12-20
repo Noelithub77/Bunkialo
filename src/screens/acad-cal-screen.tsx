@@ -6,7 +6,7 @@ import {
   getInitialSelectedDate,
   toISODate,
 } from "@/components/acad-cal";
-import { ExportCalendarModal } from "@/components/acad-cal/export-calendar-modal";
+import { CalendarExportModal } from "@/components/modals/calendar-export-modal";
 import { UpNextContent } from "@/components/acad-cal/sub_tabs/upnext-content";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
@@ -212,12 +212,13 @@ export default function AcademicCalendarScreen() {
       {/* modals */}
       <EventEditorModal termId={currentTerm.id} />
       <ChangesModal termId={currentTerm.id} />
-      <ExportCalendarModal
-        visible={activeModal?.type === "export"}
-        onClose={closeModal}
-        events={termEvents}
-        termName={termInfo.shortTitle}
-      />
+      {activeModal?.type === "export" && (
+        <CalendarExportModal
+          onClose={closeModal}
+          events={termEvents}
+          termName={termInfo.shortTitle}
+        />
+      )}
     </Container>
   );
 }

@@ -82,7 +82,7 @@ utils/                 # Utilities (html-parser, debug, notifications, ics-expor
 constants/             # App constants (theme, wifix)
 scripts/               # Node utilities (generate-icons, test-scraper, test-dashboard, test-timetable)
 assets/                # Images/icons
-global.css             # Web baseline
+src/global.css         # Web baseline
 tests/e2e/hosted/       # Hosted web auth-state setup and route checks
 ```
 
@@ -258,10 +258,10 @@ components/
    import { ChangesModal } from "@/components/acad-cal";
    ```
 
-3. **Shared components**: Import from shared directory
+3. **Shared dialogs**: Import from the modals directory
 
    ```tsx
-   import { ConfirmModal } from "@/components/shared";
+   import { ConfirmModal } from "@/components/modals";
    ```
 
 4. **UI components**: Import from ui directory
@@ -317,7 +317,8 @@ the supplied schedules in `src/data/timetable/`. Keep undecided sections in
 the day view until selected. Only confirmed classes belong in the shared slots
 used by the dashboard, calendar export, widgets and phone-to-watch sync.
 See [semester, batch and section rules](docs/timetable.md) for the intake mapping,
-manual overrides and term rollover checklist.
+profile overrides and term rollover checklist. Keep custom course tracking in Bunks.
+Ignore legacy manual slots and keep them out of generated schedules.
 
 Attendance inference remains selectable and is the default for unknown rolls.
 
@@ -376,7 +377,7 @@ background task uses the same portal check before attempting login.
    is the default and reset target.
 3. The phone-side `modules/wear-timetable` Expo module sends only the selected timetable
    display snapshot through the Wear OS Data Layer; never send LMS credentials or session data.
-4. The phone timetable screen owns source selection and manual editing. The watch opens it
+4. The phone sends the confirmed account timetable or restores the built-in template. The watch opens the phone timetable screen
    with the `bunkialo://timetable?wear=1` deep link.
 5. Build or install the watch app from `wear-os/` with the scripts in `wear-os/scripts/`;
    refresh active ADB devices immediately before any installation.

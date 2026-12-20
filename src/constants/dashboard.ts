@@ -1,3 +1,5 @@
+export const COLLEGE_URL = "https://college.allpyq.in";
+
 export const DASHBOARD_TASK_NAME = "dashboard-background-sync";
 export const DASHBOARD_BACKGROUND_INTERVAL_MINUTES = 15;
 

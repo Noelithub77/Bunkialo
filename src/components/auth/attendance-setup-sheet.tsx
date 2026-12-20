@@ -1,10 +1,11 @@
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { LoginCredentialsStep } from "@/components/auth/login-credentials-step";
 import { PortalChallengeStep } from "@/components/auth/portal-challenge-step";
 import { login } from "@/services/auth/login";
 import { getAttendanceCredentials } from "@/services/auth/secure-auth-storage";
 import type { AuthLoginRequest } from "@/types";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Pressable, Text } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type ChallengeRequest = Extract<
@@ -74,63 +75,49 @@ export function AttendanceSetupSheet({ enabled }: AttendanceSetupSheetProps) {
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={() => setVisible(false)}
-    >
-      <View className="flex-1 justify-end bg-black/55">
+    <PopupSheet visible={visible} onClose={() => setVisible(false)} darkSurface>
+      <KeyboardAwareScrollView
+        contentContainerClassName="pt-1"
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
+        showsVerticalScrollIndicator={false}
+      >
+        {challenge ? (
+          <PortalChallengeStep
+            mode={challenge.mode}
+            code={code}
+            error={error}
+            loading={loading}
+            onCodeChange={setCode}
+            onSubmit={() => void submit()}
+            onUseBackupCode={() =>
+              setChallenge(
+                challenge ? { ...challenge, mode: "backupCode" } : null,
+              )
+            }
+          />
+        ) : (
+          <LoginCredentialsStep
+            accountLabel="Attendance setup"
+            identifier={email}
+            identifierLabel="Institute email"
+            identifierType="email-address"
+            password={password}
+            error={error}
+            loading={loading}
+            submitLabel="Connect"
+            onIdentifierChange={setEmail}
+            onPasswordChange={setPassword}
+            onSubmit={() => void submit()}
+          />
+        )}
         <Pressable
-          className="absolute inset-0"
           onPress={() => setVisible(false)}
-        />
-        <View className="max-h-[88%] rounded-t-[30px] border border-zinc-700 bg-zinc-950">
-          <KeyboardAwareScrollView
-            contentContainerClassName="p-6 pb-10"
-            keyboardShouldPersistTaps="handled"
-            bottomOffset={24}
-            showsVerticalScrollIndicator={false}
-          >
-            <View className="mx-auto mb-5 h-1 w-10 rounded-full bg-zinc-700" />
-            {challenge ? (
-              <PortalChallengeStep
-                mode={challenge.mode}
-                code={code}
-                error={error}
-                loading={loading}
-                onCodeChange={setCode}
-                onSubmit={() => void submit()}
-                onUseBackupCode={() =>
-                  setChallenge(
-                    challenge ? { ...challenge, mode: "backupCode" } : null,
-                  )
-                }
-              />
-            ) : (
-              <LoginCredentialsStep
-                accountLabel="Attendance setup"
-                identifier={email}
-                identifierLabel="Institute email"
-                identifierType="email-address"
-                password={password}
-                error={error}
-                loading={loading}
-                submitLabel="Connect"
-                onIdentifierChange={setEmail}
-                onPasswordChange={setPassword}
-                onSubmit={() => void submit()}
-              />
-            )}
-            <Pressable
-              onPress={() => setVisible(false)}
-              className="mt-4 items-center py-2"
-            >
-              <Text className="text-sm text-zinc-400">Not now</Text>
-            </Pressable>
-          </KeyboardAwareScrollView>
-        </View>
-      </View>
-    </Modal>
+          className="mt-4 items-center py-2"
+        >
+          <Text className="text-sm text-zinc-400">Not now</Text>
+        </Pressable>
+      </KeyboardAwareScrollView>
+    </PopupSheet>
   );
 }

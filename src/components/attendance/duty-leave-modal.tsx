@@ -1,4 +1,5 @@
-import { View, Text, Modal, Pressable, FlatList } from "react-native";
+import { PopupSheet } from "@/components/ui/popup-sheet";
+import { View, Text, Pressable, FlatList } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -80,52 +81,22 @@ export function DutyLeaveModal({
   );
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View className="flex-1 items-center justify-center">
-        <Pressable className="absolute inset-0 bg-black/60" onPress={onClose} />
-        <View
-          className="w-[90%] max-w-[400px] max-h-[70%] rounded-2xl p-6"
-          style={{ backgroundColor: theme.background }}
-        >
-          {/* header */}
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <Ionicons
-                name="briefcase-outline"
-                size={20}
-                color={Colors.status.info}
-              />
-              <Text className="text-[18px] font-semibold" style={{ color: theme.text }}>
-                All Duty Leaves
-              </Text>
-            </View>
-            <Pressable onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={24} color={theme.textSecondary} />
-            </Pressable>
-          </View>
+    <PopupSheet visible={visible} onClose={onClose} title="Duty leave" icon="briefcase-outline">
+      {/* count */}
+      <Text className="mb-4 mt-1 text-[12px]" style={{ color: theme.textSecondary }}>
+        {dutyLeaves.length} duty leave{dutyLeaves.length !== 1 ? "s" : ""}{" "}
+        across all courses
+      </Text>
 
-          {/* count */}
-          <Text className="mb-4 mt-1 text-[12px]" style={{ color: theme.textSecondary }}>
-            {dutyLeaves.length} duty leave{dutyLeaves.length !== 1 ? "s" : ""}{" "}
-            across all courses
-          </Text>
-
-          {/* list */}
-          <FlatList
-            data={dutyLeaves}
-            keyExtractor={(item) => `${item.courseId}-${item.bunkId}`}
-            renderItem={renderItem}
-            ListEmptyComponent={renderEmpty}
-            className="flex-grow-0"
-            contentContainerClassName={dutyLeaves.length === 0 ? "flex-1" : ""}
-          />
-        </View>
-      </View>
-    </Modal>
+      {/* list */}
+      <FlatList
+        data={dutyLeaves}
+        keyExtractor={(item) => `${item.courseId}-${item.bunkId}`}
+        renderItem={renderItem}
+        ListEmptyComponent={renderEmpty}
+        className="flex-grow-0"
+        contentContainerClassName={dutyLeaves.length === 0 ? "flex-1" : ""}
+      />
+    </PopupSheet>
   );
 }

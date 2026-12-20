@@ -5,8 +5,6 @@ import type {
   CourseConfig,
   CustomCourseInput,
   HiddenCourseReason,
-  ManualSlot,
-  ManualSlotInput,
 } from "@/types";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -60,15 +58,6 @@ interface BunkActions {
     options?: { keepVisibleForSemesterKey?: string },
   ) => void;
   deleteCourse: (courseId: string) => void;
-  deleteCustomCourse: (courseId: string) => void;
-  addManualSlot: (courseId: string, slot: ManualSlotInput) => string | null;
-  setManualSlots: (courseId: string, slots: ManualSlotInput[]) => void;
-  updateManualSlot: (
-    courseId: string,
-    slotId: string,
-    slot: ManualSlotInput,
-  ) => void;
-  removeManualSlot: (courseId: string, slotId: string) => void;
 }
 
 type CourseUpdate = (course: CourseBunkData) => CourseBunkData;
@@ -226,10 +215,6 @@ export const useBunkStore = create<BunkStoreState & BunkActions>()(
         })),
       addCustomCourse: (input) => {
         const courseId = `custom-${generateBunkId()}`;
-        const manualSlots: ManualSlot[] = input.slots.map((slot) => ({
-          ...slot,
-          id: generateBunkId(),
-        }));
         set((state) => ({
           courses: [
             ...state.courses,
@@ -241,12 +226,10 @@ export const useBunkStore = create<BunkStoreState & BunkActions>()(
                 alias: input.alias || input.courseName,
                 courseCode: "",
                 color: input.color,
-                overrideLmsSlots: true,
               },
               bunks: [],
               isConfigured: true,
               isCustomCourse: true,
-              manualSlots,
             },
           ],
         }));
@@ -310,48 +293,6 @@ export const useBunkStore = create<BunkStoreState & BunkActions>()(
           };
           return { hiddenCourses, autoDropOptOutBySemester };
         }),
-      deleteCustomCourse: (courseId) => get().deleteCourse(courseId),
-      addManualSlot: (courseId, slot) => {
-        if (!get().courses.some((course) => course.courseId === courseId)) {
-          return null;
-        }
-        const id = generateBunkId();
-        set((state) => ({
-          courses: updateCourse(state.courses, courseId, (course) => ({
-            ...course,
-            manualSlots: [...course.manualSlots, { ...slot, id }],
-          })),
-        }));
-        return id;
-      },
-      setManualSlots: (courseId, slots) =>
-        set((state) => ({
-          courses: updateCourse(state.courses, courseId, (course) => ({
-            ...course,
-            manualSlots: slots.map((slot) => ({
-              ...slot,
-              id: generateBunkId(),
-            })),
-          })),
-        })),
-      updateManualSlot: (courseId, slotId, slot) =>
-        set((state) => ({
-          courses: updateCourse(state.courses, courseId, (course) => ({
-            ...course,
-            manualSlots: course.manualSlots.map((saved) =>
-              saved.id === slotId ? { ...saved, ...slot } : saved,
-            ),
-          })),
-        })),
-      removeManualSlot: (courseId, slotId) =>
-        set((state) => ({
-          courses: updateCourse(state.courses, courseId, (course) => ({
-            ...course,
-            manualSlots: course.manualSlots.filter(
-              (slot) => slot.id !== slotId,
-            ),
-          })),
-        })),
     }),
     {
       name: "bunk-storage-sqlite-v1",

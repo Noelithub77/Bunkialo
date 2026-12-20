@@ -1,6 +1,5 @@
 import { SwipeableBunkItem } from "@/components/attendance/swipeable-bunk-item";
 import { Toast } from "@/components/shared/ui/molecules/toast";
-import { GradientCard } from "@/components/ui/gradient-card";
 import { CalendarTheme, Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { filterPastBunks, selectCourseStats } from "@/stores/bunk-store";
@@ -36,7 +35,6 @@ interface UnifiedCourseCardProps {
   onRemovePresent: (bunkId: string) => void;
   onUpdateNote: (bunkId: string, note: string) => void;
   onShowUnknown: (courseId: string) => void;
-  onDeleteCustomCourse?: () => void;
 }
 
 // 80% threshold
@@ -216,7 +214,6 @@ export function UnifiedCourseCard({
   onRemovePresent,
   onUpdateNote,
   onShowUnknown,
-  onDeleteCustomCourse,
 }: UnifiedCourseCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -231,7 +228,6 @@ export function UnifiedCourseCard({
     bunkData?.config?.alias || course?.courseName || "Custom Course";
   const courseColor = bunkData?.config?.color;
   const isConfigured = bunkData?.isConfigured && bunkData?.config;
-  const manualSlotsCount = bunkData?.manualSlots?.length ?? 0;
 
   // attendance stats (past only) - only for LMS courses
   const pastRecords = useMemo(
@@ -388,7 +384,7 @@ export function UnifiedCourseCard({
   // for custom courses with no bunks yet, still show the card
   if (!isCustomCourse && pastRecords.length === 0 && pastBunks.length === 0) {
     return (
-      <GradientCard>
+      <View className="overflow-hidden rounded-2xl border p-4" style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
         <View className="flex-row items-start justify-between">
           <View className="flex-1">
             <Text
@@ -403,12 +399,12 @@ export function UnifiedCourseCard({
             No data
           </Text>
         </View>
-      </GradientCard>
+      </View>
     );
   }
 
   return (
-    <GradientCard>
+    <View className="overflow-hidden rounded-2xl border p-4" style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
       <View className="relative">
         {courseColor && (
           <View
@@ -444,14 +440,6 @@ export function UnifiedCourseCard({
                         Custom
                       </Text>
                     </View>
-                    {manualSlotsCount > 0 && (
-                      <Text
-                        className="text-xs"
-                        style={{ color: theme.textSecondary }}
-                      >
-                        {manualSlotsCount} slot{manualSlotsCount > 1 ? "s" : ""}
-                      </Text>
-                    )}
                   </View>
                 ) : (
                   <>
@@ -488,24 +476,6 @@ export function UnifiedCourseCard({
                           {unknownCount}
                         </Text>
                       </Pressable>
-                    )}
-                    {manualSlotsCount > 0 && (
-                      <View
-                        className="flex-row items-center gap-1 rounded px-1 py-[2px]"
-                        style={{ backgroundColor: `${Colors.status.info}20` }}
-                      >
-                        <Ionicons
-                          name="time-outline"
-                          size={10}
-                          color={Colors.status.info}
-                        />
-                        <Text
-                          className="text-[10px] font-semibold"
-                          style={{ color: Colors.status.info }}
-                        >
-                          {manualSlotsCount}
-                        </Text>
-                      </View>
                     )}
                   </>
                 )}
@@ -545,22 +515,6 @@ export function UnifiedCourseCard({
                 </Pressable>
               )}
 
-              {isCustomCourse && isEditMode && onDeleteCustomCourse && (
-                <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    onDeleteCustomCourse();
-                  }}
-                  className="p-2"
-                >
-                  <Ionicons
-                    name="trash-outline"
-                    size={18}
-                    color={Colors.status.danger}
-                  />
-                </Pressable>
-              )}
-
               {isConfigured ? (
                 <Pressable
                   onPress={(e) => {
@@ -581,7 +535,7 @@ export function UnifiedCourseCard({
                       {metricDisplay}
                     </Text>
                     <Text
-                      className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.8px]"
+                      className="mt-0.5 text-[9px] font-semibold tracking-[0.8px]"
                       style={{ color: theme.textSecondary }}
                     >
                       {metricCaption}
@@ -788,6 +742,6 @@ export function UnifiedCourseCard({
           </View>
         </View>
       )}
-    </GradientCard>
+    </View>
   );
 }

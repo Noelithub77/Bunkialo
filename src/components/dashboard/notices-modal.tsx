@@ -254,10 +254,10 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
             <Pressable className="absolute inset-0" onPress={onClose} />
             <View
               testID="notification-inbox-panel"
-              className="overflow-hidden rounded-[28px] border"
+              className="overflow-hidden rounded-3xl border"
               style={[panelLayout, {
-                backgroundColor: theme.background,
-                borderColor: theme.border,
+                backgroundColor: theme.sheet,
+                borderColor: theme.sheetBorder,
               }]}
             >
               <NotificationInboxControls

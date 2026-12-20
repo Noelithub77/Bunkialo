@@ -1,3 +1,5 @@
+import type { Colors } from "@/constants/theme";
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { LoginCredentialsStep } from "@/components/auth/login-credentials-step";
 import { PortalChallengeStep } from "@/components/auth/portal-challenge-step";
 import { Toast } from "@/components/shared/ui/molecules/toast";
@@ -8,7 +10,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import type { AuthLoginRequest } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type AccountKind = "lms" | "attendancePortal";
@@ -19,12 +21,7 @@ type ChallengeRequest = Extract<
 
 interface AccountSettingsSectionProps {
   lmsUsername: string | null;
-  theme: {
-    text: string;
-    textSecondary: string;
-    border: string;
-    background: string;
-  };
+  theme: typeof Colors.light;
 }
 
 export function AccountSettingsSection({
@@ -117,14 +114,14 @@ export function AccountSettingsSection({
   return (
     <>
       <Text
-        className="mb-2 ml-1 text-xs font-semibold uppercase"
+        className="mb-2 ml-1 text-xs font-semibold"
         style={{ color: theme.textSecondary }}
       >
         Accounts
       </Text>
       <View
-        className="mb-6 overflow-hidden rounded-xl border"
-        style={{ borderColor: theme.border }}
+        className="mb-6 overflow-hidden rounded-2xl border"
+        style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
       >
         {(
           [
@@ -173,60 +170,50 @@ export function AccountSettingsSection({
         ))}
       </View>
 
-      <Modal
-        visible={editing !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={closeEditor}
-      >
-        <View className="flex-1 justify-end bg-black/50">
-          <Pressable className="absolute inset-0" onPress={closeEditor} />
-          <View className="max-h-[88%] rounded-t-[28px] bg-zinc-950">
-            <KeyboardAwareScrollView
-              contentContainerClassName="p-6 pb-10"
-              keyboardShouldPersistTaps="handled"
-              bottomOffset={24}
-              showsVerticalScrollIndicator={false}
-            >
-              {challenge ? (
-                <PortalChallengeStep
-                  mode={challenge.mode}
-                  code={code}
-                  error={error}
-                  loading={loading}
-                  onCodeChange={setCode}
-                  onSubmit={() => void submit()}
-                  onUseBackupCode={() =>
-                    setChallenge(
-                      challenge ? { ...challenge, mode: "backupCode" } : null,
-                    )
-                  }
-                />
-              ) : (
-                <LoginCredentialsStep
-                  accountLabel={
-                    editing === "lms" ? "LMS account" : "Attendance account"
-                  }
-                  identifier={identifier}
-                  identifierLabel={
-                    editing === "lms" ? "Roll number" : "Institute email"
-                  }
-                  identifierType={
-                    editing === "lms" ? "default" : "email-address"
-                  }
-                  password={password}
-                  error={error}
-                  loading={loading}
-                  submitLabel="Validate and save"
-                  onIdentifierChange={setIdentifier}
-                  onPasswordChange={setPassword}
-                  onSubmit={() => void submit()}
-                />
-              )}
-            </KeyboardAwareScrollView>
-          </View>
-        </View>
-      </Modal>
+      <PopupSheet visible={editing !== null} onClose={closeEditor} darkSurface>
+        <KeyboardAwareScrollView
+          contentContainerClassName="pt-1"
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          {challenge ? (
+            <PortalChallengeStep
+              mode={challenge.mode}
+              code={code}
+              error={error}
+              loading={loading}
+              onCodeChange={setCode}
+              onSubmit={() => void submit()}
+              onUseBackupCode={() =>
+                setChallenge(
+                  challenge ? { ...challenge, mode: "backupCode" } : null,
+                )
+              }
+            />
+          ) : (
+            <LoginCredentialsStep
+              accountLabel={
+                editing === "lms" ? "LMS account" : "Attendance account"
+              }
+              identifier={identifier}
+              identifierLabel={
+                editing === "lms" ? "Roll number" : "Institute email"
+              }
+              identifierType={
+                editing === "lms" ? "default" : "email-address"
+              }
+              password={password}
+              error={error}
+              loading={loading}
+              submitLabel="Validate and save"
+              onIdentifierChange={setIdentifier}
+              onPasswordChange={setPassword}
+              onSubmit={() => void submit()}
+            />
+          )}
+        </KeyboardAwareScrollView>
+      </PopupSheet>
     </>
   );
 }

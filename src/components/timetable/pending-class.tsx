@@ -12,11 +12,11 @@ export function PendingClass({ period }: { period: PendingPeriod }) {
   const theme = dark ? Colors.dark : Colors.light;
   const [expanded, setExpanded] = useState(false);
   const { group } = period;
-  const accent = dark ? "#FCD179" : "#8C5000";
+  const accent = theme.amberInk;
   return (
     <View
-      className="ml-0.5 flex-1 rounded-2xl border border-dashed px-3 py-2"
-      style={{ backgroundColor: Colors.accent + "10", borderColor: Colors.accent + "99" }}
+      className="ml-0.5 flex-1 rounded-2xl border px-3 py-2"
+      style={{ backgroundColor: Colors.accent + "10", borderColor: Colors.accent + "40" }}
     >
       <Pressable
         accessibilityRole="button"

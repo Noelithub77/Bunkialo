@@ -1,6 +1,5 @@
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
-import { SlotConflictModal } from "@/components/modals/slot-conflict-modal";
 import { Colors } from "@/constants/theme";
 import { useBunkActions } from "@/hooks/use-bunk-actions";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -25,10 +24,8 @@ import {
 import { AddBunkModal } from "../add-bunk-modal";
 import { ChangesModal } from "../changes-modal";
 import { CourseEditModal } from "../course-edit-modal";
-import { CreateCourseModal } from "../create-course-modal";
-import { DLInputModal } from "../dl-input-modal";
+import { AttendanceNoteModal } from "../attendance-note-modal";
 import { DutyLeaveModal } from "../duty-leave-modal";
-import { PresenceInputModal } from "../presence-input-modal";
 import { UnifiedCourseCard } from "../unified-course-card";
 import { UnknownStatusModal } from "../unknown-status-modal";
 
@@ -39,6 +36,8 @@ const getEffectiveCoursePercentage = (
 
   return course.percentage;
 };
+
+const CourseSeparator = () => <View className="h-4" />;
 
 export const CoursesContent = () => {
   const colorScheme = useColorScheme();
@@ -70,10 +69,6 @@ export const CoursesContent = () => {
     handleAddBunk,
     handleCreateCourse,
     handleDeleteCourse,
-    handleResolveConflict,
-    handleResolveAllPreferred,
-    conflicts,
-    handleRevertConflict,
   } = useCourseActions();
 
   const visibleAttendanceCourses = useMemo(
@@ -136,7 +131,6 @@ export const CoursesContent = () => {
 
   // modal visibility checks
   const isCourseEditVisible = activeModal?.type === "course-edit";
-  const isAddBunkVisible = activeModal?.type === "add-bunk";
   const isCreateCourseVisible = activeModal?.type === "create-course";
   const isChangesVisible = activeModal?.type === "changes";
   const isDLInputBunkVisible = activeModal?.type === "dl-input-bunk";
@@ -144,7 +138,6 @@ export const CoursesContent = () => {
     activeModal?.type === "presence-input-bunk";
   const isDutyLeaveListVisible = activeModal?.type === "duty-leave-list";
   const isUnknownStatusVisible = activeModal?.type === "unknown-status";
-  const isSlotConflictVisible = activeModal?.type === "slot-conflict";
   const isConfirmVisible =
     activeModal?.type === "confirm-remove-dl" ||
     activeModal?.type === "confirm-remove-present" ||
@@ -242,18 +235,13 @@ export const CoursesContent = () => {
                 updateBunkNote(courseId, bunkId, note)
               }
               onShowUnknown={() => openModal({ type: "unknown-status" })}
-              onDeleteCustomCourse={() => {
-                if (bunkData?.isCustomCourse) {
-                  handleDeleteCourse(courseId);
-                }
-              }}
             />
           );
         }}
         ListFooterComponent={renderFooter}
         ListEmptyComponent={renderEmpty}
         contentContainerClassName="p-4 pb-[100px]"
-        ItemSeparatorComponent={() => <View className="h-4" />}
+        ItemSeparatorComponent={CourseSeparator}
         refreshControl={
           <RefreshControl
             enabled={Platform.OS !== "web" && refreshGesture.enabled}
@@ -264,38 +252,28 @@ export const CoursesContent = () => {
         }
       />
 
-      <CourseEditModal
-        visible={isCourseEditVisible}
-        course={activeModal?.type === "course-edit" ? activeModal.course : null}
-        onClose={closeModal}
-        onSave={handleSaveCourse}
-        onDelete={(course) => handleDeleteCourse(course.courseId)}
-      />
+      {(isCourseEditVisible || isCreateCourseVisible) && (
+        <CourseEditModal
+          course={activeModal?.type === "course-edit" ? activeModal.course : null}
+          onClose={closeModal}
+          onCreate={handleCreateCourse}
+          onSave={handleSaveCourse}
+          onDelete={(course) => handleDeleteCourse(course.courseId)}
+        />
+      )}
 
-      <AddBunkModal
-        visible={isAddBunkVisible}
-        courseName={
-          activeModal?.type === "add-bunk"
-            ? getDisplayName(activeModal.course)
-            : ""
-        }
-        onClose={closeModal}
-        onAdd={(date, timeSlot, note) => {
-          if (activeModal?.type === "add-bunk") {
-            handleAddBunk(activeModal.course, date, timeSlot, note);
-          }
-        }}
-      />
-
-      <CreateCourseModal
-        visible={isCreateCourseVisible}
-        onClose={closeModal}
-        onSave={handleCreateCourse}
-      />
+      {activeModal?.type === "add-bunk" && (
+        <AddBunkModal
+          courseName={getDisplayName(activeModal.course)}
+          onClose={closeModal}
+          onAdd={(date, timeSlot, note) => handleAddBunk(activeModal.course, date, timeSlot, note)}
+        />
+      )}
 
       <ChangesModal visible={isChangesVisible} onClose={closeModal} />
 
-      <DLInputModal
+      <AttendanceNoteModal
+        kind="duty-leave"
         visible={isDLInputBunkVisible}
         onClose={closeModal}
         onConfirm={(note) => {
@@ -308,7 +286,8 @@ export const CoursesContent = () => {
         }}
       />
 
-      <PresenceInputModal
+      <AttendanceNoteModal
+        kind="presence"
         visible={isPresenceInputBunkVisible}
         onClose={closeModal}
         onConfirm={(note) => {
@@ -340,15 +319,6 @@ export const CoursesContent = () => {
         onConfirmAbsent={(courseId, record) => {
           applyUnknownAbsent(courseId, record);
         }}
-      />
-
-      <SlotConflictModal
-        visible={isSlotConflictVisible && conflicts.length > 0}
-        conflicts={conflicts}
-        onResolve={handleResolveConflict}
-        onResolveAllPreferred={handleResolveAllPreferred}
-        onRevertConflict={handleRevertConflict}
-        onClose={closeModal}
       />
 
       <ConfirmModal

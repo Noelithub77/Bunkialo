@@ -19,10 +19,8 @@ const courseColor = (courseId: string): string => {
   return timetableColor(courseId, course?.config?.color);
 };
 
-const currentSlots = (includeManual: boolean): WearTimetableSlot[] =>
-  useTimetableStore.getState().slots
-    .filter((slot) => includeManual || !slot.isManual)
-    .map((slot) => ({
+const currentSlots = (): WearTimetableSlot[] =>
+  useTimetableStore.getState().slots.map((slot) => ({
     id: slot.id,
     courseId: slot.courseId,
     courseName: slot.courseName,
@@ -39,7 +37,7 @@ export const buildWearTimetablePayload = (
   version: 1,
   source,
   updatedAt: Date.now(),
-  slots: source === "template" ? [] : currentSlots(source === "manual"),
+  slots: source === "template" ? [] : currentSlots(),
 });
 
 export const syncWearTimetable = async (

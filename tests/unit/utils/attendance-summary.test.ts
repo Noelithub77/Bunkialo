@@ -47,7 +47,6 @@ const course = (courseId: string, bunks: BunkRecord[]): CourseBunkData => ({
   bunks,
   isConfigured: false,
   isCustomCourse: false,
-  manualSlots: [],
 });
 
 describe("attendance summary", () => {

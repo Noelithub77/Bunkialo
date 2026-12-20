@@ -1,3 +1,4 @@
+import { COLLEGE_URL } from "@/constants/dashboard";
 import { Linking } from "react-native";
 import { router } from "expo-router";
 import type { FabMenuItem } from "@/components/shared/fab-menu";
@@ -33,7 +34,7 @@ function getLauncherLinks(username: string | null): LauncherItem[] {
           url: username?.startsWith("2024") ? GATEPASS_URL : OUTPASS_URL,
         },
         FEASTON,
-        { key: "allpyq", label: "AllPYQ", icon: "book-outline", url: "https://allpyq.in" },
+        { key: "allpyq", label: "AllPYQ", icon: "book-outline", url: COLLEGE_URL },
       ];
 
   return [

@@ -29,7 +29,11 @@ export const useWearTimetableStore = create<WearTimetableState>()(
         source: state.source,
         lastSyncedAt: state.lastSyncedAt,
       }),
-      onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        if (state.source !== "template") state.setSource("account");
+        state.setHasHydrated(true);
+      },
     },
   ),
 );

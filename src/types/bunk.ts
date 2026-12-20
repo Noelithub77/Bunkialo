@@ -2,8 +2,6 @@
  * Bunk management types
  */
 
-import type { DayOfWeek, ManualSlot, SessionType } from "./timetable";
-
 export type BunkSource = "attendancePortal" | "lms" | "user";
 
 export interface BunkRecord {
@@ -24,7 +22,6 @@ export interface CourseConfig {
   alias: string;
   courseCode: string;
   color: string;
-  overrideLmsSlots: boolean;
 }
 
 export type HiddenCourseReason = "manual" | "auto-semester";
@@ -44,7 +41,6 @@ export interface CourseBunkData {
   bunks: BunkRecord[];
   isConfigured: boolean;
   isCustomCourse: boolean;
-  manualSlots: ManualSlot[];
 }
 
 export interface CourseAttendanceSnapshot {
@@ -89,12 +85,4 @@ export interface CustomCourseInput {
   alias: string;
   credits: number;
   color: string;
-  slots: Omit<ManualSlot, "id">[];
-}
-
-export interface ManualSlotInput {
-  dayOfWeek: DayOfWeek;
-  startTime: string;
-  endTime: string;
-  sessionType: SessionType;
 }

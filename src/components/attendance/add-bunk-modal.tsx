@@ -1,20 +1,18 @@
-import { useState, useEffect } from "react";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { PopupSheet } from "@/components/ui/popup-sheet";
+import { useState } from "react";
 import {
   View,
   Text,
-  Modal,
   Pressable,
-  ScrollView,
 } from "react-native";
 import { Calendar, DateData } from "react-native-calendars";
-import { Ionicons } from "@expo/vector-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Colors, CalendarTheme } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
 interface AddBunkModalProps {
-  visible: boolean;
   courseName: string;
   onClose: () => void;
   onAdd: (date: string, timeSlot: string, note: string) => void;
@@ -60,7 +58,6 @@ const formatDateForRecord = (dateString: string, timeSlot: string): string => {
 };
 
 export function AddBunkModal({
-  visible,
   courseName,
   onClose,
   onAdd,
@@ -74,13 +71,7 @@ export function AddBunkModal({
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [note, setNote] = useState("");
 
-  useEffect(() => {
-    if (visible) {
-      setSelectedDate(null);
-      setSelectedSlot(null);
-      setNote("");
-    }
-  }, [visible]);
+  const [today] = useState(() => new Date().toISOString().split("T")[0]);
 
   const handleAdd = () => {
     if (selectedDate && selectedSlot) {
@@ -93,146 +84,124 @@ export function AddBunkModal({
   const canAdd = selectedDate && selectedSlot;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View className="flex-1 items-center justify-center">
-        <Pressable className="absolute inset-0 bg-black/60" onPress={onClose} />
-        <View
-          className="w-[92%] max-w-[400px] max-h-[85%] rounded-2xl p-6"
-          style={{ backgroundColor: theme.background }}
+    <PopupSheet onClose={onClose} title="Add bunk" icon="calendar-outline">
+      <Text
+        className="mt-1 mb-4 text-[13px]"
+        style={{ color: theme.textSecondary }}
+      >
+        {courseName}
+      </Text>
+
+      <KeyboardAwareScrollView
+        bottomOffset={32}
+        keyboardShouldPersistTaps="handled"
+        className="flex-grow-0"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* calendar */}
+        <Text
+          className="mb-2 text-[13px] font-medium"
+          style={{ color: theme.text }}
         >
-          {/* header */}
-          <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-semibold" style={{ color: theme.text }}>
-              Add Bunk
-            </Text>
-            <Pressable onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={24} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-
-          <Text
-            className="mt-1 mb-4 text-[13px]"
-            style={{ color: theme.textSecondary }}
-            numberOfLines={1}
-          >
-            {courseName}
-          </Text>
-
-          <ScrollView
-            className="flex-grow-0"
-            showsVerticalScrollIndicator={false}
-          >
-            {/* calendar */}
-            <Text
-              className="mb-2 text-[13px] font-medium"
-              style={{ color: theme.text }}
-            >
-              Select Date
-            </Text>
-            <View
-              className="overflow-hidden rounded-xl border"
-              style={{ borderColor: theme.border }}
-            >
-              <Calendar
-                onDayPress={(day: DateData) => setSelectedDate(day.dateString)}
-                markedDates={
-                  selectedDate
-                    ? {
-                        [selectedDate]: {
-                          selected: true,
-                          selectedColor: Colors.status.info,
-                        },
-                      }
-                    : {}
-                }
-                maxDate={new Date().toISOString().split("T")[0]}
-                theme={{
-                  calendarBackground: "transparent",
-                  dayTextColor: calTheme.dayTextColor,
-                  textDisabledColor: calTheme.textDisabledColor,
-                  monthTextColor: calTheme.monthTextColor,
-                  arrowColor: calTheme.arrowColor,
-                  todayTextColor: calTheme.todayTextColor,
-                  textDayFontSize: 14,
-                  textMonthFontSize: 14,
-                  textMonthFontWeight: "600",
-                }}
-              />
-            </View>
-
-            {/* time slots */}
-            <Text
-              className="mb-2 mt-4 text-[13px] font-medium"
-              style={{ color: theme.text }}
-            >
-              Select Time Slot
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {TIME_SLOTS.map((slot) => {
-                const isSelected = selectedSlot === slot;
-                return (
-                  <Pressable
-                    key={slot}
-                    onPress={() => setSelectedSlot(slot)}
-                    className="rounded-lg border px-2 py-1"
-                    style={[
-                      { borderColor: theme.border },
-                      isSelected && {
-                        backgroundColor: Colors.status.info,
-                        borderColor: Colors.status.info,
-                      },
-                    ]}
-                  >
-                    <Text
-                      className="text-[12px]"
-                      style={[
-                        { color: theme.textSecondary },
-                        isSelected && {
-                          color: Colors.white,
-                          fontWeight: "500",
-                        },
-                      ]}
-                    >
-                      {slot}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {/* note */}
-            <View className="mt-4">
-              <Input
-                label="Note (optional)"
-                placeholder="e.g. Sick leave"
-                value={note}
-                onChangeText={setNote}
-              />
-            </View>
-          </ScrollView>
-
-          {/* actions */}
-          <View className="mt-6 w-full flex-row gap-2">
-            <Button
-              title="Cancel"
-              variant="secondary"
-              onPress={onClose}
-              className="flex-1"
-            />
-            <Button
-              title="Add Bunk"
-              onPress={handleAdd}
-              disabled={!canAdd}
-              className="flex-1"
-            />
-          </View>
+          Date
+        </Text>
+        <View
+          className="overflow-hidden rounded-xl border"
+          style={{ borderColor: theme.border }}
+        >
+          <Calendar
+            onDayPress={(day: DateData) => setSelectedDate(day.dateString)}
+            markedDates={
+              selectedDate
+                ? {
+                    [selectedDate]: {
+                      selected: true,
+                      selectedColor: Colors.status.info,
+                    },
+                  }
+                : {}
+            }
+            maxDate={today}
+            theme={{
+              calendarBackground: "transparent",
+              dayTextColor: calTheme.dayTextColor,
+              textDisabledColor: calTheme.textDisabledColor,
+              monthTextColor: calTheme.monthTextColor,
+              arrowColor: calTheme.arrowColor,
+              todayTextColor: calTheme.todayTextColor,
+              textDayFontSize: 14,
+              textMonthFontSize: 14,
+              textMonthFontWeight: "600",
+            }}
+          />
         </View>
+
+        {/* time slots */}
+        <Text
+          className="mb-2 mt-4 text-[13px] font-medium"
+          style={{ color: theme.text }}
+        >
+          Time
+        </Text>
+        <View className="flex-row flex-wrap gap-2">
+          {TIME_SLOTS.map((slot) => {
+            const isSelected = selectedSlot === slot;
+            return (
+              <Pressable
+                key={slot}
+                onPress={() => setSelectedSlot(slot)}
+                className="min-h-11 justify-center rounded-full border px-3 py-2"
+                style={[
+                  { borderColor: theme.border },
+                  isSelected && {
+                    backgroundColor: theme.amberSoft,
+                    borderColor: theme.amberSoft,
+                  },
+                ]}
+              >
+                <Text
+                  className="text-[12px]"
+                  style={[
+                    { color: theme.textSecondary },
+                    isSelected && {
+                      color: theme.amberInk,
+                      fontWeight: "500",
+                    },
+                  ]}
+                >
+                  {slot}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* note */}
+        <View className="mt-4">
+          <Input
+            label="Note (optional)"
+            placeholder="e.g. Sick leave"
+            value={note}
+            onChangeText={setNote}
+          />
+        </View>
+      </KeyboardAwareScrollView>
+
+      {/* actions */}
+      <View className="mt-6 w-full flex-row gap-2">
+        <Button
+          title="Cancel"
+          variant="secondary"
+          onPress={onClose}
+          className="flex-1"
+        />
+        <Button
+          title="Add bunk"
+          onPress={handleAdd}
+          disabled={!canAdd}
+          className="flex-1"
+        />
       </View>
-    </Modal>
+    </PopupSheet>
   );
 }

@@ -23,7 +23,6 @@ import {
   buildPairConflictId,
   isOutlierCandidate,
   makeTimetableId,
-  mergeTimetableSlots,
   rankSlotForConflict,
   slotResolutionKey,
   timesOverlap,
@@ -90,9 +89,6 @@ export const useTimetableStore = create<TimetableStoreState>()(
           const bunkCourse = bunkCourses.find(
             (c) => c.courseId === course.courseId,
           );
-          const overrideLmsSlots =
-            bunkCourse?.config?.overrideLmsSlots ?? false;
-          if (overrideLmsSlots) continue;
           const displayName =
             bunkCourse?.config?.alias || extractCourseName(course.courseName);
 
@@ -158,8 +154,6 @@ export const useTimetableStore = create<TimetableStoreState>()(
                 startTime: alternative.startTime,
                 endTime: alternative.endTime,
                 sessionType: alternative.sessionType,
-                isManual: false,
-                isCustomCourse: false,
               },
               stats: outlierStats,
               resolvedChoice: resolvedOutlier ?? "ignore",
@@ -265,8 +259,6 @@ export const useTimetableStore = create<TimetableStoreState>()(
               startTime: candidate.startTime,
               endTime: candidate.endTime,
               sessionType: candidate.sessionType,
-              isManual: false,
-              isCustomCourse: false,
             });
             autoSlotStatsMap.set(key, {
               occurrenceCount: candidate.occurrenceCount,
@@ -278,40 +270,13 @@ export const useTimetableStore = create<TimetableStoreState>()(
           }
         }
 
-        const manualSlots: TimetableSlot[] = [];
-
-        for (const course of bunkCourses) {
-          if (!course.isCustomCourse && hiddenCourses[course.courseId])
-            continue;
-          if (!course.manualSlots || course.manualSlots.length === 0) continue;
-
-          const displayName =
-            course.config?.alias || extractCourseName(course.courseName);
-
-          for (const slot of course.manualSlots) {
-            manualSlots.push({
-              id: slot.id,
-              courseId: course.courseId,
-              courseName: displayName,
-              dayOfWeek: slot.dayOfWeek,
-              startTime: slot.startTime,
-              endTime: slot.endTime,
-              sessionType: slot.sessionType,
-              isManual: true,
-              isCustomCourse: course.isCustomCourse,
-            });
-          }
-        }
-
-        const mergedSlots = mergeTimetableSlots(
-          [...published, ...autoSlotMap.values()],
-          manualSlots,
+        const mergedSlots = [...published, ...autoSlotMap.values()].sort((a, b) =>
+          a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime),
         );
 
         const getSlotStats = (
           slot: TimetableSlot,
         ): SlotOccurrenceStats | undefined => {
-          if (slot.isManual) return undefined;
           return autoSlotStatsMap.get(
             autoSlotStoreKey(slot.courseId, slot.dayOfWeek, slot.startTime),
           );
@@ -502,6 +467,13 @@ export const useTimetableStore = create<TimetableStoreState>()(
     {
       name: "timetable-storage-sqlite-v1",
       storage: createJSONStorage(() => zustandStorage),
+      // Discard old generated slots, including manual entries. Keep setup and resolutions.
+      version: 1,
+      migrate: (saved) => ({
+        ...(typeof saved === "object" && saved !== null ? saved : {}),
+        slots: [],
+        conflicts: [],
+      }),
       partialize: (state) => ({
         account: state.account,
         even2027: state.even2027,

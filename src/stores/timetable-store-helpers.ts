@@ -26,7 +26,7 @@ export const autoSlotStoreKey = (
 ): string => `${courseId}-${dayOfWeek}-${startTime}`;
 
 export const slotResolutionKey = (slot: TimetableSlot): string =>
-  `${slot.courseId}-${slot.dayOfWeek}-${slot.startTime}-${slot.endTime}-${slot.sessionType}-${slot.isManual ? "manual" : "auto"}`;
+  `${slot.courseId}-${slot.dayOfWeek}-${slot.startTime}-${slot.endTime}-${slot.sessionType}-auto`;
 
 export const buildPairConflictId = (
   first: TimetableSlot,
@@ -54,21 +54,6 @@ export const isOutlierCandidate = (
   occurrenceCount: number,
   totalWeekSpanCount: number,
 ): boolean => occurrenceCount / Math.max(totalWeekSpanCount, 1) <= 0.34;
-
-export const mergeTimetableSlots = (
-  automatic: TimetableSlot[],
-  manual: TimetableSlot[],
-): TimetableSlot[] => {
-  const byKey = new Map<string, TimetableSlot>();
-  for (const slot of [...automatic, ...manual]) {
-    byKey.set(`${slot.dayOfWeek}-${slot.startTime}-${slot.courseId}`, slot);
-  }
-  return [...byKey.values()].sort((first, second) =>
-    first.dayOfWeek === second.dayOfWeek
-      ? first.startTime.localeCompare(second.startTime)
-      : first.dayOfWeek - second.dayOfWeek,
-  );
-};
 
 export const getCurrentAndNextClass = (
   slots: TimetableSlot[],

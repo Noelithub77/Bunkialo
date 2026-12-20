@@ -1,3 +1,5 @@
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useBunkStore } from "@/stores/bunk-store";
@@ -16,44 +18,56 @@ import { Ionicons } from "@expo/vector-icons";
 import { format } from "date-fns";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
-import {
-  documentDirectory,
-  readAsStringAsync,
-  writeAsStringAsync,
-} from "expo-file-system/legacy";
-import { isAvailableAsync, shareAsync } from "expo-sharing";
+import { readAsStringAsync } from "expo-file-system/legacy";
+import { exportFile } from "@/services/export-file";
+import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
-  Modal,
-  Platform,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from "react-native";
 
 interface BunkTransferModalProps {
-  visible: boolean;
   onClose: () => void;
   scope: BunkTransferScope;
   courses: CourseBunkData[];
-  allowImport?: boolean;
+}
+
+function MiniActionButton(props: {
+  title: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+}) {
+  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={props.disabled}
+      className="min-h-14 flex-row items-center gap-3 rounded-xl px-4 py-2 active:opacity-70"
+      style={{ backgroundColor: theme.group, opacity: props.disabled ? 0.55 : 1 }}
+      onPress={props.onPress}
+    >
+      {props.loading
+        ? <ActivityIndicator size="small" color={theme.amberInk} />
+        : <Ionicons name={props.icon} size={20} color={theme.amberInk} />}
+      <Text className="shrink text-sm font-medium" style={{ color: theme.text }}>{props.title}</Text>
+    </Pressable>
+  );
 }
 
 export const BunkTransferModal = ({
-  visible,
   onClose,
   scope,
   courses,
-  allowImport = true,
 }: BunkTransferModalProps) => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
-  const accent = Colors.accent;
 
   const [inputText, setInputText] = useState("");
   const [isBusy, setIsBusy] = useState(false);
@@ -66,9 +80,8 @@ export const BunkTransferModal = ({
     | "import-clipboard"
     | "import-paste"
   >(null);
-  const [activeSubTab, setActiveSubTab] = useState<"export" | "import">(
-    allowImport ? "export" : "export",
-  );
+  const [activeSubTab, setActiveSubTab] = useState<"export" | "import">("export");
+  const [pendingImport, setPendingImport] = useState<{ message: string; apply: () => void } | null>(null);
 
   const { addBunk, markAsDutyLeave, removeDutyLeave } = useBunkStore();
 
@@ -79,113 +92,11 @@ export const BunkTransferModal = ({
     Toast.show(message, { type, position: "top" });
   };
 
-  const MiniActionButton = (props: {
-    title: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    onPress: () => void;
-    disabled?: boolean;
-    loading?: boolean;
-    className?: string;
-  }) => {
-    const bg = theme.backgroundSecondary;
-    const border = theme.border;
-
-    return (
-      <Pressable
-        onPress={props.onPress}
-        disabled={props.disabled}
-        className={`h-14 flex-row items-center justify-start gap-3 rounded-2xl border px-4 ${props.className ?? ""}`}
-        style={({ pressed }) => [
-          { backgroundColor: bg, borderColor: border },
-          pressed && !props.disabled ? { transform: [{ scale: 0.985 }] } : null,
-          props.disabled ? { opacity: 0.55 } : null,
-          // Minimal lift so it reads like a tappable control.
-          Platform.select({
-            ios: {
-              shadowColor: "#000",
-              shadowOpacity: isDark ? 0.18 : 0.07,
-              shadowRadius: 12,
-              shadowOffset: { width: 0, height: 6 },
-            },
-            android: { elevation: isDark ? 2 : 1 },
-            default: {},
-          }),
-        ]}
-      >
-        <View
-          className="h-9 w-9 items-center justify-center rounded-xl border"
-          style={{
-            borderColor: theme.border,
-            backgroundColor: theme.background,
-          }}
-        >
-          {props.loading ? (
-            <ActivityIndicator size="small" color={theme.textSecondary} />
-          ) : (
-            <Ionicons name={props.icon} size={18} color={theme.textSecondary} />
-          )}
-        </View>
-        <Text
-          className="text-[14px] font-semibold"
-          style={{ color: theme.text }}
-        >
-          {props.title}
-        </Text>
-      </Pressable>
-    );
-  };
-
   const rows = useMemo(
     () => buildBunkTransferRows(courses, scope),
     [courses, scope],
   );
-  const rowCountLabel = useMemo(() => {
-    if (rows.length === 0) return "No rows";
-    if (rows.length === 1) return "1 row";
-    return `${rows.length} rows`;
-  }, [rows.length]);
-
-  const title =
-    scope === "duty-leave"
-      ? allowImport
-        ? "Duty Leave Export / Import"
-        : "Duty Leave Export"
-      : allowImport
-        ? "All Bunks Export / Import"
-        : "All Bunks Export";
-
-  const subtitle = useMemo(() => {
-    const scopeLabel = scope === "duty-leave" ? "Duty Leaves" : "All Bunks";
-    return allowImport
-      ? `${scopeLabel} - ${rowCountLabel}`
-      : `${scopeLabel} - ${rowCountLabel}`;
-  }, [allowImport, rowCountLabel, scope]);
-
-  const writeAndShare = async (
-    content: string,
-    fileName: string,
-    mimeType: string,
-  ) => {
-    const canShare = await isAvailableAsync();
-    if (!canShare) {
-      showToast("Sharing not available on this device.", "warning");
-      return;
-    }
-
-    if (!documentDirectory) {
-      const message = "documentDirectory is unavailable on this platform.";
-      showToast(message, "error");
-      throw new Error(message);
-    }
-
-    const filePath = `${documentDirectory}${fileName}`;
-    await writeAsStringAsync(filePath, content);
-    await shareAsync(filePath, {
-      mimeType,
-      dialogTitle: "Export bunk data",
-      UTI: Platform.OS === "ios" ? "public.data" : undefined,
-    });
-  };
+  const title = scope === "duty-leave" ? "Duty leave" : "All bunks";
 
   const handleExportCsv = async () => {
     if (rows.length === 0) {
@@ -195,7 +106,7 @@ export const BunkTransferModal = ({
     setIsBusy(true);
     setBusyAction("export-csv");
     try {
-      await writeAndShare(rowsToCsv(rows), `bunkialo-${scope}.csv`, "text/csv");
+      await exportFile(rowsToCsv(rows), `bunkialo-${scope}.csv`, "text/csv");
       showToast("Exported CSV.", "success");
     } catch (err: unknown) {
       const message =
@@ -217,7 +128,7 @@ export const BunkTransferModal = ({
     setIsBusy(true);
     setBusyAction("export-excel");
     try {
-      await writeAndShare(
+      await exportFile(
         rowsToExcelXml(rows),
         `bunkialo-${scope}.xls`,
         "application/vnd.ms-excel",
@@ -395,10 +306,7 @@ export const BunkTransferModal = ({
           ? `This import will remove Duty Leave from 1 bunk.\n\nExample: ${example.courseName} on ${example.date} (${example.slot})`
           : `This import will remove Duty Leave from ${destructiveRemovals.length} bunks.\n\nExample: ${example.courseName} on ${example.date} (${example.slot})`;
 
-      Alert.alert("Confirm import", message, [
-        { text: "Cancel", style: "cancel" },
-        { text: "Continue", style: "destructive", onPress: applyOps },
-      ]);
+      setPendingImport({ message, apply: applyOps });
       return;
     }
 
@@ -429,7 +337,8 @@ export const BunkTransferModal = ({
       });
 
       if (result.canceled || result.assets.length === 0) return;
-      const content = await readAsStringAsync(result.assets[0].uri);
+      const [asset] = result.assets;
+      const content = asset.file ? await asset.file.text() : await readAsStringAsync(asset.uri);
       handleApplyImport(content);
     } catch {
       showToast("Import failed: could not read file.", "error");
@@ -440,249 +349,116 @@ export const BunkTransferModal = ({
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <Pressable
-        className="flex-1 justify-end"
-        style={{
-          backgroundColor: isDark ? "rgba(0,0,0,0.6)" : "rgba(0,0,0,0.45)",
-        }}
-        onPress={onClose}
+    <PopupSheet onClose={onClose} title={title} icon={scope === "duty-leave" ? "briefcase-outline" : "calendar-outline"}>
+      <KeyboardAwareScrollView
+        bottomOffset={32}
+        contentContainerClassName="gap-3 pb-5"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <Pressable
-          className="max-h-[90%] overflow-hidden rounded-t-[28px] border px-4 pt-3 pb-6"
-          style={{
-            backgroundColor: theme.background,
-            borderColor: theme.border,
-          }}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="items-center">
-            <View
-              className="mb-3 h-1.5 w-10 rounded-full"
-              style={{
-                backgroundColor: isDark ? Colors.gray[700] : Colors.gray[300],
-              }}
+        <View className="flex-row gap-1 rounded-2xl p-1" style={{ backgroundColor: theme.group }}>
+          {(["export", "import"] as const).map((tab) => (
+            <Pressable
+              key={tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === activeSubTab }}
+              onPress={() => setActiveSubTab(tab)}
+              className="min-h-11 flex-1 items-center justify-center rounded-xl"
+              style={{ backgroundColor: tab === activeSubTab ? theme.amberSoft : "transparent" }}
+            >
+              <Text className="font-semibold" style={{ color: tab === activeSubTab ? theme.amberInk : theme.text }}>
+                {tab === "export" ? "Export" : "Import"}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {activeSubTab === "export" && (
+          <View className="gap-2">
+            <MiniActionButton
+              title="Export CSV"
+              icon="document-text-outline"
+              onPress={handleExportCsv}
+              disabled={isBusy}
+              loading={busyAction === "export-csv"}
+            />
+            <MiniActionButton
+              title="Export Excel"
+              icon="grid-outline"
+              onPress={handleExportExcel}
+              disabled={isBusy}
+              loading={busyAction === "export-excel"}
+            />
+            <MiniActionButton
+              title="Copy to clipboard"
+              icon="copy-outline"
+              onPress={handleCopy}
+              disabled={isBusy}
+              loading={busyAction === "copy"}
             />
           </View>
+        )}
 
-          <View className="mb-3 flex-row items-start justify-between">
-            <View className="flex-1 pr-3">
-              <View className="flex-row items-center gap-2">
-                <View
-                  className="h-9 w-9 items-center justify-center rounded-xl border"
-                  style={{
-                    borderColor: theme.border,
-                    backgroundColor: theme.backgroundSecondary,
-                  }}
-                >
-                  <Ionicons
-                    name={
-                      scope === "duty-leave"
-                        ? "briefcase-outline"
-                        : "calendar-outline"
-                    }
-                    size={18}
-                    color={accent}
-                  />
-                </View>
-                <View className="flex-1">
-                  <Text
-                    className="text-[16px] font-semibold"
-                    style={{ color: theme.text }}
-                  >
-                    {title}
-                  </Text>
-                  <Text
-                    className="text-[12px]"
-                    style={{ color: theme.textSecondary }}
-                  >
-                    {subtitle}
-                  </Text>
-                </View>
-              </View>
-            </View>
+        {activeSubTab === "import" && (
+          <View className="gap-2">
+            <MiniActionButton
+              title="Import file"
+              icon="cloud-upload-outline"
+              onPress={handleImportFile}
+              disabled={isBusy}
+              loading={busyAction === "import-file"}
+            />
+            <MiniActionButton
+              title="Clipboard"
+              icon="clipboard-outline"
+              onPress={handleImportClipboard}
+              disabled={isBusy}
+              loading={busyAction === "import-clipboard"}
+            />
 
-            <Pressable
-              onPress={onClose}
-              hitSlop={10}
-              className="h-10 w-10 items-center justify-center rounded-xl border"
+            <TextInput
+              placeholder="Paste export here"
+              placeholderTextColor={theme.textSecondary}
+              multiline
+              value={inputText}
+              onChangeText={setInputText}
+              className="min-h-[132px] w-full rounded-2xl border px-3 py-3 text-[13px]"
               style={{
                 borderColor: theme.border,
-                backgroundColor: theme.backgroundSecondary,
+                color: theme.text,
+                backgroundColor: theme.background,
+                textAlignVertical: "top",
               }}
-            >
-              <Ionicons name="close" size={18} color={theme.textSecondary} />
-            </Pressable>
+            />
+
+            <MiniActionButton
+              title="Import pasted data"
+              icon="checkmark-circle-outline"
+              onPress={() => {
+                setBusyAction("import-paste");
+                handleApplyImport(inputText);
+                setBusyAction(null);
+              }}
+              disabled={isBusy || inputText.trim().length === 0}
+              loading={busyAction === "import-paste"}
+            />
           </View>
-
-          <ScrollView
-            contentContainerClassName="gap-3 pb-5"
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View
-              className="flex-row rounded-2xl border p-1"
-              style={{
-                borderColor: theme.border,
-                backgroundColor: theme.backgroundSecondary,
-              }}
-            >
-              <Pressable
-                onPress={() => setActiveSubTab("export")}
-                className="flex-1 items-center justify-center rounded-xl py-2.5"
-                style={
-                  activeSubTab === "export"
-                    ? {
-                        backgroundColor: theme.background,
-                        borderColor: theme.border,
-                      }
-                    : undefined
-                }
-              >
-                <Text
-                  className="text-[13px] font-semibold"
-                  style={{
-                    color:
-                      activeSubTab === "export"
-                        ? theme.text
-                        : theme.textSecondary,
-                  }}
-                >
-                  Export
-                </Text>
-              </Pressable>
-
-              {allowImport && (
-                <Pressable
-                  onPress={() => setActiveSubTab("import")}
-                  className="flex-1 items-center justify-center rounded-xl py-2.5"
-                  style={
-                    activeSubTab === "import"
-                      ? {
-                          backgroundColor: theme.background,
-                          borderColor: theme.border,
-                        }
-                      : undefined
-                  }
-                >
-                  <Text
-                    className="text-[13px] font-semibold"
-                    style={{
-                      color:
-                        activeSubTab === "import"
-                          ? theme.text
-                          : theme.textSecondary,
-                    }}
-                  >
-                    Import
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-
-            {activeSubTab === "export" && (
-              <View
-                className="rounded-3xl border p-3"
-                style={{
-                  borderColor: theme.border,
-                  backgroundColor: theme.backgroundSecondary,
-                }}
-              >
-                <View className="flex-row flex-wrap gap-3">
-                  <MiniActionButton
-                    title="Export CSV"
-                    icon="document-text-outline"
-                    onPress={handleExportCsv}
-                    disabled={isBusy}
-                    loading={busyAction === "export-csv"}
-                    className="min-w-[48%] flex-1"
-                  />
-                  <MiniActionButton
-                    title="Export Excel"
-                    icon="grid-outline"
-                    onPress={handleExportExcel}
-                    disabled={isBusy}
-                    loading={busyAction === "export-excel"}
-                    className="min-w-[48%] flex-1"
-                  />
-                  <MiniActionButton
-                    title="Copy to Clipboard"
-                    icon="copy-outline"
-                    onPress={handleCopy}
-                    disabled={isBusy}
-                    loading={busyAction === "copy"}
-                    className="w-full"
-                  />
-                </View>
-              </View>
-            )}
-
-            {allowImport && activeSubTab === "import" && (
-              <View
-                className="rounded-3xl border p-3"
-                style={{
-                  borderColor: theme.border,
-                  backgroundColor: theme.backgroundSecondary,
-                }}
-              >
-                <View className="flex-row flex-wrap gap-3">
-                  <MiniActionButton
-                    title="Import File"
-                    icon="cloud-upload-outline"
-                    onPress={handleImportFile}
-                    disabled={isBusy}
-                    loading={busyAction === "import-file"}
-                    className="min-w-[48%] flex-1"
-                  />
-                  <MiniActionButton
-                    title="Clipboard"
-                    icon="clipboard-outline"
-                    onPress={handleImportClipboard}
-                    disabled={isBusy}
-                    loading={busyAction === "import-clipboard"}
-                    className="min-w-[48%] flex-1"
-                  />
-
-                  <TextInput
-                    placeholder="Paste export here"
-                    placeholderTextColor={theme.textSecondary}
-                    multiline
-                    value={inputText}
-                    onChangeText={setInputText}
-                    className="min-h-[132px] w-full rounded-2xl border px-3 py-3 text-[13px]"
-                    style={{
-                      borderColor: theme.border,
-                      color: theme.text,
-                      backgroundColor: theme.background,
-                      textAlignVertical: "top",
-                    }}
-                  />
-
-                  <MiniActionButton
-                    title="Import Pasted Data"
-                    icon="checkmark-circle-outline"
-                    onPress={() => {
-                      setBusyAction("import-paste");
-                      handleApplyImport(inputText);
-                      setBusyAction(null);
-                    }}
-                    disabled={isBusy || inputText.trim().length === 0}
-                    loading={busyAction === "import-paste"}
-                    className="w-full"
-                  />
-                </View>
-              </View>
-            )}
-
-            {/* legacy layout removed */}
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        )}
+      </KeyboardAwareScrollView>
+      {pendingImport && (
+        <ConfirmModal
+          visible
+          title="Confirm import"
+          message={pendingImport.message}
+          confirmText="Import"
+          variant="destructive"
+          onCancel={() => setPendingImport(null)}
+          onConfirm={() => {
+            setPendingImport(null);
+            pendingImport.apply();
+          }}
+        />
+      )}
+    </PopupSheet>
   );
 };

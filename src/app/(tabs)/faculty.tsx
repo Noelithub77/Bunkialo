@@ -1,3 +1,4 @@
+import { PopupSheet } from "@/components/ui/popup-sheet";
 import { FacultyCard } from "@/components/faculty/faculty-card";
 import { Container } from "@/components/ui/container";
 import { SearchInput } from "@/components/ui/search-input";
@@ -20,15 +21,26 @@ import {
   ScrollView,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from "react-native";
+
+function HostelNames({ name }: { name: string }) {
+  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
+  return (
+    <View className="flex-1 flex-row flex-wrap gap-1.5">
+      {name.split("|").map((part) => (
+        <View key={part} className="max-w-full rounded-full px-3 py-1.5" style={{ backgroundColor: theme.sheet }}>
+          <Text className="text-sm font-medium" style={{ color: theme.text }}>{part.trim()}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 export default function FacultyScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
-  const { height: windowHeight } = useWindowDimensions();
 
   const {
     faculties,
@@ -181,7 +193,7 @@ export default function FacultyScreen() {
             >
               <View className="flex-row items-center justify-between pl-4 pr-2">
                 <Text
-                  className="text-[11px] font-semibold uppercase tracking-[0.5px]"
+                  className="text-[11px] font-semibold tracking-[0.5px]"
                   style={{ color: theme.textSecondary }}
                 >
                   Recent
@@ -257,117 +269,52 @@ export default function FacultyScreen() {
         {/* section labels */}
         {!isSearching && (
           <View className="mb-3 mt-5">
-            <Text
-              className="mb-1 text-[12px] font-semibold uppercase tracking-[0.5px]"
-              style={{ color: theme.textSecondary }}
-            >
-              Wardens
-            </Text>
+            <Text className="mb-2 text-base font-semibold" style={{ color: theme.text }}>Wardens</Text>
             <Pressable
-              className="min-h-12 flex-row items-center justify-between gap-3 rounded-xl border px-3 py-2.5"
-              style={{
-                backgroundColor: theme.backgroundSecondary,
-                borderColor: theme.border,
-              }}
+              className="min-h-14 flex-row items-center gap-2.5 rounded-2xl px-3 py-2.5 active:opacity-75"
+              style={{ backgroundColor: theme.group }}
               accessibilityRole="button"
-              accessibilityLabel={`Hostel: ${selectedHostel.name}`}
-              accessibilityState={{
-                expanded: hostelMenuOpen,
-                disabled: !hasHydrated,
-              }}
-              aria-expanded={hostelMenuOpen}
-              aria-disabled={!hasHydrated}
+              accessibilityLabel={`Hostel, ${selectedHostel.name.replaceAll(" | ", ", ")}`}
+              accessibilityState={{ expanded: hostelMenuOpen, disabled: !hasHydrated }}
               disabled={!hasHydrated}
               onPress={() => {
                 setIsSearchFocused(false);
                 Keyboard.dismiss();
-                setHostelMenuOpen((open) => !open);
+                setHostelMenuOpen(true);
               }}
             >
-              <Ionicons
-                name="home-outline"
-                size={18}
-                color={theme.textSecondary}
-              />
-              <Text
-                className="flex-1 text-[15px] font-semibold"
-                style={{ color: theme.text }}
-              >
-                {selectedHostel.name}
-              </Text>
-              <Ionicons
-                name={hostelMenuOpen ? "chevron-up" : "chevron-down"}
-                size={20}
-                color={theme.text}
-              />
+              <Ionicons name="home-outline" size={20} color={theme.amberInk} />
+              <HostelNames name={selectedHostel.name} />
+              <Ionicons name="chevron-down" size={18} color={theme.textSecondary} />
             </Pressable>
             {hostelMenuOpen && (
-              <ScrollView
-                className="mt-2 overflow-hidden rounded-2xl border"
-                accessibilityRole="radiogroup"
-                accessibilityLabel="Hostel groups"
-                style={{
-                  maxHeight: Math.min(360, Math.max(224, windowHeight * 0.43)),
-                  backgroundColor: theme.backgroundSecondary,
-                  borderColor: theme.border,
-                }}
-                nestedScrollEnabled
-                showsVerticalScrollIndicator
-                keyboardShouldPersistTaps="handled"
-              >
-                {hostelGroups.map((hostel, index) => {
-                  const isSelected = selectedHostel.id === hostel.id;
-                  return (
-                    <View key={hostel.id}>
-                      {index > 0 && (
-                        <View
-                          className="mx-4 h-px"
-                          style={{ backgroundColor: theme.border }}
-                        />
-                      )}
+              <PopupSheet title="Choose hostel" icon="home-outline" onClose={() => setHostelMenuOpen(false)}>
+                <ScrollView contentContainerClassName="gap-2" accessibilityRole="radiogroup">
+                  {hostelGroups.map((hostel) => {
+                    const selected = selectedHostel.id === hostel.id;
+                    return (
                       <Pressable
-                        className="m-1.5 min-h-14 flex-row items-center justify-between gap-3 rounded-xl px-3 py-3"
-                        style={{
-                          backgroundColor: isSelected
-                            ? isDark
-                              ? "#17243A"
-                              : "#EAF2FF"
-                            : "transparent",
-                        }}
-                        android_ripple={{ color: theme.border }}
+                        key={hostel.id}
                         accessibilityRole="radio"
-                        accessibilityLabel={hostel.name}
-                        accessibilityState={{
-                          checked: isSelected,
-                        }}
-                        aria-checked={isSelected}
+                        accessibilityState={{ checked: selected }}
+                        className="min-h-14 flex-row items-center gap-2 rounded-2xl p-3 active:opacity-70"
+                        style={{ backgroundColor: selected ? theme.amberSoft : theme.group }}
                         onPress={() => {
                           selectHostel(hostel.id);
                           setHostelMenuOpen(false);
                         }}
                       >
-                        <Text
-                          className={`flex-1 text-[14px] leading-[21px] ${isSelected ? "font-semibold" : "font-normal"}`}
-                          style={{ color: theme.text }}
-                        >
-                          {hostel.name}
-                        </Text>
+                        <HostelNames name={hostel.name} />
                         <Ionicons
-                          name={
-                            isSelected ? "checkmark-circle" : "ellipse-outline"
-                          }
-                          size={20}
-                          color={
-                            isSelected
-                              ? Colors.status.info
-                              : theme.textSecondary
-                          }
+                          name={selected ? "checkmark-circle" : "ellipse-outline"}
+                          size={22}
+                          color={selected ? theme.amberInk : theme.textSecondary}
                         />
                       </Pressable>
-                    </View>
-                  );
-                })}
-              </ScrollView>
+                    );
+                  })}
+                </ScrollView>
+              </PopupSheet>
             )}
           </View>
         )}
@@ -375,7 +322,7 @@ export default function FacultyScreen() {
         {isSearching && (
           <View className="mt-6">
             <Text
-              className="text-[13px] font-semibold uppercase tracking-[0.5px]"
+              className="text-[13px] font-semibold tracking-[0.5px]"
               style={{ color: theme.textSecondary }}
             >
               {searchResults.length} result

@@ -54,6 +54,12 @@ export const Colors = {
 
   // Theme colors
   light: {
+    sheet: "#FFFCF7",
+    sheetBorder: "#EDE5D9",
+    group: "#F4EFE7",
+    amberInk: "#844800",
+    amberSoft: "#FFE9BF",
+    dangerInk: "#AD2525",
     text: "#171717",
     textSecondary: "#525252",
     background: "#FFFFFF",
@@ -66,6 +72,12 @@ export const Colors = {
     tabIconSelected: "#171717",
   },
   dark: {
+    sheet: "#211F1C",
+    sheetBorder: "#3C3832",
+    group: "#302D29",
+    amberInk: "#FFC562",
+    amberSoft: "#49351C",
+    dangerInk: "#FF9993",
     text: "#FAFAFA",
     textSecondary: "#A3A3A3",
     background: "#000000",
@@ -88,14 +100,14 @@ export const Gradients = {
     header: ["#262626", "#171717"],
     button: ["#262626", "#171717"],
     overlay: ["rgba(0,0,0,0)", "rgba(0,0,0,0.8)"],
-    sheet: ["#181818", "#0B0B0B"] as const,
+    sheet: ["#2C261F", "#211F1C"] as const,
   },
   light: {
     card: ["#FFFFFF", "#F5F5F5"],
     header: ["#FAFAFA", "#F5F5F5"],
     button: ["#262626", "#171717"],
     overlay: ["rgba(255,255,255,0)", "rgba(255,255,255,0.8)"],
-    sheet: ["#FFFFFF", "#FAFAF7"] as const,
+    sheet: ["#FFF6E6", "#FFFCF7"] as const,
   },
 };
 
@@ -111,9 +123,9 @@ export const Spacing = {
 
 // Border radius
 export const Radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
+  sm: 10,
+  md: 16,
+  lg: 20,
   xl: 24,
   full: 9999,
 };

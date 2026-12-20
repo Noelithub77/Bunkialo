@@ -74,7 +74,7 @@ const StatusRow = ({
   theme: typeof Colors.light;
 }) => (
   <View className="flex-row items-center justify-between gap-3 py-2">
-    <Text className="text-xs font-medium uppercase" style={{ color: theme.textSecondary }}>
+    <Text className="text-xs font-medium" style={{ color: theme.textSecondary }}>
       {label}
     </Text>
     <Text

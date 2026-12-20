@@ -139,7 +139,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
           title: current.title,
           body:
             current.id === "allpyq-launch-2026-04"
-              ? "Topic-wise PYQs, trend insights, AI solutions, and adaptive learning guides are now live at allpyq.in."
+              ? "Explore past papers and solutions at college.allpyq.in."
               : current.description,
           channelId: "default",
           data,
@@ -197,9 +197,9 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
     <View
       testID="announcement-panel"
       accessibilityLabel={current.title}
-      className="w-full shrink overflow-hidden rounded-[32px] border"
+      className="w-full shrink overflow-hidden rounded-3xl border"
       style={{
-        borderColor: theme.border,
+        borderColor: theme.sheetBorder,
         shadowColor: Colors.black,
         shadowOffset: { width: 0, height: 20 },
         shadowOpacity: isDark ? 0.5 : 0.16,

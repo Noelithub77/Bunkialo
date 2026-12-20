@@ -1,13 +1,11 @@
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { scheduleDeferredTask } from "@/utils/scheduling";
-import { CourseEditModal } from "@/components/attendance/course-edit-modal";
-import { CreateCourseModal } from "@/components/attendance/create-course-modal";
 import { SlotConflictModal } from "@/components/modals/slot-conflict-modal";
 import { TimetableSetup } from "@/components/timetable/timetable-setup";
 import { resolveTimetable } from "@/utils/published-timetable";
 import { DaySchedule } from "@/components/timetable/day-schedule";
 import { DaySelector } from "@/components/timetable/day-selector";
-import { TimetableExportModal } from "@/components/timetable/timetable-export-modal";
+import { CalendarExportModal } from "@/components/modals/calendar-export-modal";
 import { WearTimetableModal } from "@/components/timetable/wear-timetable-modal";
 import { UpNextCarousel } from "@/components/timetable/upnext-carousel";
 import { Container } from "@/components/ui/container";
@@ -21,10 +19,7 @@ import { useWearTimetableStore } from "@/stores/wear-timetable-store";
 import { syncWearTimetable } from "@/services/wear-timetable";
 import type { WearTimetableSource } from "../../../shared/wear-timetable";
 import type {
-  CourseBunkData,
-  CourseConfig,
   DayOfWeek,
-  ManualSlotInput,
 } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -35,10 +30,10 @@ import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
+  ScrollView,
   Text,
   View,
 } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Portal } from "react-native-paper";
 import { FabMenu } from "@/components/shared/fab-menu";
 
@@ -94,14 +89,9 @@ export default function TimetableScreen() {
     hasHydrated: isAttendanceHydrated,
   } = useAttendanceStore();
   const {
-    courses: bunkCourses,
     hiddenCourses,
     hasHydrated: isBunkHydrated,
     syncFromLms,
-    updateCourseConfig,
-    setManualSlots,
-    addCustomCourse,
-    deleteCourse,
   } = useBunkStore();
   const {
     source: wearTimetableSource,
@@ -112,11 +102,7 @@ export default function TimetableScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [showSlotConflictModal, setShowSlotConflictModal] = useState(false);
   const [showTimetableExport, setShowTimetableExport] = useState(false);
-  const [showCreateCourseModal, setShowCreateCourseModal] = useState(false);
   const [showWearTimetableModal, setShowWearTimetableModal] = useState(false);
-  const [isCourseEditMode, setIsCourseEditMode] = useState(false);
-  const [showCourseEditModal, setShowCourseEditModal] = useState(false);
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const hasGenerated = useRef(false);
   const recomputeTaskRef = useRef<ReturnType<
     typeof scheduleDeferredTask
@@ -164,7 +150,6 @@ export default function TimetableScreen() {
       setSelectedDay(getDefaultDay());
       scheduleTimetableRecompute();
       return () => {
-        setIsCourseEditMode(false);
         recomputeTaskRef.current?.cancel();
       };
     }, [scheduleTimetableRecompute]),
@@ -219,111 +204,14 @@ export default function TimetableScreen() {
     [setWearLastSyncedAt, setWearTimetableSource],
   );
 
-  const handleResetWearTimetable = useCallback(
-    async (): Promise<string | null> => handleSendToWear("template"),
-    [handleSendToWear],
-  );
-
   const handleOpenConflicts = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setShowSlotConflictModal(true);
   }, []);
 
-  const visibleEditableCourses = useMemo(
-    () =>
-      bunkCourses.filter(
-        (course) => course.isCustomCourse || !hiddenCourses[course.courseId],
-      ),
-    [bunkCourses, hiddenCourses],
-  );
   const displaySlots = useMemo(
-    () =>
-      slots.filter(
-        (slot) => slot.isCustomCourse || !hiddenCourses[slot.courseId],
-      ),
+    () => slots.filter((slot) => !hiddenCourses[slot.courseId]),
     [slots, hiddenCourses],
-  );
-
-  const selectedCourse = useMemo(
-    () =>
-      selectedCourseId
-        ? (visibleEditableCourses.find(
-            (course) => course.courseId === selectedCourseId,
-          ) ?? null)
-        : null,
-    [selectedCourseId, visibleEditableCourses],
-  );
-
-  useEffect(() => {
-    if (!showCourseEditModal) return;
-    if (selectedCourse) return;
-    setShowCourseEditModal(false);
-  }, [selectedCourse, showCourseEditModal]);
-
-  const openConflictModalIfNeeded = useCallback(() => {
-    const currentConflicts = useTimetableStore.getState().conflicts;
-    if (currentConflicts.length > 0) {
-      setShowSlotConflictModal(true);
-    }
-  }, []);
-
-  const handleCreateCourse = useCallback(
-    (
-      courseName: string,
-      alias: string,
-      credits: number,
-      color: string,
-      slotsInput: ManualSlotInput[],
-    ) => {
-      addCustomCourse({ courseName, alias, credits, color, slots: slotsInput });
-      scheduleTimetableRecompute();
-      setShowCreateCourseModal(false);
-      setTimeout(openConflictModalIfNeeded, 100);
-    },
-    [addCustomCourse, openConflictModalIfNeeded, scheduleTimetableRecompute],
-  );
-
-  const handleSaveCourse = useCallback(
-    (courseId: string, config: CourseConfig, slotsInput: ManualSlotInput[]) => {
-      updateCourseConfig(courseId, config);
-      setManualSlots(courseId, slotsInput);
-      scheduleTimetableRecompute();
-      setShowCourseEditModal(false);
-      setTimeout(openConflictModalIfNeeded, 100);
-    },
-    [
-      openConflictModalIfNeeded,
-      scheduleTimetableRecompute,
-      setManualSlots,
-      updateCourseConfig,
-    ],
-  );
-
-  const handleDeleteCourse = useCallback(
-    (course: CourseBunkData) => {
-      deleteCourse(course.courseId);
-      scheduleTimetableRecompute();
-      setSelectedCourseId(null);
-      setShowCourseEditModal(false);
-    },
-    [deleteCourse, scheduleTimetableRecompute],
-  );
-
-  const handleOpenCourseEditByTap = useCallback(
-    (courseId: string) => {
-      if (!isCourseEditMode) return;
-      const canEdit = visibleEditableCourses.some(
-        (course) => course.courseId === courseId,
-      );
-      if (!canEdit) {
-        if (courseId.startsWith("even-2027:")) setSettingsOpen(true);
-        return;
-      }
-      Haptics.selectionAsync();
-      setSelectedCourseId(courseId);
-      setShowCourseEditModal(true);
-    },
-    [isCourseEditMode, visibleEditableCourses],
   );
 
   useEffect(() => {
@@ -352,9 +240,7 @@ export default function TimetableScreen() {
 
   return (
     <Container>
-      <KeyboardAwareScrollView
-        keyboardShouldPersistTaps="handled"
-        bottomOffset={36}
+      <ScrollView
         {...refreshGesture.touchHandlers}
         className="flex-1"
         contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
@@ -369,7 +255,7 @@ export default function TimetableScreen() {
         }
       >
         {/* header */}
-        <View className="mb-4 flex-row items-start justify-between">
+        <View className="mb-4 flex-row items-center justify-between">
           <View className="flex-shrink gap-0.5">
             <Text
               className="text-[28px] font-bold"
@@ -413,31 +299,15 @@ export default function TimetableScreen() {
             )}
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Timetable settings"
               onPress={() => setSettingsOpen(true)}
-              className="min-h-11 flex-row items-center gap-2 rounded-full px-3"
-              style={{ backgroundColor: theme.backgroundSecondary }}
+              hitSlop={6}
+              className="h-11 w-11 items-center justify-center rounded-full active:opacity-60"
             >
-              <Ionicons name="options-outline" size={17} color={theme.text} />
-              <Text className="font-medium" style={{ color: theme.text }}>
-                {needsBatch ? "Choose batch" : "Settings"}
-              </Text>
+              <Ionicons name="settings-outline" size={21} color={theme.textSecondary} />
             </Pressable>
           </View>
         </View>
-
-        {isCourseEditMode && (
-          <View
-            className="mb-2 rounded-xl px-3 py-2"
-            style={{ backgroundColor: theme.backgroundSecondary }}
-          >
-            <Text
-              className="text-[11px]"
-              style={{ color: theme.textSecondary }}
-            >
-              Edit mode: tap a course card or schedule slot.
-            </Text>
-          </View>
-        )}
 
         {/* loading state */}
         {isLoading && slots.length === 0 && (
@@ -484,12 +354,7 @@ export default function TimetableScreen() {
             >
               Up next
             </Text>
-            <UpNextCarousel
-              slots={displaySlots}
-              onCoursePress={
-                isCourseEditMode ? handleOpenCourseEditByTap : undefined
-              }
-            />
+            <UpNextCarousel slots={displaySlots} />
           </View>
         )}
 
@@ -511,18 +376,19 @@ export default function TimetableScreen() {
               timetable={timetable}
               slots={displaySlots}
               selectedDay={selectedDay}
-              onCoursePress={
-                isCourseEditMode ? handleOpenCourseEditByTap : undefined
-              }
             />
           </View>
         )}
-      </KeyboardAwareScrollView>
+      </ScrollView>
 
       {isFocused && (settingsOpen || batchPrompt) && (
         <TimetableSetup
-          key={account}
+          key={batchPrompt ? `batch-${account}` : account}
           batchPrompt={batchPrompt}
+          onSave={() => {
+            setSettingsOpen(false);
+            setDismissedAccount(null);
+          }}
           onClose={() => {
             setSettingsOpen(false);
             setDismissedAccount(account);
@@ -547,58 +413,27 @@ export default function TimetableScreen() {
                 icon: "watch-outline",
                 onPress: () => setShowWearTimetableModal(true),
               },
-              {
-                key: "add",
-                label: "Add Course",
-                icon: "add",
-                tone: "success",
-                onPress: () => setShowCreateCourseModal(true),
-              },
-              {
-                key: "edit",
-                label: isCourseEditMode ? "Exit Edit Mode" : "Edit Courses",
-                icon: "pencil",
-                tone: isCourseEditMode ? "info" : undefined,
-                onPress: () => setIsCourseEditMode((prev) => !prev),
-              },
             ]}
           />
         </Portal>
       )}
 
-      <TimetableExportModal
-        visible={showTimetableExport}
-        onClose={() => setShowTimetableExport(false)}
-        slots={displaySlots}
-      />
+      {showTimetableExport && (
+        <CalendarExportModal
+          onClose={() => setShowTimetableExport(false)}
+          slots={displaySlots}
+        />
+      )}
 
-      <WearTimetableModal
-        visible={showWearTimetableModal}
-        source={wearTimetableSource}
-        accountSlotCount={slots.filter((slot) => !slot.isManual).length}
-        lastSyncedAt={wearLastSyncedAt}
-        onClose={() => setShowWearTimetableModal(false)}
-        onSave={handleSendToWear}
-        onReset={handleResetWearTimetable}
-        onEditManually={() => {
-          setShowWearTimetableModal(false);
-          setIsCourseEditMode(true);
-        }}
-      />
-
-      <CreateCourseModal
-        visible={showCreateCourseModal}
-        onClose={() => setShowCreateCourseModal(false)}
-        onSave={handleCreateCourse}
-      />
-
-      <CourseEditModal
-        visible={showCourseEditModal && !!selectedCourse}
-        course={selectedCourse}
-        onClose={() => setShowCourseEditModal(false)}
-        onSave={handleSaveCourse}
-        onDelete={handleDeleteCourse}
-      />
+      {showWearTimetableModal && (
+        <WearTimetableModal
+          source={wearTimetableSource}
+          accountSlotCount={displaySlots.length}
+          lastSyncedAt={wearLastSyncedAt}
+          onClose={() => setShowWearTimetableModal(false)}
+          onSave={handleSendToWear}
+        />
+      )}
 
       <SlotConflictModal
         visible={showSlotConflictModal && conflicts.length > 0}

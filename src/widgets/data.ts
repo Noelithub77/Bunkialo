@@ -59,7 +59,7 @@ export const buildTimetableWidgetProps = (
     slots
       .filter(
         (slot) =>
-          (slot.isCustomCourse || !hiddenCourses[slot.courseId]) &&
+          !hiddenCourses[slot.courseId] &&
           Number.isFinite(toMinute(slot.startTime)) &&
           toMinute(slot.endTime) > toMinute(slot.startTime),
       )

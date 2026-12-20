@@ -67,7 +67,7 @@ function UpdateStatusPill({ visible, isDark }: { visible: boolean; isDark: boole
   return (
     <View
       className="flex-row items-center gap-1.5 rounded-full border px-3 py-1"
-      style={{ backgroundColor: theme.backgroundSecondary, borderColor: theme.border }}
+      style={{ backgroundColor: theme.group, borderColor: theme.border }}
     >
       <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: status.color }} />
       <Text className="text-[11px] font-semibold" style={{ color: theme.textSecondary }}>
@@ -132,7 +132,7 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
         onPress={onClose}
       >
         <Pressable
-          className="w-full max-w-[360px] overflow-hidden rounded-[32px] border"
+          className="w-full max-w-[360px] overflow-hidden rounded-3xl border"
           style={{
             borderColor: theme.border,
             shadowColor: Colors.black,
@@ -163,7 +163,7 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
             onPress={onClose}
             hitSlop={8}
             className="absolute right-4 top-4 z-10 h-8 w-8 items-center justify-center rounded-full"
-            style={{ backgroundColor: theme.backgroundSecondary }}
+            style={{ backgroundColor: theme.group }}
           >
             <Ionicons name="close" size={18} color={theme.textSecondary} />
           </Pressable>
@@ -187,7 +187,7 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
                 disabled={!hasUpdateInfo}
                 onPress={() => setShowUpdateDetails((shown) => !shown)}
                 className="flex-row items-center gap-1 rounded-full border px-3 py-1"
-                style={{ backgroundColor: theme.backgroundSecondary, borderColor: theme.border }}
+                style={{ backgroundColor: theme.group, borderColor: theme.border }}
               >
                 <Text className="text-[11px] font-semibold" style={{ color: theme.textSecondary }}>
                   {getVersion()}
@@ -204,7 +204,7 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
             </View>
 
             {showUpdateDetails && hasUpdateInfo ? (
-              <View className="mt-3 w-full gap-1 rounded-[18px] px-4 py-3" style={{ backgroundColor: theme.backgroundSecondary }}>
+              <View className="mt-3 w-full gap-1 rounded-xl px-4 py-3" style={{ backgroundColor: theme.group }}>
                 {updateMessage ? (
                   <Text className="text-[12px]" style={{ color: theme.text }} numberOfLines={2}>
                     {updateMessage}
@@ -224,8 +224,8 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
             ) : null}
 
             <View
-              className="mt-5 w-full overflow-hidden rounded-[22px] border"
-              style={{ backgroundColor: theme.backgroundSecondary, borderColor: theme.border }}
+              className="mt-5 w-full overflow-hidden rounded-2xl border"
+              style={{ backgroundColor: theme.group, borderColor: theme.border }}
             >
               <CreditRow
                 label="Built by"

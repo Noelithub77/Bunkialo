@@ -1,3 +1,4 @@
+import { COLLEGE_URL } from "@/constants/dashboard";
 import { AllpyqLaunchPopupContent } from "@/components/dashboard/popup/allpyq-launch-popup-content";
 import { ReleasePopupContent } from "@/components/dashboard/popup/release-popup-content";
 import { StarHero } from "@/components/dashboard/popup/star-hero";
@@ -51,7 +52,7 @@ export const POPUP_NOTICES: PopupNotice[] = [
     isImportant: true,
     ctaLabel: "Explore AllPYQ",
     ctaAction: "open-url",
-    ctaUrl: "https://allpyq.in",
+    ctaUrl: COLLEGE_URL,
     imageSourceDark: require("../../assets/icons/allpyq_dark.png"),
     imageSourceLight: require("../../assets/icons/allpyq_light.png"),
     customContent: AllpyqLaunchPopupContent,

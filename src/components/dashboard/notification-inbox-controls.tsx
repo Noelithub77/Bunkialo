@@ -1,3 +1,4 @@
+import type { Colors } from "@/constants/theme";
 import type { NotificationConcern } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
@@ -10,13 +11,7 @@ interface NotificationInboxControlsProps {
   hasCurrentItems: boolean;
   hasCurrentUnread: boolean;
   hasAnyItems: boolean;
-  theme: {
-    text: string;
-    textSecondary: string;
-    background: string;
-    backgroundSecondary: string;
-    border: string;
-  };
+  theme: typeof Colors.light;
   onConcernChange: (value: NotificationConcern) => void;
   onMarkCurrentRead: () => void;
   onRequestClearCurrent: () => void;
@@ -66,8 +61,8 @@ export function NotificationInboxControls({
           <Menu
             visible={moreMenuVisible}
             contentStyle={{
-              backgroundColor: theme.backgroundSecondary,
-              borderRadius: 16,
+              backgroundColor: theme.group,
+              borderRadius: 20,
               borderWidth: 1,
               borderColor: theme.border,
             }}
@@ -84,7 +79,7 @@ export function NotificationInboxControls({
                 accessibilityLabel="Notification actions"
                 onPress={() => setMoreMenuVisible(true)}
                 className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
-                style={{ backgroundColor: theme.backgroundSecondary }}
+                style={{ backgroundColor: theme.group }}
               >
                 <Ionicons
                   name="ellipsis-horizontal"
@@ -140,7 +135,7 @@ export function NotificationInboxControls({
             accessibilityLabel="Close notifications"
             onPress={onClose}
             className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
-            style={{ backgroundColor: theme.backgroundSecondary }}
+            style={{ backgroundColor: theme.group }}
           >
             <Ionicons name="close" size={20} color={theme.textSecondary} />
           </Pressable>
@@ -149,7 +144,7 @@ export function NotificationInboxControls({
 
       <View
         className="flex-row rounded-xl p-1"
-        style={{ backgroundColor: theme.backgroundSecondary }}
+        style={{ backgroundColor: theme.group }}
       >
         {concernOptions.map((option) => {
           const selected = concern === option.value;
@@ -162,13 +157,13 @@ export function NotificationInboxControls({
               onPress={() => onConcernChange(option.value)}
               className="flex-1 flex-row items-center justify-center gap-1.5 rounded-lg px-2 py-2"
               style={
-                selected ? { backgroundColor: theme.background } : undefined
+                selected ? { backgroundColor: theme.amberSoft } : undefined
               }
             >
               {option.value === "all" ? (
                 <Text
                   className="text-[13px] font-semibold"
-                  style={{ color: selected ? theme.text : theme.textSecondary }}
+                  style={{ color: selected ? theme.amberInk : theme.textSecondary }}
                 >
                   All
                 </Text>
@@ -180,13 +175,13 @@ export function NotificationInboxControls({
                       : "sparkles-outline"
                   }
                   size={18}
-                  color={selected ? theme.text : theme.textSecondary}
+                  color={selected ? theme.amberInk : theme.textSecondary}
                 />
               )}
               <Text
                 className="text-[10px]"
                 style={{
-                  color: selected ? theme.text : theme.textSecondary,
+                  color: selected ? theme.amberInk : theme.textSecondary,
                   fontVariant: ["tabular-nums"],
                 }}
               >

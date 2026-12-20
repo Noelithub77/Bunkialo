@@ -21,7 +21,7 @@ For automatic batches, divide the numeric suffix by the number of batches and ad
 
 A saved batch selection takes priority over the calculation. To use the automatic batch again, select it in settings.
 
-The app opens a batch popup only when it needs your choice. If you dismiss it, tap **Choose batch** on the timetable. Where the institute published a single page, the app uses that page's batch number. The AI and data science branch uses the computer science pages in all three semesters.
+The app opens a batch popup only when it needs your choice. If you dismiss it, tap the settings gear on the timetable. Where the institute published a single page, the app uses that page's batch number. The AI and data science branch uses the computer science pages in all three semesters.
 
 ## Electives and shared sections
 
@@ -30,18 +30,18 @@ Your timetable batch and a course section are separate choices. For instance, a 
 | Semester | Choices shown in the day view |
 | --- | --- |
 | 4 | Batch 4 students in `BCS` and `BCD` choose an `ICS222` section from B1–B3. Cyber security students choose a shared section from B1–B4. |
-| 6 | Students in `BCS` and `BCD` choose an open elective, a science elective and a machine learning section. Electronics students choose an electronics elective and a machine learning section. Cyber security students choose an open elective. |
+| 6 | Students in `BCS` and `BCD` choose open and science electives. Machine Learning follows their batch, even if they previously selected another section. Electronics students choose an electronics elective and a machine learning section. Cyber security students choose an open elective. |
 | 8 | Students in `BCS` and `BCD` choose lab, department and open electives. All their periods are elective choices. Electronics students choose an open elective. Cyber security has a fixed schedule. |
 
-Tap **Choose** in the day view to expand the options. Search electives by course name, code or instructor initials. For a shared section, select the section and room. Semester 4 cyber security has no published Tuesday row. Only the periods listed for the selected section appear, so gaps stay empty.
+Tap **Choose** in the day view to expand the options. Identify your elective by its name, instructor and room. For a shared section, select the section and room. Semester 4 cyber security has no published Tuesday row. Only the periods listed for the selected section appear, so gaps stay empty.
 
 Until you choose, the alternatives stay in the day view. Only confirmed classes appear in **Up next**, the dashboard, calendar exports, widgets and the timetable you send to your watch.
 
 ## Change a selection or use attendance
 
-Open **Timetable → Settings** to change the source, semester, branch, batch or individual sections. Tap the branch and semester row to edit it. Changing the branch or semester clears the previous batch and section choices. **Clear selection** brings a group back to the day view. **Reset to defaults** restores the roll-number rules. Save your changes before closing settings.
+Tap the settings icon in **Timetable** to change the source, semester, branch, batch or individual sections. Tap the branch and semester row to edit it. Changing the branch or semester clears the previous batch and section choices. **Clear selection** brings a group back to the day view. Tap the reset arrow and **Save** to restore the account’s default source, semester, branch and batch. This clears all elective and shared section choices. The day view offers them again, and the batch popup returns if the roll number alone cannot determine a batch. Closing without saving discards the draft.
 
-If the year or branch is unsupported, or the roll number is incomplete, Bunkialo defaults to **Attendance**. This source infers recurring classes from attendance records. You can switch to **Even 2027** and choose a schedule manually, or switch back to attendance at any time. Manual classes and course overrides apply to both sources.
+If the year or branch is unsupported, or the roll number is incomplete, Bunkialo defaults to **Attendance**. This source infers recurring classes from attendance records. You can switch to **Even 2027** and choose a schedule manually, or switch back to attendance at any time. Both sources ignore old manually scheduled periods. Custom courses, attendance history, aliases, colours and credits stay in Bunks.
 
 Choices are stored on this device for the signed-in account. Signing out or changing accounts clears the saved timetable choices.
 

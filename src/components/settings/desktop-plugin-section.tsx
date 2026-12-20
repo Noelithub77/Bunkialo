@@ -13,13 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 interface DesktopPluginSectionProps {
   autoCreate?: boolean;
-  theme: {
-    text: string;
-    textSecondary: string;
-    border: string;
-    background: string;
-    backgroundSecondary?: string;
-  };
+  theme: typeof Colors.light;
 }
 
 export function DesktopPluginSection({ autoCreate = false, theme }: DesktopPluginSectionProps) {
@@ -84,10 +78,10 @@ export function DesktopPluginSection({ autoCreate = false, theme }: DesktopPlugi
 
   return (
     <>
-      <Text className="mb-2 ml-1 text-xs font-semibold uppercase" style={{ color: theme.textSecondary }}>
+      <Text className="mb-2 ml-1 text-xs font-semibold" style={{ color: theme.textSecondary }}>
         Desktop plugin
       </Text>
-      <View className="mb-6 overflow-hidden rounded-xl border" style={{ borderColor: theme.border }}>
+      <View className="mb-6 overflow-hidden rounded-2xl border" style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}>
         <View className="flex-row items-center gap-3 px-4 py-4">
           <Ionicons name="desktop-outline" size={20} color={theme.textSecondary} />
           <View className="flex-1">
@@ -118,7 +112,7 @@ export function DesktopPluginSection({ autoCreate = false, theme }: DesktopPlugi
                 accessibilityRole="button"
                 accessibilityHint="Copies the credentials JSON to the clipboard"
                 className="rounded-lg p-3"
-                style={{ backgroundColor: theme.backgroundSecondary ?? theme.background }}
+                style={{ backgroundColor: theme.group }}
                 onPress={() => void copyToken()}
               >
                 <Ionicons name="copy-outline" size={20} color={theme.text} />
@@ -127,7 +121,7 @@ export function DesktopPluginSection({ autoCreate = false, theme }: DesktopPlugi
             <View
               className="rounded-lg border px-3 py-3"
               style={{
-                backgroundColor: theme.backgroundSecondary ?? theme.background,
+                backgroundColor: theme.group,
                 borderColor: theme.border,
               }}
             >

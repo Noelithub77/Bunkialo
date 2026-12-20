@@ -1,6 +1,6 @@
 export const WEAR_TIMETABLE_VERSION = 1 as const;
 
-export type WearTimetableSource = "template" | "account" | "manual";
+export type WearTimetableSource = "template" | "account";
 
 export interface WearTimetableSlot {
   id: string;

@@ -31,14 +31,14 @@ export const DashboardSettingsSection = ({
 }: DashboardSettingsSectionProps) => (
   <>
     <Text
-      className="mt-6 mb-2 ml-1 text-xs font-semibold uppercase"
+      className="mt-6 mb-2 ml-1 text-xs font-semibold"
       style={{ color: theme.textSecondary }}
     >
       Dashboard
     </Text>
     <View
-      className="overflow-hidden rounded-xl border"
-      style={{ borderColor: theme.border }}
+      className="overflow-hidden rounded-2xl border"
+      style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
     >
       <SettingRow
         icon="time-outline"
@@ -70,7 +70,7 @@ export const DashboardSettingsSection = ({
       </>)}
       <SettingRow
         icon="checkmark-circle-outline"
-        label="Test Notification"
+        label="Test notification"
         onPress={onTestNotification}
         loading={isTestingNotification}
         theme={theme}
