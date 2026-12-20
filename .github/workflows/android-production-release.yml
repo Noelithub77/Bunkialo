@@ -74,7 +74,11 @@ jobs:
           eas-cache: true
 
       - name: Setup EAS local builds
-        run: pnpm add -g eas-cli-local-build-plugin
+        run: |
+          mkdir -p "${PNPM_HOME}/bin"
+          echo "${PNPM_HOME}/bin" >> "${GITHUB_PATH}"
+          export PATH="${PNPM_HOME}/bin:${PATH}"
+          pnpm add -g eas-cli-local-build-plugin
 
       - name: Clean build outputs only
         run: rm -rf node_modules "${RUNNER_TEMP}/eas-local-build" "${RUNNER_TEMP}/artifacts"
