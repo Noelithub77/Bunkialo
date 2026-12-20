@@ -64,7 +64,7 @@ export function Input({
       required={webRequired}
       style={{
           ...inputStyle,
-          backgroundColor: isDark ? Colors.gray[900] : Colors.gray[100],
+          backgroundColor: isDark ? theme.sheet : Colors.gray[100],
           borderColor: error ? Colors.status.danger : theme.border,
           color: theme.text,
           outline: "none",

@@ -30,8 +30,8 @@ export function SheetIconButton({ icon, label, onPress }: {
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={4}
-      className="h-11 w-11 items-center justify-center rounded-full active:opacity-60"
-      style={{ backgroundColor: theme.group }}
+      className="h-11 w-11 items-center justify-center rounded-full border active:opacity-60"
+      style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
     >
       <Ionicons name={icon} size={19} color={theme.textSecondary} />
     </Pressable>
@@ -76,7 +76,7 @@ export function PopupSheet({
               {icon && (
                 <View
                   className="mr-1 h-10 w-10 items-center justify-center rounded-full"
-                  style={{ backgroundColor: destructive ? Colors.status.danger + "20" : theme.amberSoft }}
+                  style={{ backgroundColor: dark ? theme.sheet : destructive ? Colors.status.danger + "20" : theme.amberSoft }}
                 >
                   <Ionicons name={icon} size={21} color={destructive ? theme.dangerInk : theme.amberInk} />
                 </View>

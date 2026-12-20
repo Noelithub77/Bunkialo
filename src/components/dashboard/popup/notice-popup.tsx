@@ -11,12 +11,11 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PillButton } from "@/components/ui/pill-button";
-import { Colors, Gradients } from "@/constants/theme";
+import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useNotificationPlacement } from "@/hooks/use-notification-placement";
@@ -199,6 +198,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
       accessibilityLabel={current.title}
       className="w-full shrink overflow-hidden rounded-3xl border"
       style={{
+        backgroundColor: theme.sheet,
         borderColor: theme.sheetBorder,
         shadowColor: Colors.black,
         shadowOffset: { width: 0, height: 20 },
@@ -207,10 +207,6 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
         elevation: 16,
       }}
     >
-      <LinearGradient
-        colors={isDark ? Gradients.dark.sheet : Gradients.light.sheet}
-        style={{ position: "absolute", inset: 0 }}
-      />
       <ScrollView
         className="shrink"
         bounces={false}

@@ -29,7 +29,7 @@ function HostelNames({ name }: { name: string }) {
   return (
     <View className="flex-1 flex-row flex-wrap gap-1.5">
       {name.split("|").map((part) => (
-        <View key={part} className="max-w-full rounded-full px-3 py-1.5" style={{ backgroundColor: theme.sheet }}>
+        <View key={part} className="max-w-full rounded-full border px-2.5 py-1.5" style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}>
           <Text className="text-sm font-medium" style={{ color: theme.text }}>{part.trim()}</Text>
         </View>
       ))}
@@ -182,7 +182,7 @@ export default function FacultyScreen() {
             <View
               className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border"
               style={{
-                backgroundColor: isDark ? Colors.gray[900] : theme.background,
+                backgroundColor: theme.background,
                 borderColor: theme.border,
                 elevation: 12,
                 shadowColor: Colors.black,
@@ -271,8 +271,8 @@ export default function FacultyScreen() {
           <View className="mb-3 mt-5">
             <Text className="mb-2 text-base font-semibold" style={{ color: theme.text }}>Wardens</Text>
             <Pressable
-              className="min-h-14 flex-row items-center gap-2.5 rounded-2xl px-3 py-2.5 active:opacity-75"
-              style={{ backgroundColor: theme.group }}
+              className="min-h-14 flex-row items-center gap-2.5 rounded-3xl border px-3 py-2.5 active:opacity-75"
+              style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
               accessibilityRole="button"
               accessibilityLabel={`Hostel, ${selectedHostel.name.replaceAll(" | ", ", ")}`}
               accessibilityState={{ expanded: hostelMenuOpen, disabled: !hasHydrated }}
@@ -297,8 +297,8 @@ export default function FacultyScreen() {
                         key={hostel.id}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: selected }}
-                        className="min-h-14 flex-row items-center gap-2 rounded-2xl p-3 active:opacity-70"
-                        style={{ backgroundColor: selected ? theme.amberSoft : theme.group }}
+                        className="min-h-14 flex-row items-center gap-2 rounded-2xl border px-2.5 py-3 active:opacity-70"
+                        style={{ backgroundColor: theme.sheet, borderColor: selected ? theme.amberInk : "transparent" }}
                         onPress={() => {
                           selectHostel(hostel.id);
                           setHostelMenuOpen(false);

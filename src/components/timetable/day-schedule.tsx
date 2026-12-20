@@ -1,6 +1,6 @@
 import { PendingClass } from "./pending-class";
 import { pendingPeriods, type ResolvedTimetable } from "@/utils/published-timetable";
-import { ClassDetails } from "./class-details";
+import { ClassDetails, LabBadge } from "./class-details";
 import { timetableColor } from "@/utils/course-color";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -13,6 +13,7 @@ import { useMemo } from "react";
 import { Text, View } from "react-native";
 
 interface DayScheduleProps {
+  now: Date;
   slots: TimetableSlot[];
   timetable: ResolvedTimetable;
   selectedDay: DayOfWeek;
@@ -36,14 +37,8 @@ const formatBreakDuration = (gapMinutes: number): string => {
   return `${hours}h ${minutes}m`;
 };
 
-const getGapSpacing = (gapMinutes: number): number => {
-  if (gapMinutes <= 5) return 3;
-  if (gapMinutes <= 20) return 7;
-  if (gapMinutes <= 60) return 11;
-  return 16;
-};
-
 export function DaySchedule({
+  now,
   slots,
   timetable,
   selectedDay,
@@ -63,26 +58,7 @@ export function DaySchedule({
     isPast: boolean,
     isNow: boolean,
   ) => {
-    if (isNow) {
-      return isDark
-        ? ([
-            Colors.status.success + "2E",
-            Colors.status.success + "14",
-            "#05080D",
-          ] as const)
-        : ([
-            Colors.status.success + "22",
-            Colors.status.success + "10",
-            "#FFFFFF",
-          ] as const);
-    }
-
-    if (isDark) {
-      return isPast
-        ? ([courseColor + "1A", theme.backgroundSecondary, "#050505"] as const)
-        : ([courseColor + "45", courseColor + "22", "#05080D"] as const);
-    }
-
+    if (isNow) return [Colors.status.success + "22", Colors.status.success + "10", "#FFFFFF"] as const;
     return isPast
       ? ([courseColor + "12", "#FAFAFA", "#FFFFFF"] as const)
       : ([courseColor + "28", courseColor + "12", "#FFFFFF"] as const);
@@ -110,16 +86,15 @@ export function DaySchedule({
     });
   }, [slots, selectedDay, timetable]);
 
-  const now = new Date();
-  const currentDay = now.getDay() as DayOfWeek;
+  const currentDay = now.getDay();
   const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
   const isToday = selectedDay === currentDay;
 
   if (daySlots.length === 0) {
     return (
       <View
-        className="items-center justify-center rounded-2xl px-8 py-8 gap-2"
-        style={{ backgroundColor: theme.backgroundSecondary }}
+        className="items-center justify-center rounded-[16px] px-8 py-8 gap-2"
+        style={{ backgroundColor: theme.background }}
       >
         <Ionicons name="cafe-outline" size={32} color={theme.textSecondary} />
         <Text className="text-sm" style={{ color: theme.textSecondary }}>
@@ -130,7 +105,7 @@ export function DaySchedule({
   }
 
   return (
-    <View className="pt-1">
+    <View className="pt-3">
       {daySlots.map(({ slot, gapMinutes }, index) => {
         const courseColor = "group" in slot ? Colors.accent : getCourseColor(slot.courseId);
         const isNow =
@@ -140,12 +115,12 @@ export function DaySchedule({
         const isPast = isToday && currentTime >= slot.endTime;
         const shouldShowBreak = index > 0 && gapMinutes >= 30;
         const rowTopSpacing =
-          index === 0 ? 2 : shouldShowBreak ? 8 : getGapSpacing(gapMinutes);
+          index === 0 ? 0 : gapMinutes > 5 && !shouldShowBreak ? 12 : 8;
 
         return (
           <View key={slot.id}>
             {shouldShowBreak && (
-              <View className="flex-row items-center" style={{ marginTop: 2 }}>
+              <View className="mt-2 flex-row items-center">
                 <View className="w-[76px] items-end pr-3">
                   <Text
                     className="text-[10px] font-medium"
@@ -162,7 +137,7 @@ export function DaySchedule({
                   <View
                     className="mx-2 rounded-full border px-2 py-0.5"
                     style={{
-                      backgroundColor: theme.backgroundSecondary,
+                      backgroundColor: theme.background,
                       borderColor: theme.border,
                     }}
                   >
@@ -186,7 +161,7 @@ export function DaySchedule({
               style={{ marginTop: rowTopSpacing }}
             >
               {/* time column */}
-              <View className="w-[76px] items-end pr-3 pt-0.5">
+              <View className="w-[76px] items-end pr-3 pt-2.5">
                 <Text
                   className="text-[13px] font-semibold"
                   style={{ color: isPast ? theme.textSecondary : theme.text }}
@@ -205,9 +180,10 @@ export function DaySchedule({
                 <PendingClass period={slot} />
               ) : (
                 <View
-                  className="ml-0.5 flex-1 overflow-hidden rounded-2xl"
+                  className="ml-0.5 flex-1 overflow-hidden rounded-[16px]"
                   style={[
                     {
+                      backgroundColor: theme.background,
                       borderLeftColor: isNow
                         ? Colors.status.success
                         : courseColor,
@@ -220,27 +196,17 @@ export function DaySchedule({
                         : Colors.status.success + "85",
                     },
                     !isNow && { borderWidth: 1, borderColor: theme.border },
-                    isNow &&
-                      isDark && {
-                        shadowColor: Colors.status.success,
-                        shadowOpacity: 0.2,
-                        shadowRadius: 9,
-                      },
                   ]}
                 >
-                  <LinearGradient
-                    colors={getSlotGradient(courseColor, isPast, isNow)}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      right: 0,
-                      bottom: 0,
-                      left: 0,
-                    }}
-                  />
-                  <View className="min-h-[56px] justify-center px-3.5 py-2.5">
+                  {!isDark && (
+                    <LinearGradient
+                      colors={getSlotGradient(courseColor, isPast, isNow)}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={{ position: "absolute", inset: 0 }}
+                    />
+                  )}
+                  <View className="min-h-[56px] justify-center px-3 py-2.5">
                     <View className="flex-row items-center justify-between gap-2">
                       <Text
                         className="flex-1 text-[16px] font-semibold"
@@ -250,6 +216,7 @@ export function DaySchedule({
                       >
                         {slot.courseName}
                       </Text>
+                      {slot.sessionType === "lab" && !slot.room && !slot.faculty && <LabBadge />}
                       {isNow && (
                         <View
                           className="rounded-lg px-1.5 py-0.5"
@@ -262,21 +229,6 @@ export function DaySchedule({
                       )}
                     </View>
                     <ClassDetails slot={slot} />
-                    {slot.sessionType === "lab" && (
-                      <View
-                        className="mt-2 self-start rounded-full px-2 py-0.5"
-                        style={{
-                          backgroundColor: theme.backgroundSecondary + "DD",
-                        }}
-                      >
-                        <Text
-                          className="text-[10px]"
-                          style={{ color: theme.textSecondary }}
-                        >
-                          Lab
-                        </Text>
-                      </View>
-                    )}
                   </View>
                 </View>
               )}

@@ -36,13 +36,17 @@ cd bunkialo2
 ./scripts/setup-omarchy.sh
 ```
 
-The plugin uses the production Bunkialo desktop API. Open the Bunkialo
-credentials page, copy the one-line two-entry JSON, and save it in the plugin
-settings. The plugin keeps it in Secret Service and sends that JSON as the
-desktop request credential; it does not depend on a time-limited desktop
-pairing record. WiFix uses the first entry locally; connecting to WiFi does not
-contact Bunkialo. Refreshing timetable or notifications still uses the
-production API.
+## Pair a desktop
+
+On Android or web, sign in to both portals on the same device. Open
+**Settings → Pair desktop** and tap **Copy passwords**. Paste the result
+only into the Bunkialo plugin on a trusted desktop.
+
+This copies both portal logins as plain text. The plugin stores the two
+entries in Secret Service and sends them to the production Bunkialo service
+when refreshing the timetable or notifications. WiFix uses the first entry
+locally. Select **Unpair** on the desktop to remove the saved copy. Change
+both portal passwords if someone else obtained a copy.
 
 WiFix works on any connected Ethernet or Wi-Fi link behind the campus portal, Ethernet first. Each check or action lists the connected devices with their IPv4 address and DNS metadata, and uses the first whose own DNS resolves the portal host `auth.iiitkottayam.ac.in`, which only campus DNS answers; the SSID does not matter. It prefers DHCP DNS, resolves the portal and probe hosts through those servers, and binds HTTP requests to that interface. DNS queries use the link's source address. With no such link, the portal shows as unavailable. Proxy environment variables and user curl configuration are bypassed for these requests.
 

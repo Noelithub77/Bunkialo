@@ -8,9 +8,8 @@ import { login } from "@/services/auth/login";
 import { getAttendanceCredentials } from "@/services/auth/secure-auth-storage";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AuthLoginRequest } from "@/types";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { RowDivider, SettingRow, SettingsGroup } from "./setting-row";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type AccountKind = "lms" | "attendancePortal";
@@ -42,10 +41,17 @@ export function AccountSettingsSection({
   const completeLogin = useAuthStore((state) => state.completeLogin);
 
   useEffect(() => {
-    void getAttendanceCredentials().then((saved) =>
-      setAttendanceEmail(saved?.email ?? null),
-    );
-    void checkAttendanceSession().then(setAttendanceConnected);
+    let active = true;
+    void getAttendanceCredentials().then(async (saved) => {
+      if (!active) return;
+      setAttendanceEmail(saved?.email ?? null);
+      if (saved) return;
+      const connected = process.env.EXPO_OS === "web" && await checkAttendanceSession();
+      if (active) setAttendanceConnected(connected);
+    }).catch(() => {
+      if (active) setAttendanceConnected(false);
+    });
+    return () => { active = false; };
   }, []);
 
   const openEditor = (account: AccountKind): void => {
@@ -113,62 +119,23 @@ export function AccountSettingsSection({
 
   return (
     <>
-      <Text
-        className="mb-2 ml-1 text-xs font-semibold"
-        style={{ color: theme.textSecondary }}
-      >
-        Accounts
-      </Text>
-      <View
-        className="mb-6 overflow-hidden rounded-2xl border"
-        style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
-      >
-        {(
-          [
-            ["lms", "LMS", lmsUsername, "school-outline"],
-            [
-              "attendancePortal",
-              "Attendance",
-              attendanceConnected === true
-                ? attendanceEmail ?? "Connected"
-                : attendanceConnected === false
-                  ? attendanceEmail
-                  : attendanceEmail ?? "Checking...",
-              "calendar-outline",
-            ],
-          ] as const
-        ).map(([kind, label, value, icon], index) => (
-          <Pressable
-            key={kind}
-            onPress={() => openEditor(kind)}
-            className="flex-row items-center gap-3 px-4 py-4"
-            style={
-              index
-                ? { borderTopWidth: 1, borderTopColor: theme.border }
-                : undefined
-            }
-          >
-            <Ionicons name={icon} size={20} color={theme.textSecondary} />
-            <View className="flex-1">
-              <Text
-                className="text-sm font-semibold"
-                style={{ color: theme.text }}
-              >
-                {label}
-              </Text>
-              <Text className="text-xs" style={{ color: theme.textSecondary }}>
-                {value ?? "Not connected"}
-              </Text>
-            </View>
-            <Text
-              className="text-xs font-semibold"
-              style={{ color: theme.textSecondary }}
-            >
-              Change
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <SettingsGroup title="Accounts" theme={theme}>
+        <SettingRow
+          label="LMS"
+          icon="school-outline"
+          detail={lmsUsername ?? "Not connected"}
+          theme={theme}
+          onPress={() => openEditor("lms")}
+        />
+        <RowDivider theme={theme} />
+        <SettingRow
+          label="Attendance"
+          icon="calendar-outline"
+          detail={attendanceEmail ?? (attendanceConnected === null ? "Checking…" : attendanceConnected ? "Connected" : "Not connected")}
+          theme={theme}
+          onPress={() => openEditor("attendancePortal")}
+        />
+      </SettingsGroup>
 
       <PopupSheet visible={editing !== null} onClose={closeEditor} darkSurface>
         <KeyboardAwareScrollView

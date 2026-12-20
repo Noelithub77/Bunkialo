@@ -15,8 +15,8 @@ export function PendingClass({ period }: { period: PendingPeriod }) {
   const accent = theme.amberInk;
   return (
     <View
-      className="ml-0.5 flex-1 rounded-2xl border px-3 py-2"
-      style={{ backgroundColor: Colors.accent + "10", borderColor: Colors.accent + "40" }}
+      className="ml-0.5 flex-1 rounded-[16px] border px-3 py-2"
+      style={{ backgroundColor: dark ? theme.background : Colors.accent + "10", borderColor: Colors.accent + "40" }}
     >
       <Pressable
         accessibilityRole="button"

@@ -3,7 +3,6 @@ import { syncWifixBackgroundTask } from "@/background/wifix-background";
 import {
   CustomRemindersSection,
   DashboardSettingsSection,
-  DesktopPluginSection,
   GeneralSettingsSection,
   SettingsFooter,
 } from "@/components/settings";
@@ -19,15 +18,14 @@ import { useDashboardStore } from "@/stores/dashboard-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useWifixStore } from "@/stores/wifix-store";
 import { requestNotificationPermissionsWithExplanation } from "@/utils/notifications";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { SheetIconButton } from "@/components/ui/popup-sheet";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
-import * as Updates from "expo-updates";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import type { ThemePreference } from "@/types";
 import { AccountSettingsSection } from "@/components/settings/account-settings-section";
@@ -68,8 +66,6 @@ export default function SettingsScreen() {
   } = useWifixStore();
 
   const [newReminder, setNewReminder] = useState("");
-  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
-  const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
   const [isTestingNotification, setIsTestingNotification] = useState(false);
   const pwaCanInstall = usePwaInstallStore((state) => state.canInstall);
   const pwaIsIos = usePwaInstallStore((state) => state.isIos);
@@ -85,18 +81,8 @@ export default function SettingsScreen() {
     useState(false);
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showWifixIntervalModal, setShowWifixIntervalModal] = useState(false);
-  const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showNotificationPermissionModal, setShowNotificationPermissionModal] =
     useState(false);
-  const [availableUpdateInfo, setAvailableUpdateInfo] = useState<{
-    message?: string;
-    updateId?: string;
-  } | null>(null);
-  const [showInfoModal, setShowInfoModal] = useState(false);
-  const [infoModalContent, setInfoModalContent] = useState({
-    title: "",
-    message: "",
-  });
 
   const expoConfig = Constants.expoConfig;
   const configBuildNumber =
@@ -176,78 +162,10 @@ export default function SettingsScreen() {
   };
 
   const handleAddReminder = () => {
-    const mins = parseInt(newReminder, 10);
-    if (!isNaN(mins) && mins > 0) {
+    const mins = Number(newReminder);
+    if (Number.isSafeInteger(mins) && mins > 0 && !reminders.includes(mins)) {
       addReminder(mins);
       setNewReminder("");
-    }
-  };
-
-  const handleCheckForUpdates = async () => {
-    if (__DEV__ || !Updates.isEnabled) {
-      setInfoModalContent({
-        title: "Dev Mode",
-        message:
-          "Updates are not available in development mode or when updates are disabled.",
-      });
-      setShowInfoModal(true);
-      return;
-    }
-    setIsCheckingUpdate(true);
-    try {
-      const update = await Updates.checkForUpdateAsync();
-      if (update.isAvailable && update.manifest) {
-        const manifest = update.manifest as Record<string, unknown>;
-        const metadata = manifest?.metadata as
-          | Record<string, string>
-          | undefined;
-        setAvailableUpdateInfo({
-          message: metadata?.message,
-          updateId: manifest?.id as string | undefined,
-        });
-        setShowUpdateModal(true);
-      } else {
-        setInfoModalContent({
-          title: "Up to Date",
-          message: "You are on the latest version.",
-        });
-        setShowInfoModal(true);
-      }
-    } catch {
-      setInfoModalContent({
-        title: "Error",
-        message: "Could not check for updates.",
-      });
-      setShowInfoModal(true);
-    } finally {
-      setIsCheckingUpdate(false);
-    }
-  };
-
-  const handleUpdateConfirm = async () => {
-    if (isApplyingUpdate) return;
-    setIsApplyingUpdate(true);
-    setShowUpdateModal(false);
-    try {
-      const result = await Updates.fetchUpdateAsync();
-      if (!result.isNew) {
-        setInfoModalContent({
-          title: "No New Update",
-          message: "This update is already downloaded.",
-        });
-        setShowInfoModal(true);
-        return;
-      }
-      await Updates.reloadAsync();
-    } catch {
-      setInfoModalContent({
-        title: "Update Failed",
-        message:
-          "Could not download the update. Try again on a stable network.",
-      });
-      setShowInfoModal(true);
-    } finally {
-      setIsApplyingUpdate(false);
     }
   };
 
@@ -264,7 +182,7 @@ export default function SettingsScreen() {
 
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: "Test Notification",
+          title: "Test notification",
           body: "Notifications are working correctly!",
           data: { test: true },
         },
@@ -274,18 +192,9 @@ export default function SettingsScreen() {
         },
       });
 
-      setInfoModalContent({
-        title: "Test Scheduled",
-        message: "A test notification will appear in a second.",
-      });
-      setShowInfoModal(true);
-    } catch (error) {
-      console.error("Test notification failed:", error);
-      setInfoModalContent({
-        title: "Error",
-        message: "Failed to send test notification.",
-      });
-      setShowInfoModal(true);
+      Toast.show("Test notification scheduled", { type: "success" });
+    } catch {
+      Toast.show("Could not send a test notification", { type: "error" });
     } finally {
       setIsTestingNotification(false);
     }
@@ -303,34 +212,15 @@ export default function SettingsScreen() {
         keyboardShouldPersistTaps="handled"
         bottomOffset={24}
       >
-        <View className="flex-row items-center justify-between px-2 py-4">
-          <Pressable onPress={() => router.back()} className="p-2">
-            <Ionicons name="arrow-back" size={24} color={theme.text} />
-          </Pressable>
-          <Text className="text-xl font-semibold" style={{ color: theme.text }}>
-            Settings
-          </Text>
-          <View className="w-10" />
-        </View>
-
-        <View className="flex-1 px-6 pb-12">
-          <View className="items-center gap-4 py-6">
-            <View
-              className="h-[72px] w-[72px] items-center justify-center rounded-full"
-              style={{ backgroundColor: theme.backgroundSecondary }}
-            >
-              <Ionicons name="person" size={28} color={theme.textSecondary} />
-            </View>
-            <Text
-              className="text-xl font-semibold"
-              style={{ color: theme.text }}
-            >
-              {username}
+        <View className="mx-auto w-full max-w-xl gap-6 px-4 pb-12 pt-3">
+          <View className="flex-row items-center gap-3">
+            <SheetIconButton icon="arrow-back" label="Back" onPress={() => router.back()} />
+            <Text accessibilityRole="header" className="text-2xl font-semibold" style={{ color: theme.text }}>
+              Settings
             </Text>
           </View>
 
           <AccountSettingsSection lmsUsername={username} theme={theme} />
-          <DesktopPluginSection theme={theme} />
           <DashboardSettingsSection
             isTestingNotification={isTestingNotification}
             notificationsEnabled={notificationsEnabled}
@@ -344,16 +234,14 @@ export default function SettingsScreen() {
           <CustomRemindersSection
             newReminder={newReminder}
             onAddReminder={handleAddReminder}
-            onChangeNewReminder={setNewReminder}
+            onChangeNewReminder={(text) => { if (/^\d*$/.test(text)) setNewReminder(text); }}
             onRemoveReminder={removeReminder}
             reminders={reminders}
             theme={theme}
           />
 
           <GeneralSettingsSection
-            isCheckingUpdate={isCheckingUpdate}
             onInstallPwa={requestPwaInstall}
-            onCheckForUpdates={handleCheckForUpdates}
             onClearCache={handleClearCache}
             onLogout={handleLogout}
             onOpenCourseFeedback={() => router.push("/course-feedback")}
@@ -398,9 +286,9 @@ export default function SettingsScreen() {
 
       <ConfirmModal
         visible={showLogoutModal}
-        title="Logout"
-        message="Are you sure?"
-        confirmText="Logout"
+        title="Log out?"
+        message="You’ll need to sign in again on this device."
+        confirmText="Log out"
         variant="destructive"
         icon="log-out-outline"
         onCancel={() => setShowLogoutModal(false)}
@@ -409,30 +297,36 @@ export default function SettingsScreen() {
 
       <ConfirmModal
         visible={showClearCacheModal}
-        title="Clear Cache"
-        message="Remove all cached data?"
+        title="Clear attendance cache?"
+        message="Refresh attendance to load your records again."
         confirmText="Clear"
         variant="destructive"
         icon="trash-outline"
         onCancel={() => setShowClearCacheModal(false)}
-        onConfirm={clearAttendance}
+        onConfirm={() => {
+          setShowClearCacheModal(false);
+          clearAttendance();
+        }}
       />
 
       <ConfirmModal
         visible={showResetBunksModal}
-        title="Reset Bunks to LMS"
-        message="This will remove all your notes, duty leaves, and course configs."
+        title="Reset Bunks?"
+        message="Rebuild Bunks from cached attendance. This clears local edits, notes and duty leave on portal courses and resets hidden courses. Custom courses stay."
         confirmText="Reset"
         variant="destructive"
         icon="refresh-circle-outline"
         onCancel={() => setShowResetBunksModal(false)}
-        onConfirm={resetToLms}
+        onConfirm={() => {
+          setShowResetBunksModal(false);
+          resetToLms();
+        }}
       />
 
       <SelectionModal
         visible={showRefreshIntervalModal}
-        title="Refresh Interval"
-        message="Choose refresh interval in minutes"
+        title="Refresh interval"
+        selectedValue={refreshIntervalMinutes}
         icon="time-outline"
         options={[
           { label: "5 min", value: 5 },
@@ -449,8 +343,7 @@ export default function SettingsScreen() {
 
       <SelectionModal
         visible={showThemeModal}
-        title="App Theme"
-        message="Choose how Bunkialo decides light/dark mode"
+        title="Theme"
         icon="color-palette-outline"
         selectedValue={themePreference}
         options={[
@@ -468,7 +361,8 @@ export default function SettingsScreen() {
 
       <SelectionModal
         visible={showWifixIntervalModal}
-        title="WiFix Background Interval"
+        title="WiFix background login"
+        selectedValue={backgroundIntervalMinutes}
         message="Choose how often WiFix attempts background login"
         icon="wifi"
         options={[
@@ -486,37 +380,13 @@ export default function SettingsScreen() {
       />
 
       <ConfirmModal
-        visible={showUpdateModal}
-        title="Update Available"
-        message={
-          availableUpdateInfo?.message
-            ? `${availableUpdateInfo.message}${availableUpdateInfo.updateId ? `\n\n(${availableUpdateInfo.updateId.slice(0, 8)})` : ""}`
-            : `A new version is available.${availableUpdateInfo?.updateId ? ` (${availableUpdateInfo.updateId.slice(0, 8)})` : ""}`
-        }
-        confirmText="Update"
-        icon="cloud-download-outline"
-        onCancel={() => setShowUpdateModal(false)}
-        onConfirm={handleUpdateConfirm}
-      />
-
-      <ConfirmModal
         visible={showNotificationPermissionModal}
-        title="Permission Required"
-        message="Notifications are needed to remind you about upcoming assignments and deadlines. Tap 'Ask Again' to retry the permission prompt."
-        confirmText="Ask Again"
+        title="Allow notifications?"
+        message="Allow notifications to get reminders for assignments and deadlines."
+        confirmText="Try again"
         icon="notifications-outline"
         onCancel={() => setShowNotificationPermissionModal(false)}
         onConfirm={handleRetryNotificationPermission}
-      />
-
-      <ConfirmModal
-        visible={showInfoModal}
-        title={infoModalContent.title}
-        message={infoModalContent.message}
-        confirmText="OK"
-        icon="information-circle-outline"
-        onCancel={() => setShowInfoModal(false)}
-        onConfirm={() => setShowInfoModal(false)}
       />
     </Container>
   );

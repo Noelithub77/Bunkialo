@@ -92,16 +92,14 @@ export const BackgroundSyncStatusCard = ({
   theme,
 }: BackgroundSyncStatusCardProps) => (
   <View
-    className="mt-3 rounded-xl border px-4 py-3"
-    style={{ borderColor: theme.border, backgroundColor: theme.surface }}
+    className="rounded-3xl border p-4"
+    style={{ borderColor: theme.sheetBorder, backgroundColor: theme.sheet }}
   >
     <Text className="text-sm font-semibold" style={{ color: theme.text }}>
-      Background Sync Activity
+      Background sync
     </Text>
     <Text className="mt-1 text-xs" style={{ color: theme.textSecondary }}>
-      The OS chooses the exact run time. {DASHBOARD_BACKGROUND_INTERVAL_MINUTES}
-      {" "}
-      minutes is the minimum interval, not a guarantee.
+      Your device schedules runs at least {DASHBOARD_BACKGROUND_INTERVAL_MINUTES} minutes apart.
     </Text>
 
     <View className="mt-3">
@@ -116,18 +114,18 @@ export const BackgroundSyncStatusCard = ({
         theme={theme}
       />
       <StatusRow
-        label="Last Attempt"
+        label="Last attempt"
         value={formatTimestamp(activity.lastAttemptAt)}
         theme={theme}
       />
       <StatusRow
-        label="Last Result"
+        label="Last result"
         value={getResultLabel(activity)}
         valueColor={getResultColor(activity, theme)}
         theme={theme}
       />
       <StatusRow
-        label="Last Completed"
+        label="Last completed"
         value={formatTimestamp(activity.lastCompletedAt)}
         theme={theme}
       />

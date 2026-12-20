@@ -1,15 +1,14 @@
+import { checkForAppUpdate, updateMessage } from "@/services/app-updates";
 import { PillButton } from "@/components/ui/pill-button";
-import { Colors, Gradients } from "@/constants/theme";
+import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import * as Updates from "expo-updates";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking, Modal, Pressable, Text, View } from "react-native";
-import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
 type DevInfoModalProps = {
   visible: boolean;
@@ -43,25 +42,36 @@ const getVersion = () => {
 
 function UpdateStatusPill({ visible, isDark }: { visible: boolean; isDark: boolean }) {
   const theme = isDark ? Colors.dark : Colors.light;
-  const { isChecking, isUpdateAvailable, isUpdatePending, lastCheckForUpdateTimeSinceRestart } =
-    Updates.useUpdates();
+  const state = Updates.useUpdates();
+  const checkedOnOpen = useRef(false);
 
   useEffect(() => {
-    if (!visible || !Updates.isEnabled || __DEV__) return;
-    Updates.checkForUpdateAsync().catch(() => {
-      // Offline or misconfigured channels simply leave the status unknown.
+    if (!visible) {
+      checkedOnOpen.current = false;
+      return;
+    }
+    if (!Updates.isEnabled || __DEV__ || checkedOnOpen.current) return;
+    checkedOnOpen.current = true;
+    if (state.isChecking || state.isDownloading || state.isStartupProcedureRunning ||
+        state.isRestarting || state.isUpdateAvailable || state.isUpdatePending) return;
+    const checkedAt = state.lastCheckForUpdateTimeSinceRestart;
+    if (checkedAt && !state.checkError && Date.now() - checkedAt.getTime() < 60_000) return;
+    void checkForAppUpdate().catch(() => {
+      // The native update state reports the error. Retry when About reopens.
     });
-  }, [visible]);
+  }, [visible, state]);
 
-  const status = isChecking
-    ? { label: "Checking", color: theme.textSecondary }
-    : isUpdatePending
-      ? { label: "Restart to update", color: Colors.accent }
-      : isUpdateAvailable
-        ? { label: "Update available", color: Colors.accent }
-        : lastCheckForUpdateTimeSinceRestart
-          ? { label: "Up to date", color: Colors.status.success }
-          : null;
+  const status = state.isUpdatePending
+    ? { label: "Restart to update", color: theme.amberInk }
+    : state.isDownloading
+      ? { label: "Downloading", color: theme.textSecondary }
+      : state.isChecking || state.isStartupProcedureRunning
+        ? { label: "Checking", color: theme.textSecondary }
+        : state.isUpdateAvailable
+          ? { label: "Update available", color: theme.amberInk }
+          : state.lastCheckForUpdateTimeSinceRestart && !state.checkError
+            ? { label: "Up to date", color: Colors.status.success }
+            : null;
   if (!status) return null;
 
   return (
@@ -114,12 +124,9 @@ function CreditRow({
 export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
-  const glowId = `about-glow-${useId().replace(/:/g, "")}`;
   const [showUpdateDetails, setShowUpdateDetails] = useState(false);
 
-  // `eas update --message` stores the message in the manifest metadata.
-  const manifest = Updates.manifest as { metadata?: { message?: string } } | null;
-  const updateMessage = manifest?.metadata?.message;
+  const installedMessage = updateMessage(Updates.manifest);
   const updateId = Updates.updateId;
   const hasUpdateInfo = Boolean(updateId) && Constants.appOwnership !== "expo";
 
@@ -134,7 +141,8 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
         <Pressable
           className="w-full max-w-[360px] overflow-hidden rounded-3xl border"
           style={{
-            borderColor: theme.border,
+            backgroundColor: theme.sheet,
+            borderColor: theme.sheetBorder,
             shadowColor: Colors.black,
             shadowOffset: { width: 0, height: 20 },
             shadowOpacity: isDark ? 0.5 : 0.16,
@@ -143,20 +151,6 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
           }}
           onPress={(event) => event.stopPropagation()}
         >
-          <LinearGradient
-            colors={isDark ? Gradients.dark.sheet : Gradients.light.sheet}
-            style={{ position: "absolute", inset: 0 }}
-          />
-          <Svg style={{ position: "absolute", top: 0, left: 0, right: 0 }} width="100%" height={160}>
-            <Defs>
-              <RadialGradient id={glowId} cx="50%" cy="0%" rx="55%" ry="100%">
-                <Stop offset="0" stopColor={Colors.accent} stopOpacity={isDark ? 0.3 : 0.35} />
-                <Stop offset="1" stopColor={Colors.accent} stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${glowId})`} />
-          </Svg>
-
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Close"
@@ -200,14 +194,14 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
                   />
                 ) : null}
               </Pressable>
-              <UpdateStatusPill visible={visible} isDark={isDark} />
+              {process.env.EXPO_OS === "android" && <UpdateStatusPill visible={visible} isDark={isDark} />}
             </View>
 
             {showUpdateDetails && hasUpdateInfo ? (
               <View className="mt-3 w-full gap-1 rounded-xl px-4 py-3" style={{ backgroundColor: theme.group }}>
-                {updateMessage ? (
+                {installedMessage ? (
                   <Text className="text-[12px]" style={{ color: theme.text }} numberOfLines={2}>
-                    {updateMessage}
+                    {installedMessage}
                   </Text>
                 ) : null}
                 <View className="flex-row justify-between gap-3">

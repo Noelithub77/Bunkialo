@@ -1,31 +1,14 @@
-import type { DesktopPairingCode } from "@/types";
-
-export interface DesktopPairingStatus {
-  paired: boolean;
-}
+import type { AttendanceCredentials, Credentials, DesktopPairingCode } from "@/types";
 
 export const DESKTOP_PAIRING_ROUTE = "/pair/desktop" as const;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const isDesktopPairingObject = (value: unknown): value is DesktopPairingCode => {
-  if (!isRecord(value) || Array.isArray(value)) return false;
-  const entries = Object.entries(value) as [string, unknown][];
+function isDesktopPairingObject(value: unknown): value is DesktopPairingCode {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entries = Object.entries(value);
   return entries.length === 2 && entries.every(([username, password]) =>
-    username.length > 0 && typeof password === "string" && password.length > 0,
+    username.trim().length > 0 && typeof password === "string" && password.length > 0,
   );
-};
-
-const readJson = async (response: Response): Promise<Record<string, unknown>> => {
-  const value: unknown = await response.json();
-  return isRecord(value) ? value : {};
-};
-
-const responseError = async (response: Response, fallback: string): Promise<Error> => {
-  const data = await readJson(response);
-  return new Error(typeof data.error === "string" ? data.error : fallback);
-};
+}
 
 export const isDesktopPairingCode = (value: string): boolean => {
   try {
@@ -35,30 +18,16 @@ export const isDesktopPairingCode = (value: string): boolean => {
   }
 };
 
-export const getDesktopPairingStatus = async (): Promise<boolean> => {
-  const response = await fetch("/api/desktop/pair", { credentials: "same-origin" });
-  if (!response.ok) return false;
-  const data = await readJson(response);
-  return data.paired === true;
-};
-
-export const createDesktopPairing = async (): Promise<string> => {
-  const response = await fetch("/api/desktop/pair", {
-    credentials: "same-origin",
-    method: "POST",
-  });
-  if (!response.ok) throw await responseError(response, "Could not create desktop pairing.");
-  const data = await readJson(response);
-  if (typeof data.code !== "string" || !isDesktopPairingCode(data.code)) {
-    throw new Error("Bunkialo returned an invalid pairing code.");
+export function desktopPairingText(
+  account: string | null,
+  lms: Credentials | null,
+  attendance: AttendanceCredentials | null,
+): string | null {
+  if (!account || !lms || !attendance || lms.username.trim().toLowerCase() !== account.trim().toLowerCase()) {
+    return null;
   }
-  return data.code;
-};
-
-export const revokeDesktopPairing = async (): Promise<void> => {
-  const response = await fetch("/api/desktop/pair", {
-    credentials: "same-origin",
-    method: "DELETE",
-  });
-  if (!response.ok) throw await responseError(response, "Could not revoke desktop pairing.");
-};
+  // The desktop plugin expects the learning portal first and attendance second.
+  const pair = { [lms.username]: lms.password, [attendance.email]: attendance.password };
+  if (!isDesktopPairingObject(pair) || Object.keys(pair)[0] !== lms.username) return null;
+  return JSON.stringify(pair);
+}

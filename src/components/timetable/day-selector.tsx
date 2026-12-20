@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import { Pressable, Text, View } from "react-native";
 
 interface DaySelectorProps {
+  today: number;
   selectedDay: DayOfWeek;
   onSelect: (day: DayOfWeek) => void;
 }
@@ -17,7 +18,7 @@ const DAYS: { day: DayOfWeek; label: string }[] = [
   { day: 5, label: "Fri" },
 ];
 
-export function DaySelector({ selectedDay, onSelect }: DaySelectorProps) {
+export function DaySelector({ today, selectedDay, onSelect }: DaySelectorProps) {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
@@ -29,18 +30,20 @@ export function DaySelector({ selectedDay, onSelect }: DaySelectorProps) {
 
   return (
     <View
-      className="mt-2 flex-row rounded-2xl p-1"
-      style={{ backgroundColor: theme.backgroundSecondary }}
+      className="mt-2 flex-row rounded-full border p-1"
+      style={{ backgroundColor: theme.background, borderColor: theme.border }}
     >
       {DAYS.map(({ day, label }) => {
         const isSelected = day === selectedDay;
-        const isToday = day === new Date().getDay();
+        const isToday = day === today;
 
         return (
           <Pressable
             key={day}
             onPress={() => handleSelect(day)}
-            className="flex-1 items-center rounded-xl py-2"
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isSelected }}
+            className="flex-1 items-center rounded-full py-2"
             style={[
               {
                 backgroundColor: isSelected

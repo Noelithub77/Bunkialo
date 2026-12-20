@@ -1,7 +1,7 @@
 import { Colors } from "@/constants/theme";
-import { Platform, Switch, Text, View } from "react-native";
+import { Platform, Switch } from "react-native";
 import { openBatterySettings } from "@/utils/battery-settings";
-import { SettingRow } from "./setting-row";
+import { SettingRow, RowDivider, SettingsGroup } from "./setting-row";
 
 type DashboardSettingsSectionProps = {
   isTestingNotification: boolean;
@@ -13,13 +13,6 @@ type DashboardSettingsSectionProps = {
   theme: typeof Colors.light;
 };
 
-const Divider = ({ theme }: { theme: typeof Colors.light }) => (
-  <View
-    className="h-px"
-    style={{ marginLeft: 48, backgroundColor: theme.border }}
-  />
-);
-
 export const DashboardSettingsSection = ({
   isTestingNotification,
   notificationsEnabled,
@@ -29,52 +22,43 @@ export const DashboardSettingsSection = ({
   refreshIntervalMinutes,
   theme,
 }: DashboardSettingsSectionProps) => (
-  <>
-    <Text
-      className="mt-6 mb-2 ml-1 text-xs font-semibold"
-      style={{ color: theme.textSecondary }}
-    >
-      Dashboard
-    </Text>
-    <View
-      className="overflow-hidden rounded-2xl border"
-      style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
-    >
-      <SettingRow
-        icon="time-outline"
-        label={`Refresh: ${refreshIntervalMinutes} min`}
-        onPress={onPressRefreshInterval}
-        theme={theme}
-      />
-      <Divider theme={theme} />
-      <SettingRow
-        icon="notifications-outline"
-        label="Notifications"
-        theme={theme}
-        rightElement={
-          <Switch
-            value={notificationsEnabled}
-            onValueChange={onToggleNotifications}
-            trackColor={{
-              false: theme.border,
-              true: Colors.status.success,
-            }}
-            thumbColor={Colors.white}
-          />
-        }
-      />
-      <Divider theme={theme} />
-      {Platform.OS === "android" && (<>
-        <SettingRow icon="battery-half-outline" label="Battery" onPress={() => void openBatterySettings()} theme={theme} />
-        <Divider theme={theme} />
-      </>)}
-      <SettingRow
-        icon="checkmark-circle-outline"
-        label="Test notification"
-        onPress={onTestNotification}
-        loading={isTestingNotification}
-        theme={theme}
-      />
-    </View>
-  </>
+  <SettingsGroup title="Dashboard" theme={theme}>
+    <SettingRow
+      icon="time-outline"
+      label="Refresh interval"
+      value={`${refreshIntervalMinutes} min`}
+      onPress={onPressRefreshInterval}
+      theme={theme}
+    />
+    <RowDivider theme={theme} />
+    <SettingRow
+      icon="notifications-outline"
+      label="Notifications"
+      theme={theme}
+      rightElement={
+        <Switch
+          accessibilityLabel="Notifications"
+          value={notificationsEnabled}
+          onValueChange={onToggleNotifications}
+          trackColor={{
+            false: theme.border,
+            true: theme.amberInk,
+          }}
+          thumbColor={notificationsEnabled ? theme.background : Colors.white}
+        />
+      }
+    />
+    <RowDivider theme={theme} />
+    {Platform.OS === "android" && (<>
+      <SettingRow icon="battery-half-outline" label="Battery" onPress={() => void openBatterySettings()} theme={theme} />
+      <RowDivider theme={theme} />
+    </>)}
+    <SettingRow
+      icon="checkmark-circle-outline"
+      label="Test notification"
+      onPress={onTestNotification}
+      loading={isTestingNotification}
+      theme={theme}
+    />
+  </SettingsGroup>
 );

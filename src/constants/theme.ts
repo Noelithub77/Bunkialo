@@ -72,11 +72,11 @@ export const Colors = {
     tabIconSelected: "#171717",
   },
   dark: {
-    sheet: "#211F1C",
-    sheetBorder: "#3C3832",
-    group: "#302D29",
+    sheet: "#000000",
+    sheetBorder: "#292929",
+    group: "#000000",
     amberInk: "#FFC562",
-    amberSoft: "#49351C",
+    amberSoft: "#301F06",
     dangerInk: "#FF9993",
     text: "#FAFAFA",
     textSecondary: "#A3A3A3",
@@ -100,14 +100,12 @@ export const Gradients = {
     header: ["#262626", "#171717"],
     button: ["#262626", "#171717"],
     overlay: ["rgba(0,0,0,0)", "rgba(0,0,0,0.8)"],
-    sheet: ["#2C261F", "#211F1C"] as const,
   },
   light: {
     card: ["#FFFFFF", "#F5F5F5"],
     header: ["#FAFAFA", "#F5F5F5"],
     button: ["#262626", "#171717"],
     overlay: ["rgba(255,255,255,0)", "rgba(255,255,255,0.8)"],
-    sheet: ["#FFF6E6", "#FFFCF7"] as const,
   },
 };
 

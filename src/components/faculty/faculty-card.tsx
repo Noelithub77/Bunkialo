@@ -47,8 +47,8 @@ export const FacultyCard = memo(function FacultyCard({
 
   return (
     <Pressable
-      className="flex-row items-center justify-between gap-4 rounded-xl p-4"
-      style={{ backgroundColor: theme.backgroundSecondary }}
+      className="flex-row items-center justify-between gap-4 rounded-3xl border p-4"
+      style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
       onPress={onPress}
     >
       <View className="flex-1 flex-row items-center gap-4">
@@ -113,9 +113,10 @@ export const FacultyCard = memo(function FacultyCard({
       <View className="flex-row gap-2">
         {faculty.contact.phone && (
           <Pressable
-            className="h-9 w-9 items-center justify-center rounded-full"
+            className="h-9 w-9 items-center justify-center rounded-full border"
             style={{
-              backgroundColor: isDark ? Colors.gray[800] : Colors.gray[200],
+              backgroundColor: theme.sheet,
+              borderColor: theme.sheetBorder,
             }}
             onPress={handlePhone}
             accessibilityRole="button"
@@ -127,9 +128,10 @@ export const FacultyCard = memo(function FacultyCard({
         )}
         {faculty.contact.email && (
           <Pressable
-            className="h-9 w-9 items-center justify-center rounded-full"
+            className="h-9 w-9 items-center justify-center rounded-full border"
             style={{
-              backgroundColor: isDark ? Colors.gray[800] : Colors.gray[200],
+              backgroundColor: theme.sheet,
+              borderColor: theme.sheetBorder,
             }}
             onPress={handleEmail}
             accessibilityRole="button"
@@ -141,9 +143,10 @@ export const FacultyCard = memo(function FacultyCard({
         )}
         {faculty.page.link && !role && (
           <Pressable
-            className="h-9 w-9 items-center justify-center rounded-full"
+            className="h-9 w-9 items-center justify-center rounded-full border"
             style={{
-              backgroundColor: isDark ? Colors.gray[800] : Colors.gray[200],
+              backgroundColor: theme.sheet,
+              borderColor: theme.sheetBorder,
             }}
             onPress={handleWebpage}
             accessibilityRole="button"

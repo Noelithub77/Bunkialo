@@ -14,10 +14,10 @@ export const SettingsFooter = ({
   showBuildVersion,
   theme,
 }: SettingsFooterProps) => (
-  <View className="mt-8 items-center gap-1">
+  <View className="items-center gap-1">
     <Text className="text-xs" style={{ color: theme.textSecondary }}>
       {showBuildVersion && buildVersion
-        ? `Bunkialo v${appVersion}(${buildVersion})`
+        ? `Bunkialo v${appVersion} (${buildVersion})`
         : `Bunkialo v${appVersion}`}
     </Text>
     <View className="flex-row items-center">

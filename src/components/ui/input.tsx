@@ -36,7 +36,7 @@ export function Input({
         className="min-h-[52px] rounded-xl border px-4 py-3 text-base leading-5"
         style={[
           {
-            backgroundColor: isDark ? Colors.gray[900] : Colors.gray[100],
+            backgroundColor: isDark ? theme.sheet : Colors.gray[100],
             color: theme.text,
             borderColor: error ? Colors.status.danger : theme.border,
             textAlignVertical: "center",

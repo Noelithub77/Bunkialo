@@ -22,7 +22,7 @@ function Choices<T extends string | number>({
 }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   return (
-    <View className="flex-row flex-wrap gap-1 rounded-2xl p-1" style={{ backgroundColor: theme.group }}>
+    <View className="flex-row flex-wrap gap-1 rounded-2xl border p-1" style={{ backgroundColor: theme.group, borderColor: theme.sheetBorder }}>
       {values.map((value) => (
         <Pressable
           key={value}
@@ -110,8 +110,8 @@ export function TimetableSetup({
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: editProfile }}
-              className="min-h-12 flex-row items-center gap-2 rounded-xl px-3 py-2"
-              style={{ backgroundColor: theme.group }}
+              className="min-h-12 flex-row items-center gap-2 rounded-xl border px-3 py-2"
+              style={{ backgroundColor: theme.group, borderColor: theme.sheetBorder }}
               onPress={() => setEditProfile(!editProfile)}
             >
               <Text className="flex-1 text-base font-semibold" style={heading}>
@@ -165,8 +165,8 @@ export function TimetableSetup({
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded: isOpen }}
-                    className="min-h-12 flex-row items-center gap-2 rounded-2xl px-3 py-2"
-                    style={{ backgroundColor: theme.group }}
+                    className="min-h-12 flex-row items-center gap-2 rounded-2xl border px-3 py-2"
+                    style={{ backgroundColor: theme.group, borderColor: theme.sheetBorder }}
                     onPress={() => setExpanded(isOpen ? null : group.id)}
                   >
                     <View className="flex-1">

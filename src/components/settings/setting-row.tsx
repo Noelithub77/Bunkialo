@@ -1,55 +1,78 @@
-import { Colors } from "@/constants/theme";
+import type { Colors } from "@/constants/theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+
+type Theme = typeof Colors.light;
+
+export function SettingsGroup({ title, theme, children }: {
+  title?: string;
+  theme: Theme;
+  children: ReactNode;
+}) {
+  return (
+    <View className="gap-2">
+      {title && (
+        <Text accessibilityRole="header" className="ml-4 text-sm font-semibold" style={{ color: theme.textSecondary }}>
+          {title}
+        </Text>
+      )}
+      <View className="overflow-hidden rounded-3xl border py-1" style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
+export function RowDivider({ theme }: { theme: Theme }) {
+  return <View className="ml-16 mr-4 h-px" style={{ backgroundColor: theme.sheetBorder }} />;
+}
 
 type SettingRowProps = {
   danger?: boolean;
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
+  detail?: string;
+  value?: string;
   loading?: boolean;
   onPress?: () => void;
   rightElement?: ReactNode;
-  theme: typeof Colors.light;
+  theme: Theme;
 };
 
-export const SettingRow = ({
-  danger,
-  icon,
-  label,
-  loading,
-  onPress,
-  rightElement,
-  theme,
-}: SettingRowProps) => (
-  <Pressable
-    className="min-h-14 flex-row items-center justify-between gap-2 px-4 py-3"
-    style={({ pressed }) => ({
-      backgroundColor:
-        pressed && onPress ? theme.group : "transparent",
-    })}
-    onPress={onPress}
-    disabled={loading || !onPress}
-  >
-    <View className="flex-1 flex-row items-center gap-3">
-      <Ionicons
-        name={icon}
-        size={20}
-        color={danger ? theme.dangerInk : theme.amberInk}
-      />
-      <Text
-        className="shrink text-[15px]"
-        style={{ color: danger ? theme.dangerInk : theme.text }}
+export function SettingRow({ danger, icon, label, detail, value, loading, onPress, rightElement, theme }: SettingRowProps) {
+  const content = (
+    <>
+      <View
+        className="h-9 w-9 items-center justify-center rounded-full border"
+        style={{ borderColor: danger ? theme.dangerInk + "55" : theme.sheetBorder }}
       >
-        {label}
-      </Text>
-    </View>
-    {loading ? (
-      <ActivityIndicator size="small" color={theme.textSecondary} />
-    ) : rightElement ? (
-      rightElement
-    ) : onPress ? (
-      <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-    ) : null}
-  </Pressable>
-);
+        <Ionicons name={icon} size={18} color={danger ? theme.dangerInk : theme.amberInk} />
+      </View>
+      <View className="flex-1 gap-0.5">
+        <Text className="text-[15px] font-medium" style={{ color: danger ? theme.dangerInk : theme.text }}>
+          {label}
+        </Text>
+        {detail && <Text className="text-[13px] leading-5" style={{ color: theme.textSecondary }}>{detail}</Text>}
+      </View>
+      {value && <Text className="text-sm" style={{ color: theme.textSecondary }}>{value}</Text>}
+      {loading ? <ActivityIndicator size="small" color={theme.amberInk} /> : rightElement ?? (
+        onPress && <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+      )}
+    </>
+  );
+  const row = "min-h-14 flex-row items-center gap-3 px-4 py-2.5";
+  if (!onPress) return <View className={row}>{content}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ busy: loading, disabled: loading }}
+      className={row}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+      onPress={onPress}
+      disabled={loading}
+    >
+      {content}
+    </Pressable>
+  );
+}

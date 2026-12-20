@@ -65,6 +65,11 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
+function defaultDay(now: Date): DayOfWeek {
+  const weekdays = [1, 1, 2, 3, 4, 5, 1] as const;
+  return weekdays[now.getDay()];
+}
+
 export default function TimetableScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
@@ -131,11 +136,8 @@ export default function TimetableScreen() {
     }
   }, [isFocused, params.wear]);
 
-  const getDefaultDay = (): DayOfWeek => {
-    const day = new Date().getDay() as DayOfWeek;
-    return day >= 1 && day <= 5 ? day : 1;
-  };
-  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(getDefaultDay);
+  const [now, setNow] = useState(() => new Date());
+  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(() => defaultDay(now));
 
   const scheduleTimetableRecompute = useCallback(() => {
     recomputeTaskRef.current?.cancel();
@@ -147,9 +149,17 @@ export default function TimetableScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setSelectedDay(getDefaultDay());
+      const current = new Date();
+      setSelectedDay(defaultDay(current));
+      let timer: ReturnType<typeof setTimeout>;
+      function tick() {
+        setNow(new Date());
+        timer = setTimeout(tick, 60_000 - Date.now() % 60_000);
+      }
+      tick();
       scheduleTimetableRecompute();
       return () => {
+        clearTimeout(timer);
         recomputeTaskRef.current?.cancel();
       };
     }, [scheduleTimetableRecompute]),
@@ -182,7 +192,7 @@ export default function TimetableScreen() {
     scheduleTimetableRecompute,
   ]);
 
-  const handleRefresh = useCallback(async () => {
+  const handleRefresh = async () => {
     setRefreshing(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
@@ -191,7 +201,7 @@ export default function TimetableScreen() {
     } finally {
       setRefreshing(false);
     }
-  }, [fetchAttendance, scheduleTimetableRecompute]);
+  };
 
   const handleSendToWear = useCallback(
     async (source: WearTimetableSource): Promise<string | null> => {
@@ -214,16 +224,11 @@ export default function TimetableScreen() {
     [slots, hiddenCourses],
   );
 
-  useEffect(() => {
-    if (conflicts.length === 0) {
-      setShowSlotConflictModal(false);
-    }
-  }, [conflicts.length]);
+  if (showSlotConflictModal && conflicts.length === 0) setShowSlotConflictModal(false);
 
   const formatLastGenerated = (timestamp: number | null): string => {
     if (!timestamp) return "";
     const date = new Date(timestamp);
-    const now = new Date();
     const isToday = date.toDateString() === now.toDateString();
 
     if (isToday) {
@@ -243,7 +248,7 @@ export default function TimetableScreen() {
       <ScrollView
         {...refreshGesture.touchHandlers}
         className="flex-1"
-        contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 112 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -354,7 +359,7 @@ export default function TimetableScreen() {
             >
               Up next
             </Text>
-            <UpNextCarousel slots={displaySlots} />
+            <UpNextCarousel now={now} slots={displaySlots} />
           </View>
         )}
 
@@ -369,10 +374,12 @@ export default function TimetableScreen() {
               </Text>
             </View>
             <DaySelector
+              today={now.getDay()}
               selectedDay={selectedDay}
               onSelect={setSelectedDay}
             />
             <DaySchedule
+              now={now}
               timetable={timetable}
               slots={displaySlots}
               selectedDay={selectedDay}

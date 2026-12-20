@@ -37,7 +37,7 @@ async function createCarousel(kind = "meal") {
   };
   await evaluate("src/hooks/use-carousel-gesture.ts");
   await evaluate(kind === "meal" ? "src/components/mess/meal-carousel.tsx" : "src/components/timetable/upnext-carousel.tsx");
-  const tree = kind === "meal" ? context.MealCarousel() : context.UpNextCarousel({ slots: [] });
+  const tree = kind === "meal" ? context.MealCarousel() : context.UpNextCarousel({ slots: [], now: new Date(2026, 11, 21, 9) });
   const list = tree.props.children.find((child) => child?.type === "FlatList");
   const focusCleanups = focusEffects.map((effect) => effect());
   return { props: list.props, blur: () => focusCleanups.forEach((cleanup) => cleanup?.()) };

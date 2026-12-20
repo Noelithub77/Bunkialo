@@ -4,9 +4,9 @@ import { Colors } from "@/constants/theme";
 import type { DashboardBackgroundActivity, DashboardLog } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
-import { LayoutAnimation, Pressable, Switch, Text, View } from "react-native";
+import { LayoutAnimation, Pressable, Switch, Text } from "react-native";
 import { BackgroundSyncStatusCard } from "./background-sync-status-card";
-import { SettingRow } from "./setting-row";
+import { RowDivider, SettingRow, SettingsGroup } from "./setting-row";
 import { WifixSettingsSection } from "./wifix-settings-section";
 
 interface DeveloperSettingsSectionProps {
@@ -49,7 +49,9 @@ export function DeveloperSettingsSection({
           LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
           setExpanded((value) => !value);
         }}
-        className="mb-2 ml-1 mt-6 flex-row items-center gap-1"
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        className="min-h-11 flex-row items-center gap-2 px-4"
       >
         <Ionicons
           name={expanded ? "chevron-down" : "chevron-forward"}
@@ -57,7 +59,7 @@ export function DeveloperSettingsSection({
           color={theme.textSecondary}
         />
         <Text
-          className="text-xs font-semibold"
+          className="text-sm font-semibold"
           style={{ color: theme.textSecondary }}
         >
           Developer
@@ -66,41 +68,37 @@ export function DeveloperSettingsSection({
 
       {expanded ? (
         <>
-          <View
-            className="mb-3 overflow-hidden rounded-2xl border"
-            style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
-          >
+          <SettingsGroup theme={theme}>
             <SettingRow
               icon="pulse-outline"
-              label="Sync Activity Alerts"
+              label="Sync activity alerts"
               theme={theme}
               rightElement={
                 <Switch
+                  accessibilityLabel="Sync activity alerts"
                   value={backgroundSyncActivityEnabled}
                   onValueChange={onToggleBackgroundActivity}
-                  trackColor={{ false: theme.border, true: Colors.status.info }}
-                  thumbColor={Colors.white}
+                  trackColor={{ false: theme.border, true: theme.amberInk }}
+                  thumbColor={backgroundSyncActivityEnabled ? theme.background : Colors.white}
                 />
               }
             />
-            <View
-              className="h-px ml-12"
-              style={{ backgroundColor: theme.border }}
-            />
+            <RowDivider theme={theme} />
             <SettingRow
               icon="bug-outline"
-              label="Verbose Dev Alerts"
+              label="Verbose alerts"
               theme={theme}
               rightElement={
                 <Switch
+                  accessibilityLabel="Verbose alerts"
                   value={devDashboardSyncEnabled}
                   onValueChange={onToggleVerboseAlerts}
-                  trackColor={{ false: theme.border, true: Colors.status.info }}
-                  thumbColor={Colors.white}
+                  trackColor={{ false: theme.border, true: theme.amberInk }}
+                  thumbColor={devDashboardSyncEnabled ? theme.background : Colors.white}
                 />
               }
             />
-          </View>
+          </SettingsGroup>
           <BackgroundSyncStatusCard activity={activity} theme={theme} />
           {process.env.EXPO_OS !== "web" ? (
             <WifixSettingsSection
@@ -113,7 +111,7 @@ export function DeveloperSettingsSection({
           ) : null}
           <CourseLinkSettingsSection theme={theme} />
           <Text
-            className="mb-2 ml-1 mt-6 text-xs font-semibold"
+            className="ml-4 text-sm font-semibold"
             style={{ color: theme.textSecondary }}
           >
             Logs

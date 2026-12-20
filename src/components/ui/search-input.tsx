@@ -36,8 +36,8 @@ export const SearchInput = forwardRef<ComponentRef<typeof TextInput>, SearchInpu
           minHeight,
           paddingHorizontal: horizontalPadding,
           paddingVertical: 10,
-          backgroundColor: isDark ? Colors.gray[900] : Colors.gray[100],
-          borderColor: focused ? theme.text : "transparent",
+          backgroundColor: isDark ? theme.background : Colors.gray[100],
+          borderColor: focused ? theme.text : theme.border,
         }}
       >
         <Ionicons

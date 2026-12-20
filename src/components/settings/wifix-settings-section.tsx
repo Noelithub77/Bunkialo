@@ -1,6 +1,6 @@
 import { Colors } from "@/constants/theme";
-import { Switch, Text, View } from "react-native";
-import { SettingRow } from "./setting-row";
+import { Switch } from "react-native";
+import { SettingRow, RowDivider, SettingsGroup } from "./setting-row";
 
 type WifixSettingsSectionProps = {
   autoReconnectEnabled: boolean;
@@ -17,43 +17,31 @@ export const WifixSettingsSection = ({
   onToggleAutoReconnect,
   theme,
 }: WifixSettingsSectionProps) => (
-  <>
-    <Text
-      className="mt-6 mb-2 ml-1 text-xs font-semibold"
-      style={{ color: theme.textSecondary }}
-    >
-      WiFix
-    </Text>
-    <View
-      className="overflow-hidden rounded-2xl border"
-      style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}
-    >
-      <SettingRow
-        icon="wifi"
-        label="Auto Reconnect"
-        theme={theme}
-        rightElement={
-          <Switch
-            value={autoReconnectEnabled}
-            onValueChange={onToggleAutoReconnect}
-            trackColor={{
-              false: theme.border,
-              true: Colors.status.info,
-            }}
-            thumbColor={Colors.white}
-          />
-        }
-      />
-      <View
-        className="h-px"
-        style={{ marginLeft: 48, backgroundColor: theme.border }}
-      />
-      <SettingRow
-        icon="time-outline"
-        label={`Background login: ${backgroundIntervalMinutes} min`}
-        onPress={onPressBackgroundInterval}
-        theme={theme}
-      />
-    </View>
-  </>
+  <SettingsGroup title="WiFix" theme={theme}>
+    <SettingRow
+      icon="wifi"
+      label="Auto reconnect"
+      theme={theme}
+      rightElement={
+        <Switch
+          accessibilityLabel="Auto reconnect"
+          value={autoReconnectEnabled}
+          onValueChange={onToggleAutoReconnect}
+          trackColor={{
+            false: theme.border,
+            true: theme.amberInk,
+          }}
+          thumbColor={autoReconnectEnabled ? theme.background : Colors.white}
+        />
+      }
+    />
+    <RowDivider theme={theme} />
+    <SettingRow
+      icon="time-outline"
+      label="Background login"
+      value={`${backgroundIntervalMinutes} min`}
+      onPress={onPressBackgroundInterval}
+      theme={theme}
+    />
+  </SettingsGroup>
 );

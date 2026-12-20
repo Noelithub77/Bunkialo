@@ -1,8 +1,9 @@
 # Bunkialo Omarchy Plugin
 
-The Worker exposes a token-authenticated desktop snapshot. The web Settings
-screen creates and revokes the token, while the Omarchy plugin stores it in
-Secret Service and caches the snapshot until Refresh is pressed.
+On Android and web, open Settings → Pair desktop → Copy passwords.
+The plugin stores the two portal logins in Secret Service and uses them
+directly for desktop requests. Unpair removes the desktop copy. Changing
+both passwords invalidates other copies.
 
 The Omarchy plugin is published from this repository. Its root manifest points
 to the files in `omarchy-plugin/`, while the dotfiles plugin path is only a
