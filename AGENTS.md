@@ -364,6 +364,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 2. Grade letters: A, A-, B, B-, C, C-, D, F.
 3. Credit-weighted GPA calculation.
 4. Automatic CGPA computation from all semesters.
+5. Use one-tap grade rows and a subtle amber glow over black. Tap the summary for the all-A comparison. Confirm before resetting current grades and preserve previous semesters.
 
 ### WiFix (Captive Portal Auto Login)
 

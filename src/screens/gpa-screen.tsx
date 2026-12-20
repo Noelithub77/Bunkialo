@@ -1,8 +1,9 @@
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { PopupSheet } from "@/components/ui/popup-sheet";
+import { GradeSelector } from "@/components/gpa/grade-selector";
+import { SemesterHistory } from "@/components/gpa/semester-history";
+import { ConfirmModal } from "@/components/modals/confirm-modal";
+import { CardGlow } from "@/components/ui/card-glow";
 import { Container } from "@/components/ui/container";
-import { GradientCard } from "@/components/ui/gradient-card";
-import { Input } from "@/components/ui/input";
+import { SheetIconButton } from "@/components/ui/popup-sheet";
 import { Colors } from "@/constants/theme";
 import { findCreditsByCode } from "@/data/credits";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -19,25 +20,8 @@ import type {
 import { extractCourseCode, extractCourseName } from "@/utils/course-name";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Animated,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
-
-const GRADE_OPTIONS: GradeLetter[] = [
-  "A",
-  "A-",
-  "B",
-  "B-",
-  "C",
-  "C-",
-  "D",
-  "F",
-];
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 
 const GRADE_POINTS: Record<GradeLetter, number> = {
   A: 10,
@@ -52,14 +36,6 @@ const GRADE_POINTS: Record<GradeLetter, number> = {
 
 const DEFAULT_GRADE: GradeLetter = "A";
 
-const getGradeColor = (grade: GradeLetter): string => {
-  if (grade === "A" || grade === "A-") return Colors.status.success;
-  if (grade === "B" || grade === "B-") return Colors.status.info;
-  if (grade === "C" || grade === "C-") return Colors.status.warning;
-  if (grade === "D") return Colors.courseColors[1];
-  return Colors.status.danger;
-};
-
 const formatGpa = (value: number): string => {
   if (!Number.isFinite(value)) return "0.00";
   return value.toFixed(2);
@@ -69,27 +45,6 @@ const formatDelta = (value: number): string => {
   const normalized = Math.abs(value) < 0.005 ? 0 : value;
   const sign = normalized > 0 ? "+" : "";
   return `${sign}${normalized.toFixed(2)}`;
-};
-
-const parseNumberInput = (value: string, max?: number): number | null => {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith("-")) return 0;
-  const normalized = trimmed.replace(",", ".");
-  const cleaned = normalized.replace(/[^0-9.]/g, "");
-  const firstDotIndex = cleaned.indexOf(".");
-  const sanitized =
-    firstDotIndex === -1
-      ? cleaned
-      : `${cleaned.slice(0, firstDotIndex + 1)}${cleaned
-          .slice(firstDotIndex + 1)
-          .replace(/\./g, "")}`;
-  if (!sanitized) return null;
-  const numeric = Number(sanitized);
-  if (!Number.isFinite(numeric)) return null;
-  if (numeric < 0) return 0;
-  if (max !== undefined) return Math.min(max, numeric);
-  return numeric;
 };
 
 const buildCourseItems = (
@@ -172,6 +127,44 @@ const summarizePreviousSemesters = (
   );
 };
 
+function Score({ label, value, previous, best, expanded }: {
+  label: string;
+  value: number | null;
+  previous: number | null;
+  best: number | null;
+  expanded: boolean;
+}) {
+  const dark = useColorScheme() === "dark";
+  const theme = dark ? Colors.dark : Colors.light;
+  const change = previous !== null && value !== null ? value - previous : null;
+  const changeColor = change === null || Math.abs(change) < 0.005
+    ? theme.textSecondary : change > 0 ? dark ? "#6EE7B7" : "#096444" : theme.dangerInk;
+  return (
+    <View className="flex-1 gap-1">
+      <Text className="text-sm" style={{ color: theme.textSecondary }}>{label}</Text>
+      <Text
+        className="text-[30px] font-semibold tracking-tight"
+        style={{ color: dark ? Colors.gray[200] : theme.text, fontVariant: ["tabular-nums"] }}
+      >
+        {value === null ? "–" : formatGpa(value)}
+      </Text>
+      {change !== null && previous !== null && (
+        <View className="flex-row flex-wrap items-center gap-x-1.5">
+          <Text className="text-xs font-semibold" style={{ color: changeColor }}>
+            {formatDelta(change)}
+          </Text>
+          <Text className="text-xs" style={{ color: theme.textSecondary }}>
+            from {formatGpa(previous)}
+          </Text>
+        </View>
+      )}
+      {expanded && best !== null && (
+        <Text className="mt-1 text-xs" style={{ color: theme.amberInk }}>All A grades · {formatGpa(best)}</Text>
+      )}
+    </View>
+  );
+}
+
 export default function GpaCalculatorScreen() {
   const colorScheme = useColorScheme();
   const theme = colorScheme === "dark" ? Colors.dark : Colors.light;
@@ -185,13 +178,13 @@ export default function GpaCalculatorScreen() {
     setCourseGrade,
     ensureCourseGrades,
     addSemester,
-    updateSemester,
-    removeSemester,
+    resetCourseGrades,
   } = useGpaStore();
   const [showPrevSemModal, setShowPrevSemModal] = useState(false);
-  const [semesterDrafts, setSemesterDrafts] = useState<
-    Record<string, { sgpa: string; credits: string }>
-  >({});
+  const [showReset, setShowReset] = useState(false);
+  const [showBest, setShowBest] = useState(false);
+  const { height, fontScale } = useWindowDimensions();
+  const pinSummary = height > 560 * fontScale;
 
   const courses = useMemo(
     () => buildCourseItems(attendanceCourses, bunkCourses, courseGrades),
@@ -219,61 +212,6 @@ export default function GpaCalculatorScreen() {
     }
   }, [addSemester, previousSemesters.length, totalCredits]);
 
-  useEffect(() => {
-    setSemesterDrafts((prev) => {
-      const next: Record<string, { sgpa: string; credits: string }> = {
-        ...prev,
-      };
-      const ids = new Set(previousSemesters.map((semester) => semester.id));
-
-      Object.keys(next).forEach((id) => {
-        if (!ids.has(id)) {
-          delete next[id];
-        }
-      });
-
-      previousSemesters.forEach((semester) => {
-        const existing = next[semester.id];
-        const sgpaValue = semester.sgpa !== null ? `${semester.sgpa}` : "";
-        const creditsValue =
-          semester.credits !== null ? `${semester.credits}` : "";
-
-        if (!existing) {
-          next[semester.id] = {
-            sgpa: sgpaValue,
-            credits: creditsValue,
-          };
-          return;
-        }
-
-        const nextDraft = { ...existing };
-        let didChange = false;
-        if (!existing.sgpa && sgpaValue) {
-          nextDraft.sgpa = sgpaValue;
-          didChange = true;
-        }
-        if (!existing.credits && creditsValue) {
-          nextDraft.credits = creditsValue;
-          didChange = true;
-        }
-
-        if (didChange) {
-          next[semester.id] = nextDraft;
-        }
-      });
-
-      return next;
-    });
-  }, [previousSemesters]);
-
-  useEffect(() => {
-    previousSemesters.forEach((semester) => {
-      if (semester.credits === null) {
-        updateSemester(semester.id, { credits: 23 });
-      }
-    });
-  }, [previousSemesters, updateSemester]);
-
   const { totalCredits: prevCredits, totalPoints: prevPoints } = useMemo(
     () => summarizePreviousSemesters(previousSemesters),
     [previousSemesters],
@@ -297,398 +235,122 @@ export default function GpaCalculatorScreen() {
       ? (prevPoints + totalCredits * GRADE_POINTS.A) / totalCreditsAll
       : 0;
 
-  const deltaSgpa = sgpa - sgpaAllA;
-  const deltaCgpa = cgpa - cgpaAllA;
-  const deltaCgpaPrev = cgpa - prevCgpa;
-  const deltaSgpaPrev = prevSgpa !== null ? sgpa - prevSgpa : 0;
-  const cgpaAnim = useRef(new Animated.Value(1)).current;
-
-  const missingCreditsCount = courses.filter(
-    (course) => course.credits <= 0,
-  ).length;
-  const showPrevData = prevSgpa !== null;
-  const showPrevSgpaComparison = prevSgpa !== null;
-  const showPrevCgpaComparison = prevCredits > 0;
-  const prevSgpaDisplay = prevSgpa !== null ? formatGpa(prevSgpa) : "--";
-  const prevCgpaDisplay = prevCredits > 0 ? formatGpa(prevCgpa) : "--";
-
-  useEffect(() => {
-    cgpaAnim.setValue(0.96);
-    Animated.spring(cgpaAnim, {
-      toValue: 1,
-      tension: 120,
-      friction: 16,
-      useNativeDriver: true,
-    }).start();
-  }, [cgpa, prevCgpa, cgpaAnim]);
-
-  const handleSemesterChange = (
-    id: string,
-    field: "sgpa" | "credits",
-    value: string,
-  ) => {
-    setSemesterDrafts((prev) => ({
-      ...prev,
-      [id]: {
-        ...(prev[id] ?? { sgpa: "", credits: "" }),
-        [field]: value,
-      },
-    }));
-
-    const parsed =
-      field === "sgpa" ? parseNumberInput(value, 10) : parseNumberInput(value);
-
-    if (field === "sgpa") {
-      updateSemester(id, { sgpa: parsed });
-      return;
-    }
-    updateSemester(id, { credits: parsed });
-  };
-
-  const handleAddSemester = () => {
-    addSemester({ credits: totalCredits > 0 ? totalCredits : 23 });
-  };
-
-  const handleResetAllGrades = () => {
-    courses.forEach((course) => {
-      setCourseGrade(course.courseId, DEFAULT_GRADE);
-    });
-  };
+  const missingCredits = courses.some((course) => course.credits <= 0);
+  const hasChanges = courses.some((course) => course.grade !== DEFAULT_GRADE);
+  const summary = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: showBest }}
+      accessibilityHint="Show or hide the scores for all A grades"
+      onPress={() => setShowBest((visible) => !visible)}
+      className="gap-4 overflow-hidden rounded-3xl border p-4 active:opacity-80"
+      style={{
+        backgroundColor: theme.background,
+        borderColor: colorScheme === "dark" ? "#352D20" : theme.border,
+      }}
+    >
+      {colorScheme === "dark" && <CardGlow color={theme.amberInk} muted />}
+      <View className="flex-row flex-wrap items-center gap-2">
+        <Text className="grow text-[15px] font-semibold" style={{ color: theme.text }}>This semester</Text>
+        <Text className="text-xs" style={{ color: theme.textSecondary }}>
+          {totalCredits} {totalCredits === 1 ? "credit" : "credits"}
+        </Text>
+        <Ionicons name={showBest ? "chevron-up" : "chevron-down"} size={14} color={theme.textSecondary} />
+      </View>
+      <View className="flex-row gap-4">
+        <Score
+          label="Semester"
+          value={totalCredits > 0 ? sgpa : null}
+          previous={prevSgpa}
+          best={totalCredits > 0 ? sgpaAllA : null}
+          expanded={showBest}
+        />
+        <View className="w-px" style={{ backgroundColor: theme.border }} />
+        <Score
+          label="Cumulative"
+          value={totalCreditsAll > 0 ? cgpa : null}
+          previous={totalCredits > 0 && prevCredits > 0 ? prevCgpa : null}
+          best={totalCredits > 0 ? cgpaAllA : null}
+          expanded={showBest}
+        />
+      </View>
+      {missingCredits && (
+        <Text className="text-xs" style={{ color: theme.amberInk }}>Courses without credits are excluded.</Text>
+      )}
+    </Pressable>
+  );
 
   return (
     <Container>
-      <View className="flex-1 gap-4 p-4">
-        <View className="flex-row items-center gap-4">
+      <View className="mx-auto w-full max-w-[680px] flex-1 gap-3 px-4 pt-3">
+        <View className="flex-row items-center gap-2">
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            className="-ml-2 h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-60"
             onPress={() => router.back()}
-            className="h-10 w-10 items-center justify-center rounded-full"
-            style={{ backgroundColor: theme.group }}
-            hitSlop={8}
           >
-            <Ionicons name="arrow-back" size={20} color={theme.text} />
+            <Ionicons name="arrow-back" size={22} color={theme.text} />
           </Pressable>
-          <View className="flex-1 gap-[2px]">
-            <Text
-              className="text-[28px] font-bold"
-              style={{ color: theme.text }}
-            >
-              GPA
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-1">
-            <Pressable
-              onPress={() => setShowPrevSemModal(true)}
-              className="h-8 flex-row items-center justify-center gap-1.5 rounded-full border px-2.5"
-              style={{
-                borderColor: theme.border,
-                backgroundColor: theme.group,
-              }}
-            >
-              <Ionicons
-                name="albums-outline"
-                size={16}
-                color={theme.textSecondary}
-              />
-              <Text
-                className="text-[11px] font-semibold tracking-[0.2px]"
-                style={{ color: theme.textSecondary }}
-              >
-                Prev
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={handleResetAllGrades}
-              className="h-8 w-8 items-center justify-center rounded-full border"
-              style={{
-                borderColor: theme.border,
-                backgroundColor: theme.group,
-              }}
-              hitSlop={6}
-            >
-              <Ionicons
-                name="refresh-outline"
-                size={14}
-                color={theme.textSecondary}
-              />
-            </Pressable>
-          </View>
-        </View>
-
-        <GradientCard style={{ minHeight: 160 }}>
-          <View className="mb-4 flex-row items-center justify-between">
-            <Text
-              className="text-[16px] font-semibold"
-              style={{ color: theme.text }}
-            >
-              This Semester
-            </Text>
-            <View className="flex-row items-center gap-1.5">
-              <Ionicons
-                name="grid-outline"
-                size={14}
-                color={theme.textSecondary}
-              />
-              <Text
-                className="text-[12px] font-medium"
-                style={{ color: theme.textSecondary }}
-              >
-                Credits {totalCredits}
-              </Text>
-            </View>
-          </View>
-
-          <View className="flex-row items-center gap-6">
-            <View className="flex-1 gap-1">
-              <Text
-                className="text-[12px] tracking-[0.4px]"
-                style={{ color: theme.textSecondary }}
-              >
-                SGPA
-              </Text>
-              <Text
-                className="text-[28px] font-bold"
-                style={{ color: theme.text }}
-              >
-                {formatGpa(sgpa)}
-              </Text>
-              {showPrevData && (
-                <Animated.Text
-                  style={[
-                    { color: theme.textSecondary },
-                    { opacity: cgpaAnim, transform: [{ scale: cgpaAnim }] },
-                    { fontSize: 11, fontWeight: "600" },
-                  ]}
-                >
-                  Prev SGPA {prevSgpaDisplay}
-                </Animated.Text>
-              )}
-              <Text
-                className="text-[12px] font-semibold"
-                style={{
-                  color:
-                    deltaSgpa < 0
-                      ? Colors.status.danger
-                      : Colors.status.success,
-                }}
-              >
-                {deltaSgpa === 0 ? "Perfect" : `${formatDelta(deltaSgpa)} vs A`}
-              </Text>
-              {showPrevSgpaComparison && (
-                <View
-                  className="self-start rounded-full px-2 py-0.5"
-                  style={{ backgroundColor: `${Colors.status.unknown}20` }}
-                >
-                  <Text
-                    className="text-[11px] font-semibold"
-                    style={{ color: Colors.status.unknown }}
-                  >
-                    {`${formatDelta(deltaSgpaPrev)} vs Prev`}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            <View
-              className="h-14 w-px opacity-30"
-              style={{ backgroundColor: theme.border }}
-            />
-
-            <View className="flex-1 gap-1">
-              <Text
-                className="text-[12px] tracking-[0.4px]"
-                style={{ color: theme.textSecondary }}
-              >
-                CGPA
-              </Text>
-              <Animated.Text
-                style={[
-                  { color: theme.text },
-                  { opacity: cgpaAnim, transform: [{ scale: cgpaAnim }] },
-                  { fontSize: 28, fontWeight: "700" },
-                ]}
-              >
-                {formatGpa(cgpa)}
-              </Animated.Text>
-              {showPrevData && (
-                <Animated.Text
-                  style={[
-                    { color: theme.textSecondary },
-                    { opacity: cgpaAnim, transform: [{ scale: cgpaAnim }] },
-                    { fontSize: 11, fontWeight: "600" },
-                  ]}
-                >
-                  Previous CGPA {prevCgpaDisplay}
-                </Animated.Text>
-              )}
-              <Text
-                className="text-[12px] font-semibold"
-                style={{
-                  color:
-                    deltaCgpa < 0
-                      ? Colors.status.danger
-                      : Colors.status.success,
-                }}
-              >
-                {deltaCgpa === 0
-                  ? "Best case"
-                  : `${formatDelta(deltaCgpa)} vs A`}
-              </Text>
-              {showPrevCgpaComparison && (
-                <View
-                  className="self-start rounded-full px-2 py-0.5"
-                  style={{ backgroundColor: `${Colors.status.unknown}20` }}
-                >
-                  <Text
-                    className="text-[11px] font-semibold"
-                    style={{ color: Colors.status.unknown }}
-                  >
-                    {`${formatDelta(deltaCgpaPrev)} vs Prev`}
-                  </Text>
-                </View>
-              )}
-            </View>
-          </View>
-
-          {missingCreditsCount > 0 && (
-            <View className="mt-2 flex-row items-center gap-1.5">
-              <Ionicons
-                name="alert-circle-outline"
-                size={14}
-                color={Colors.status.warning}
-              />
-              <Text
-                className="text-[12px]"
-                style={{ color: theme.textSecondary }}
-              >
-                Some courses have missing credits.
-              </Text>
-            </View>
-          )}
-
-          <View className="mt-2" />
-        </GradientCard>
-
-        <View className="flex-row items-center justify-between gap-2">
-          <Text
-            className="text-[18px] font-semibold"
-            style={{ color: theme.text }}
-          >
-            Courses
+          <Text accessibilityRole="header" className="flex-1 text-[26px] font-bold" style={{ color: theme.text }}>
+            GPA
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Previous semesters"
+            onPress={() => setShowPrevSemModal(true)}
+            className="min-h-10 flex-row items-center gap-1.5 rounded-full border px-3 active:opacity-70"
+            style={{ borderColor: theme.border }}
+            hitSlop={4}
+          >
+            <Ionicons name="time-outline" size={16} color={theme.textSecondary} />
+            <Text className="text-sm font-medium" style={{ color: theme.text }}>History</Text>
+          </Pressable>
+          {hasChanges && (
+            <SheetIconButton icon="refresh-outline" label="Reset grades" onPress={() => setShowReset(true)} />
+          )}
         </View>
 
+        {pinSummary && summary}
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-2 pb-8"
+          contentContainerClassName="pb-8"
           showsVerticalScrollIndicator={false}
         >
+          {!pinSummary && summary}
+          <Text accessibilityRole="header" className="mb-1 mt-3 text-lg font-semibold" style={{ color: theme.text }}>
+            Courses
+          </Text>
           {courses.length === 0 && (
-            <View
-              className="items-center gap-2 rounded-xl p-6"
-              style={{ backgroundColor: theme.group }}
-            >
-              <Ionicons
-                name="school-outline"
-                size={28}
-                color={theme.textSecondary}
-              />
-              <Text
-                className="text-center text-[13px]"
-                style={{ color: theme.textSecondary }}
-              >
-                No courses yet. Sync attendance to get started.
-              </Text>
-            </View>
+            <Text className="p-6 text-center text-sm" style={{ color: theme.textSecondary }}>
+              Sync attendance to load courses.
+            </Text>
           )}
-
-          {courses.map((course) => {
-            const impactPoints =
-              (GRADE_POINTS[course.grade] - GRADE_POINTS.A) * course.credits;
-            const impactSgpa =
-              totalCredits > 0 ? impactPoints / totalCredits : 0;
-            const impactCgpa =
-              totalCreditsAll > 0 ? impactPoints / totalCreditsAll : 0;
-            const showImpact = course.grade !== DEFAULT_GRADE;
-
+          {courses.map((course, index) => {
+            const lostPoints = (GRADE_POINTS[course.grade] - GRADE_POINTS.A) * course.credits;
             return (
-              <View
-                key={course.courseId}
-                className="gap-1.5 rounded-2xl p-2"
-                style={{ backgroundColor: theme.group }}
-              >
-                <View className="flex-row items-center justify-between gap-2">
-                  <View className="flex-1 gap-1">
-                    <Text
-                      className="text-[16px] font-semibold"
-                      style={{ color: theme.text }}
-                    >
-                      {course.courseName}
-                      <Text
-                        className="text-[13px] font-semibold tracking-[0.2px]"
-                        style={{ color: Colors.status.info }}
-                      >
-                        {" "}({course.credits})
-                      </Text>
-                    </Text>
-                  </View>
+              <View key={course.courseId} className="gap-2.5 py-3.5"
+                style={{ borderColor: theme.border, borderTopWidth: index ? 1 : 0 }}>
+                <View className="flex-row items-center gap-3">
+                  <Text className="flex-1 text-[15px] font-medium leading-[21px]" style={{ color: colorScheme === "dark" ? Colors.gray[200] : theme.text }}>
+                    {course.courseName}
+                  </Text>
+                  <Text className="text-xs" style={{ color: theme.textSecondary }}>
+                    {course.credits} {course.credits === 1 ? "credit" : "credits"}
+                  </Text>
                 </View>
-
-                <View className="flex-row justify-between gap-1">
-                  {GRADE_OPTIONS.map((grade) => {
-                    const isSelected = grade === course.grade;
-                    const chipColor = getGradeColor(grade);
-                    return (
-                      <Pressable
-                        key={grade}
-                        onPress={() => setCourseGrade(course.courseId, grade)}
-                        className="flex-1 items-center rounded-xl border py-1.5"
-                        style={({ pressed }) => [
-                          {
-                            borderColor: isSelected ? chipColor : theme.border,
-                            backgroundColor: isSelected
-                              ? `${chipColor}20`
-                              : theme.background,
-                          },
-                          pressed && { opacity: 0.85 },
-                        ]}
-                      >
-                        <Text
-                          className="text-[12px] font-semibold"
-                          style={{ color: isSelected ? chipColor : theme.text }}
-                        >
-                          {grade}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-
-                {showImpact && (
-                  <View className="flex-row items-center justify-between gap-2">
-                    <View className="flex-row items-center gap-1.5">
-                      <Ionicons
-                        name="pulse-outline"
-                        size={14}
-                        color={theme.textSecondary}
-                      />
-                      <Text
-                        className="text-[12px]"
-                        style={{ color: theme.textSecondary }}
-                      >
-                        Impact
-                      </Text>
-                    </View>
-                    <Text
-                      className="text-[12px] font-semibold"
-                      style={{
-                        color:
-                          impactSgpa < 0
-                            ? Colors.status.danger
-                            : theme.textSecondary,
-                      }}
-                    >
-                      {formatDelta(impactSgpa)} SGPA | {formatDelta(impactCgpa)} CGPA
+                <GradeSelector course={course} onChange={(grade) => setCourseGrade(course.courseId, grade)} />
+                {lostPoints < 0 && totalCredits > 0 && (
+                  <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+                    <Text className="text-xs" style={{ color: theme.textSecondary }}>Compared with A</Text>
+                    <Text className="text-xs" style={{ color: theme.textSecondary }}>
+                      Semester {formatDelta(lostPoints / totalCredits)}
                     </Text>
+                    {prevCredits > 0 && (
+                      <Text className="text-xs" style={{ color: theme.textSecondary }}>
+                        Cumulative {formatDelta(lostPoints / totalCreditsAll)}
+                      </Text>
+                    )}
                   </View>
                 )}
               </View>
@@ -696,130 +358,25 @@ export default function GpaCalculatorScreen() {
           })}
         </ScrollView>
       </View>
-
-      <PopupSheet visible={showPrevSemModal} onClose={() => setShowPrevSemModal(false)} title="Previous semesters" icon="school-outline">
-        <View className="mb-2 flex-row items-center justify-between">
-          <Text
-            className="text-[12px] font-semibold tracking-[0.3px]"
-            style={{ color: theme.textSecondary }}
-          >
-            Previous CGPA
-          </Text>
-          <Animated.Text
-            style={[
-              { color: theme.text },
-              { opacity: cgpaAnim, transform: [{ scale: cgpaAnim }] },
-              { fontSize: 18, fontWeight: "700" },
-            ]}
-          >
-            {formatGpa(prevCgpa)}
-          </Animated.Text>
-        </View>
-        <KeyboardAwareScrollView
-          bottomOffset={32}
-          contentContainerClassName="gap-2 pb-4 px-2"
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {previousSemesters.map((semester, index) => (
-            <View
-              key={semester.id}
-              className="gap-2 rounded-2xl p-2"
-              style={{ backgroundColor: theme.group }}
-            >
-              <View className="flex-row items-center justify-between gap-2">
-                <Text
-                  className="text-[15px] font-semibold"
-                  style={{ color: theme.text }}
-                >
-                  {semester.label || `Sem ${index + 1}`}
-                </Text>
-                <View className="flex-1 flex-row justify-end gap-2">
-                  <Input
-                    keyboardType="decimal-pad"
-                    inputMode="decimal"
-                    value={
-                      semesterDrafts[semester.id]?.sgpa ??
-                      (semester.sgpa !== null ? `${semester.sgpa}` : "")
-                    }
-                    placeholder="SGPA"
-                    onChangeText={(value) =>
-                      handleSemesterChange(semester.id, "sgpa", value)
-                    }
-                    style={{ flex: 1, height: 44 }}
-                  />
-                  <Input
-                    keyboardType="decimal-pad"
-                    inputMode="decimal"
-                    value={
-                      semesterDrafts[semester.id]?.credits ??
-                      (semester.credits !== null
-                        ? `${semester.credits}`
-                        : "")
-                    }
-                    placeholder="Total credits"
-                    onChangeText={(value) =>
-                      handleSemesterChange(semester.id, "credits", value)
-                    }
-                    style={{ flex: 1, height: 44 }}
-                  />
-                </View>
-                {previousSemesters.length > 1 &&
-                  index === previousSemesters.length - 1 && (
-                    <Pressable
-                      onPress={() => removeSemester(semester.id)}
-                      hitSlop={8}
-                    >
-                      <Ionicons
-                        name="trash-outline"
-                        size={18}
-                        color={Colors.status.danger}
-                      />
-                    </Pressable>
-                  )}
-              </View>
-            </View>
-          ))}
-        </KeyboardAwareScrollView>
-        <Text
-          className="text-center text-[10px] font-medium opacity-55"
-          style={{ color: theme.textSecondary }}
-        >
-          Tip: If you&apos;re unsure, set total credits as 23{"\n"}(roughly
-          the average across semesters).
-        </Text>
-
-        <View className="flex-row gap-2 pt-2">
-          <Pressable
-            onPress={handleAddSemester}
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl border"
-            style={({ pressed }) => [
-              { borderColor: theme.border },
-              pressed && { opacity: 0.9 },
-            ]}
-          >
-            <Ionicons name="add-circle-outline" size={18} color={theme.text} />
-            <Text
-              className="text-[15px] font-bold tracking-[0.3px]"
-              style={{ color: theme.text }}
-            >
-              Add semester
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setShowPrevSemModal(false)}
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl"
-            style={({ pressed }) => [
-              { backgroundColor: Colors.gray[800] },
-              pressed && { opacity: 0.9 },
-            ]}
-          >
-            <Text className="text-[15px] font-bold tracking-[0.3px]" style={{ color: Colors.white }}>
-              Save
-            </Text>
-          </Pressable>
-        </View>
-      </PopupSheet>
+      {showPrevSemModal && (
+        <SemesterHistory
+          currentCredits={totalCredits}
+          previousAverage={prevCredits > 0 ? prevCgpa : null}
+          onClose={() => setShowPrevSemModal(false)}
+        />
+      )}
+      <ConfirmModal
+        visible={showReset}
+        title="Reset grades?"
+        message="All current grades will return to A. Previous semesters stay unchanged."
+        icon="refresh-outline"
+        confirmText="Reset"
+        onConfirm={() => {
+          resetCourseGrades(courseIds, DEFAULT_GRADE);
+          setShowReset(false);
+        }}
+        onCancel={() => setShowReset(false)}
+      />
     </Container>
   );
 }
