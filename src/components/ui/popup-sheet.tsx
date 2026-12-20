@@ -76,7 +76,7 @@ export function PopupSheet({
               {icon && (
                 <View
                   className="mr-1 h-10 w-10 items-center justify-center rounded-full"
-                  style={{ backgroundColor: dark ? theme.sheet : destructive ? Colors.status.danger + "20" : theme.amberSoft }}
+                  style={{ backgroundColor: destructive ? Colors.status.danger + "20" : theme.amberSoft }}
                 >
                   <Ionicons name={icon} size={21} color={destructive ? theme.dangerInk : theme.amberInk} />
                 </View>

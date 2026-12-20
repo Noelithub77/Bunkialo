@@ -46,10 +46,10 @@ export function Button({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}
       disabled={isDisabled}
-      className={`min-h-12 flex-row items-center justify-center rounded-full px-4 py-3 ${className ?? ""}`}
-      style={({ pressed }) => [
-        variant === "secondary" && { borderWidth: 1, borderColor: theme.sheetBorder },
-        { backgroundColor, opacity: isDisabled ? 0.5 : pressed ? 0.76 : 1 },
+      className={`min-h-12 flex-row items-center justify-center rounded-full px-4 py-3 active:opacity-75 ${className ?? ""}`}
+      style={[
+        variant === "secondary" ? { borderWidth: 1, borderColor: theme.sheetBorder } : undefined,
+        { backgroundColor, opacity: isDisabled ? 0.5 : 1 },
         style,
       ]}
     >
