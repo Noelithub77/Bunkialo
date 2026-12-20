@@ -1,3 +1,4 @@
+import { CardGlow } from "@/components/ui/card-glow";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { resolveDashboardEventRoute } from "@/course/utils/event-route";
@@ -171,12 +172,13 @@ export const EventCard = ({ event, isOverdue }: EventCardProps) => {
   return (
     <Pressable
       onPress={openCourseResources}
-      className="gap-2.5 rounded-[18px] border px-4 py-3.5 active:opacity-70"
+      className="gap-2.5 overflow-hidden rounded-[18px] border px-4 py-3.5 active:opacity-70"
       style={{
         backgroundColor: theme.background,
         borderColor: isPastDue ? Colors.status.danger : theme.border,
       }}
     >
+      {isDark && !isPastDue && <CardGlow color={accent} muted />}
       <View className="flex-row items-center gap-2.5">
         <View
           className="h-8 w-8 items-center justify-center rounded-full"
