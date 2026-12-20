@@ -3,7 +3,6 @@ import {
   formatRange,
   parseISODate,
 } from "@/components/acad-cal/constants";
-import { CardGlow } from "@/components/ui/card-glow";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { AcademicEvent } from "@/types";
@@ -79,10 +78,9 @@ export const AcademicEventCard = ({
       accessibilityRole={event.calendarUrl ? "link" : "button"}
       accessibilityHint="Open calendar"
       onPress={() => void openCalendar()}
-      className="gap-2.5 overflow-hidden rounded-[18px] border px-4 py-3.5 active:opacity-70"
+      className="gap-2.5 rounded-[18px] border px-4 py-3.5 active:opacity-70"
       style={{ backgroundColor: theme.background, borderColor: theme.border }}
     >
-      {isDark && <CardGlow color={meta.color} muted />}
       <View className="flex-row items-center gap-2.5">
         <View
           className="h-8 w-8 items-center justify-center rounded-full"
