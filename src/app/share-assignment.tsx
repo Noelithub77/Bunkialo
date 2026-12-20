@@ -358,7 +358,7 @@ export default function ShareAssignmentScreen() {
                 className="text-sm"
                 style={{ color: Colors.status.warning }}
               >
-                Offline — showing cached deadlines.
+                Offline, showing cached deadlines.
               </Text>
             )}
             {dashboardError && (

@@ -31,7 +31,7 @@ afterEach(()=>{nowMock.mockRestore();fetchMock.mockRestore();database.close();})
 describe("web background notification alarms",()=>{
  test("initial baseline stays silent; each new unread alert pushes once, every 15 minutes",async()=>{
    clock+=1000;await session.alarm();expect(pushes).toHaveLength(0);expect(alarmAt).toBe(clock+15*60000);
-   items=[{id:"new",title:"Marked absent — CSE311",body:"You were marked absent in Artificial Intelligence on 2026-10-02.",kind:"ATTENDANCE_ABSENT",createdAt:new Date(clock).toISOString(),readAt:null}];
+   items=[{id:"new",title:"Marked absent \u2014 CSE311",body:"You were marked absent in Artificial Intelligence on 2026-10-02.",kind:"ATTENDANCE_ABSENT",createdAt:new Date(clock).toISOString(),readAt:null}];
    clock+=15*60000;await session.alarm();clock+=1000;await session.alarm();expect(pushes).toHaveLength(1);
    clock+=15*60000;await session.alarm();expect(pushes).toHaveLength(1);expect(rowCount("session_values")).toBeGreaterThan(0);
  });

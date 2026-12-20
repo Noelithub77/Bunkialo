@@ -51,7 +51,7 @@ const item = (
 ): PortalNotification => ({
   id,
   readAt,
-  title: "Marked absent — CSE311",
+  title: "Marked absent \u2014 CSE311",
   body: "You were marked absent in Artificial Intelligence on 2026-10-01.",
   kind: "ATTENDANCE_ABSENT",
   link: null,
