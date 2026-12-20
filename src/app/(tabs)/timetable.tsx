@@ -21,7 +21,12 @@ import type {
 } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
-import { useFocusEffect, useGlobalSearchParams, useIsFocused } from "expo-router";
+import {
+  router,
+  useFocusEffect,
+  useIsFocused,
+  useLocalSearchParams,
+} from "expo-router";
 import type { ErrorBoundaryProps } from "expo-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -127,7 +132,7 @@ export default function TimetableScreen() {
     typeof scheduleDeferredTask
   > | null>(null);
   const isFocused = useIsFocused();
-  const params = useGlobalSearchParams<{ wear?: string }>();
+  const params = useLocalSearchParams<{ wear?: string }>();
   const openedFromWearLink = useRef(false);
   const timetable = useMemo(() => resolveTimetable(account, even2027), [account, even2027]);
   const published = timetable.source === "published";
@@ -148,6 +153,8 @@ export default function TimetableScreen() {
     if (isFocused && !openedFromWearLink.current) {
       openedFromWearLink.current = true;
       setShowWearTimetableModal(true);
+      // Consume the one-shot watch deep-link param so revisiting Timetable never reopens the sheet.
+      router.setParams({ wear: undefined });
     }
   }, [isFocused, params.wear]);
 
@@ -459,7 +466,12 @@ export default function TimetableScreen() {
             accountSlotCount={displaySlots.length}
             messDayCount={MESS_MENU.length}
             lastSyncedAt={wearLastSyncedAt}
-            onClose={() => setShowWearTimetableModal(false)}
+            onClose={() => {
+              setShowWearTimetableModal(false);
+              if (params.wear === "1") {
+                router.setParams({ wear: undefined });
+              }
+            }}
             onSync={handleSyncToWear}
           />
         </Suspense>
