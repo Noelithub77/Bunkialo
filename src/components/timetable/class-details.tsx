@@ -6,7 +6,7 @@ import { Text, View } from "react-native";
 
 export function LabBadge() {
   return (
-    <View className="flex-row items-center gap-1 rounded-full px-2 py-1" style={{ backgroundColor: Colors.dark.amberInk }}>
+    <View className="shrink-0 flex-row items-center gap-1 rounded-full px-2 py-0.5" style={{ backgroundColor: Colors.dark.amberInk }}>
       <Ionicons name="flask" size={12} color={Colors.black} />
       <Text className="text-xs font-bold" style={{ color: Colors.black }}>Lab</Text>
     </View>
@@ -21,7 +21,6 @@ export function ClassDetails({ slot }: { slot: TimetableSlot }) {
 
   return (
     <View className="mt-1.5 flex-row items-center gap-1.5">
-      {slot.sessionType === "lab" && <LabBadge />}
       {slot.room && (
         <View className="shrink flex-row items-center gap-1 rounded-full border px-1.5 py-[3px]" style={{ borderColor: theme.border }}>
           <Ionicons name="location-outline" size={13} color={ink.color} />

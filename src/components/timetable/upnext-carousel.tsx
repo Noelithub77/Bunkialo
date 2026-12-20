@@ -205,16 +205,18 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
               >
                 {statusText}
               </Text>
-              {item.sessionType === "lab" && !item.room && !item.faculty && <LabBadge />}
             </View>
 
             {/* course name */}
-            <Text
-              className="mt-1.5 text-xl font-semibold leading-6"
-              style={{ color: theme.text }}
-            >
-              {item.courseName}
-            </Text>
+            <View className="mt-1.5 flex-row items-start gap-2">
+              <Text
+                className="flex-1 text-xl font-semibold leading-6"
+                style={{ color: theme.text }}
+              >
+                {item.courseName}
+              </Text>
+              {item.sessionType === "lab" && <LabBadge />}
+            </View>
 
             {/* time */}
             <View className="mt-2 flex-row items-center gap-1">

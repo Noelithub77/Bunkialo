@@ -207,7 +207,7 @@ export function DaySchedule({
                     />
                   )}
                   <View className="min-h-[56px] justify-center px-3 py-2.5">
-                    <View className="flex-row items-center justify-between gap-2">
+                    <View className="flex-row items-start gap-2">
                       <Text
                         className="flex-1 text-[16px] font-semibold"
                         style={{
@@ -216,7 +216,6 @@ export function DaySchedule({
                       >
                         {slot.courseName}
                       </Text>
-                      {slot.sessionType === "lab" && !slot.room && !slot.faculty && <LabBadge />}
                       {isNow && (
                         <View
                           className="rounded-lg px-1.5 py-0.5"
@@ -227,6 +226,7 @@ export function DaySchedule({
                           </Text>
                         </View>
                       )}
+                      {slot.sessionType === "lab" && <LabBadge />}
                     </View>
                     <ClassDetails slot={slot} />
                   </View>
