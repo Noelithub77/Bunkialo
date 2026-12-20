@@ -34,7 +34,7 @@ Android: install from Google Play; the Wear OS app comes with it. iPhone, iPad a
 
 | Dashboard | Attendance | Timetable | Mess |
 | --- | --- | --- | --- |
-| [<img src="assets/landing/media/dashboard.webp" alt="Dashboard with what's next and upcoming deadlines" width="190">](assets/landing/media/dashboard.mp4) | [<img src="assets/landing/media/attendance.webp" alt="Attendance with bunks left per course" width="190">](assets/landing/media/attendance.mp4) | [<img src="assets/landing/media/timetable.webp" alt="Timetable generated from attendance" width="190">](assets/landing/media/timetable.mp4) | [<img src="assets/landing/media/mess.webp" alt="Mess menu with the next meal first" width="190">](assets/landing/media/mess.mp4) |
+| [<img src="assets/landing/media/dashboard.webp" alt="Dashboard with what's next and upcoming deadlines" width="190">](assets/landing/media/dashboard.mp4) | [<img src="assets/landing/media/attendance.webp" alt="Attendance with bunks left per course" width="190">](assets/landing/media/attendance.mp4) | [<img src="assets/landing/media/timetable.webp" alt="Weekly class timetable" width="190">](assets/landing/media/timetable.mp4) | [<img src="assets/landing/media/mess.webp" alt="Mess menu with the next meal first" width="190">](assets/landing/media/mess.mp4) |
 
 | Faculty | GPA | Academic calendar |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Bunkialo reads every absence from the attendance portal, leaves out the ones you
 Deadlines live on Moodle, attendance on its own portal, the calendar in a PDF and the mess menu on a notice board. Bunkialo signs in once, keeps a copy for when you're offline, and turns it all into the few things you need today.
 
 - **What's next, at a glance.** The class you're in, the next one, the next meal and every upcoming deadline. Reminders arrive before things are due.
-- **A timetable that writes itself.** Built from attendance records, so it matches the classes that actually happen. Two-hour slots become labs, and any slot can be fixed by hand.
+- **Your timetable from day one.** Your roll number selects the [even 2026–27 schedule](docs/timetable.md). Pick electives in the day view, change your batch in settings, or use attendance records as a backup.
 - **Courses and files.** Browse each course's sections and download protected files without signing in again.
 - **Mess, faculty and wardens.** The next meal first, and a typo-tolerant faculty search with hostel wardens.
 - **Plan the semester.** SGPA and CGPA from credits and grades, and the academic calendar with export to your own calendar.

@@ -316,7 +316,8 @@ roll number and local overrides in `src/utils/published-timetable.ts`. Maintain
 the supplied schedules in `src/data/timetable/`. Keep undecided sections in
 the day view until selected. Only confirmed classes belong in the shared slots
 used by the dashboard, calendar export, widgets and phone-to-watch sync.
-See [batch and section rules](plan/even-2027-timetable/summary.md).
+See [semester, batch and section rules](docs/timetable.md) for the intake mapping,
+manual overrides and term rollover checklist.
 
 Attendance inference remains selectable and is the default for unknown rolls.
 
