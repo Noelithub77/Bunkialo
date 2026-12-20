@@ -1,0 +1,10 @@
+HSPLcom/codialo/bunkialo/presentation/MainActivity;->**(**)**
+HSPLcom/codialo/bunkialo/presentation/MainActivityKt;->**(**)**
+HSPLcom/codialo/bunkialo/presentation/TimetableLaunchRequest**;->**(**)**
+HSPLcom/codialo/bunkialo/presentation/theme/ThemeKt;->**(**)**
+HSPLcom/codialo/bunkialo/schedule/**;->**(**)**
+HSPLcom/codialo/bunkialo/mess/**;->**(**)**
+HSPLcom/codialo/bunkialo/ui/**;->**(**)**
+HSPLcom/codialo/bunkialo/complication/**;->**(**)**
+HSPLcom/codialo/bunkialo/tile/**;->**(**)**
+Lcom/codialo/bunkialo/**;

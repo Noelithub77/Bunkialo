@@ -1,8 +1,10 @@
 package com.codialo.bunkialo.presentation
 
 import android.content.Intent
+import androidx.compose.runtime.Immutable
 import com.codialo.bunkialo.schedule.TimetableDay
 
+@Immutable
 data class TimetableLaunchRequest(
     val requestId: Int,
     val day: TimetableDay?,

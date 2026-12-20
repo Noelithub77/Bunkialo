@@ -1,5 +1,6 @@
 package com.codialo.bunkialo.schedule
 
+import androidx.compose.runtime.Immutable
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 import kotlin.math.roundToInt
@@ -33,6 +34,7 @@ enum class Course(
     OPS("OPS", "OPS", "Mathew CD", Pastel.AQUA),
 }
 
+@Immutable
 data class TimetableCourse(
     val id: String,
     val label: String,
@@ -51,6 +53,7 @@ enum class Pastel {
     AQUA,
 }
 
+@Immutable
 data class TimetableEvent(
     val course: TimetableCourse,
     val startMinutes: Int,
@@ -62,11 +65,11 @@ data class TimetableEvent(
         get() = course.label
 
     // Abbreviated name for the complication
-    val shortTitle: String
-        get() = course.abbreviatedName()
+    val shortTitle: String by lazy(LazyThreadSafetyMode.NONE) {
+        course.abbreviatedName()
+    }
 
-    val time: String
-        get() = "${formatTime(startMinutes)}–${formatTime(endMinutes)}"
+    val time: String = "${formatTime(startMinutes)}–${formatTime(endMinutes)}"
 
     fun isHappeningAt(minutes: Int): Boolean =
         minutes in startMinutes until endMinutes
@@ -74,6 +77,11 @@ data class TimetableEvent(
     fun isHappeningAt(now: LocalDateTime): Boolean =
         isHappeningAt(now.hour * 60 + now.minute)
 }
+
+private val PAREN_ABBR_REGEX = Regex("\\(([A-Za-z0-9\\s]{2,7})\\)")
+private val CODE_PREFIX_REGEX = Regex("^([A-Za-z]{2,}\\s*\\d{2,})\\s*(?:[-:]\\s*)?")
+private val WHITESPACE_REGEX = Regex("\\s+")
+private val ABBR_STOP_WORDS = setOf("and", "of", "to", "in", "for", "the", "on", "with", "a", "an")
 
 fun TimetableCourse.abbreviatedName(): String {
     // 1. Direct match by id in Course enum
@@ -88,17 +96,17 @@ fun TimetableCourse.abbreviatedName(): String {
     }?.let { return it.shortLabel }
 
     // 4. Extract acronym or abbreviation from parentheses, e.g. "Database Management Systems (DBMS)" -> "DBMS"
-    val parenMatch = Regex("\\(([A-Za-z0-9\\s]{2,7})\\)").find(label)
+    val parenMatch = PAREN_ABBR_REGEX.find(label)
     if (parenMatch != null) {
         return parenMatch.groupValues[1].trim()
     }
 
     // 5. Course code prefix like "CSE311 - Database Management Systems" or "CSE311: Database Management Systems"
-    val codePrefixRegex = Regex("^([A-Za-z]{2,}\\s*\\d{2,})\\s*(?:[-:]\\s*)?")
-    val codeMatch = codePrefixRegex.find(label.trim())
+    val trimmedLabel = label.trim()
+    val codeMatch = CODE_PREFIX_REGEX.find(trimmedLabel)
     if (codeMatch != null) {
-        val courseCode = codeMatch.groupValues[1].replace("\\s+".toRegex(), "")
-        val restOfName = label.trim().substring(codeMatch.range.last + 1).trim()
+        val courseCode = codeMatch.groupValues[1].replace(WHITESPACE_REGEX, "")
+        val restOfName = trimmedLabel.substring(codeMatch.range.last + 1).trim()
         Course.entries.firstOrNull { it.label.equals(restOfName, ignoreCase = true) }?.let { return it.shortLabel }
         if (courseCode.length in 3..7) {
             return courseCode
@@ -109,10 +117,9 @@ fun TimetableCourse.abbreviatedName(): String {
     if (label.length <= 6) return label
 
     // 7. Acronym from words (e.g., "Operating Systems" -> "OS", "Software Engineering" -> "SE")
-    val stopWords = setOf("and", "of", "to", "in", "for", "the", "on", "with", "a", "an")
-    val words = label.split("\\s+".toRegex())
+    val words = label.split(WHITESPACE_REGEX)
         .map { it.trim().trim('(', ')', '-', ':', ',') }
-        .filter { it.isNotBlank() && it.lowercase() !in stopWords }
+        .filter { it.isNotBlank() && it.lowercase() !in ABBR_STOP_WORDS }
 
     if (words.size in 2..5) {
         val acronym = words.mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("")
@@ -151,6 +158,7 @@ fun breakLabelBetween(
     }
 }
 
+@Immutable
 data class ScheduledEvent(
     val day: TimetableDay,
     val event: TimetableEvent,
@@ -169,7 +177,7 @@ private fun formatTime(minutes: Int): String {
         else -> hour
     }
 
-    return "%d:%02d".format(hour12, minute)
+    return if (minute < 10) "$hour12:0$minute" else "$hour12:$minute"
 }
 
 private fun event(

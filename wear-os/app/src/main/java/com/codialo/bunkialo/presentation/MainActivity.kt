@@ -5,21 +5,17 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clipToBounds
-import androidx.wear.compose.foundation.hierarchicalFocusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,51 +24,70 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalScrollCaptureInProgress
 import androidx.compose.ui.res.painterResource
-import androidx.wear.remote.interactions.RemoteActivityHelper
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.wear.compose.foundation.hierarchicalFocusGroup
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.Card
-import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
-import com.codialo.bunkialo.presentation.theme.BunkialoTheme
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
+import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.codialo.bunkialo.R
-import com.codialo.bunkialo.schedule.Pastel
+import com.codialo.bunkialo.mess.MessMenuRepository
+import com.codialo.bunkialo.mess.MessMenuScreen
+import com.codialo.bunkialo.presentation.theme.BunkialoTheme
+import com.codialo.bunkialo.schedule.ScheduledEvent
 import com.codialo.bunkialo.schedule.TimetableDay
 import com.codialo.bunkialo.schedule.TimetableEvent
 import com.codialo.bunkialo.schedule.WearTimetableData
 import com.codialo.bunkialo.schedule.WearTimetableRepository
 import com.codialo.bunkialo.schedule.WearTimetableSource
-import com.codialo.bunkialo.schedule.complicationEvent
 import com.codialo.bunkialo.schedule.breakLabelBetween
+import com.codialo.bunkialo.schedule.complicationEvent
 import com.codialo.bunkialo.schedule.events
 import com.codialo.bunkialo.schedule.focusedEventForToday
 import com.codialo.bunkialo.schedule.nextScheduledEvent
-import com.codialo.bunkialo.ui.ScreenModeToggle
+import com.codialo.bunkialo.ui.CardHighlight
 import com.codialo.bunkialo.ui.DayHeader
-import java.time.LocalDateTime
+import com.codialo.bunkialo.ui.MicaCardContainer
+import com.codialo.bunkialo.ui.MicaPalette
+import com.codialo.bunkialo.ui.MicaStatusBadge
+import com.codialo.bunkialo.ui.ScreenModeToggle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.withContext
+import java.time.DayOfWeek
+import java.time.LocalDateTime
 import java.util.concurrent.Executors
 
 private val remoteActivityExecutor = Executors.newSingleThreadExecutor()
@@ -80,27 +95,39 @@ private val remoteActivityExecutor = Executors.newSingleThreadExecutor()
 class MainActivity : ComponentActivity() {
     private val timetableLaunchRequest = mutableStateOf<TimetableLaunchRequest?>(null)
     private var timetableLaunchRequestId = 0
-    private val openingId = mutableStateOf(0)
-    private val modeToggleId = mutableStateOf(0)
+    private val openingId = mutableIntStateOf(0)
+    private val modeToggleId = mutableIntStateOf(0)
+    private var pendingNewIntentOpening = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Kick off SharedPreferences async loads before splash/Compose init so data load is non-blocking.
+        WearTimetableRepository.prewarm(applicationContext)
+        MessMenuRepository.prewarm(applicationContext)
         installSplashScreen()
         super.onCreate(savedInstanceState)
         recordTimetableLaunchRequest(intent)
         setContent {
-            key(openingId.value) {
-                TimetableApp(timetableLaunchRequest.value, modeToggleId.value)
-            }
+            TimetableApp(
+                launchRequest = timetableLaunchRequest.value,
+                openingId = openingId.intValue,
+                modeToggleId = modeToggleId.intValue,
+            )
         }
     }
 
     override fun onStart() {
         super.onStart()
-        openingId.value += 1
+        if (pendingNewIntentOpening) {
+            // onNewIntent already incremented openingId for this foreground transition.
+            pendingNewIntentOpening = false
+        } else {
+            openingId.intValue += 1
+        }
     }
 
     override fun onStop() {
         super.onStop()
+        pendingNewIntentOpening = false
         // A complication target applies only to the opening that received it.
         timetableLaunchRequest.value = null
     }
@@ -109,7 +136,8 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         recordTimetableLaunchRequest(intent)
-        openingId.value += 1
+        pendingNewIntentOpening = !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        openingId.intValue += 1
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -119,7 +147,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_STEM_1) {
-            if (event?.isCanceled == false) modeToggleId.value += 1
+            if (event?.isCanceled == false) modeToggleId.intValue += 1
             return true
         }
         return super.onKeyUp(keyCode, event)
@@ -132,39 +160,62 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun pageForDay(currentPage: Int, dayOrdinal: Int): Int {
+    val pageCount = TimetableDay.entries.size
+    return currentPage - (currentPage % pageCount) + dayOrdinal
+}
+
+private fun shouldDefaultToMess(
+    launchRequest: TimetableLaunchRequest?,
+    day: TimetableDay,
+    timetable: WearTimetableData,
+): Boolean =
+    launchRequest == null &&
+        (day == TimetableDay.SATURDAY || day == TimetableDay.SUNDAY) &&
+        day.events(timetable.timetable).isEmpty()
+
 @Composable
-private fun TimetableApp(launchRequest: TimetableLaunchRequest?, modeToggleId: Int) {
+private fun TimetableApp(
+    launchRequest: TimetableLaunchRequest?,
+    openingId: Int,
+    modeToggleId: Int,
+) {
     BunkialoTheme {
         AppScaffold {
-            val now = remember { mutableStateOf(LocalDateTime.now()) }
             val context = LocalContext.current
-            val repository = remember { WearTimetableRepository(context) }
-            val timetable = remember { mutableStateOf(repository.load()) }
-            val initialDay = remember(launchRequest?.requestId) {
+            val repository = remember(context) { WearTimetableRepository(context) }
+            val messRepository = remember(context) { MessMenuRepository(context) }
+
+            var now by remember { mutableStateOf(LocalDateTime.now()) }
+            var timetable by remember { mutableStateOf(repository.load()) }
+
+            val initialDay = remember {
                 launchRequest?.day?.ordinal
-                    ?: TimetableDay.entries.indexOfFirst { it.dayOfWeek == now.value.dayOfWeek }
+                    ?: TimetableDay.entries.indexOfFirst { it.dayOfWeek == now.dayOfWeek }
             }
-            val initiallyShowMess = remember(launchRequest?.requestId) {
-                val day = TimetableDay.entries[initialDay]
-                launchRequest == null &&
-                    (day == TimetableDay.SATURDAY || day == TimetableDay.SUNDAY) &&
-                    day.events(timetable.value.timetable).isEmpty()
+            val initiallyShowMess = remember {
+                shouldDefaultToMess(launchRequest, TimetableDay.entries[initialDay], timetable)
             }
-            var isMessSelected by remember(launchRequest?.requestId) { mutableStateOf(initiallyShowMess) }
-            var handledModeToggleId by remember { mutableStateOf(modeToggleId) }
-            LaunchedEffect(modeToggleId) {
-                if (modeToggleId != handledModeToggleId) {
-                    isMessSelected = !isMessSelected
-                    handledModeToggleId = modeToggleId
+            // Avoid parsing mess_menu.json on the critical launch path when opening Classes (e.g. from complication).
+            var messMenu by remember {
+                mutableStateOf(
+                    if (initiallyShowMess) messRepository.loadMenu() else messRepository.cachedMenuOrEmpty(),
+                )
+            }
+            LaunchedEffect(messRepository) {
+                if (messMenu.isEmpty()) {
+                    messMenu = withContext(Dispatchers.IO) { messRepository.loadMenu() }
                 }
             }
-            LaunchedEffect(Unit) {
-                while (true) {
-                    delay(30_000)
-                    now.value = LocalDateTime.now()
-                    timetable.value = repository.load()
-                }
-            }
+
+            var isMessSelected by remember { mutableStateOf(initiallyShowMess) }
+            var previousMessSelected by remember { mutableStateOf(initiallyShowMess) }
+            var handledOpeningId by remember { mutableIntStateOf(openingId) }
+            var handledModeToggleId by remember { mutableIntStateOf(modeToggleId) }
+            var classFocusRequest by remember { mutableStateOf(launchRequest) }
+            var internalClassFocusId by remember { mutableIntStateOf(0) }
+            var messFocusId by remember { mutableIntStateOf(0) }
+
             val middlePage = Int.MAX_VALUE / 2
             val firstPage = middlePage - (middlePage % TimetableDay.entries.size) + initialDay
             val pagerState = rememberPagerState(
@@ -175,82 +226,184 @@ private fun TimetableApp(launchRequest: TimetableLaunchRequest?, modeToggleId: I
                 initialPage = firstPage,
                 pageCount = { Int.MAX_VALUE },
             )
-            val activePagerState = if (isMessSelected) messPagerState else pagerState
-            val messRepository = remember { com.codialo.bunkialo.mess.MessMenuRepository(context) }
-            val messMenu = remember { messRepository.loadMenu() }
-            val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
-            var previousMessSelected by remember { mutableStateOf(initiallyShowMess) }
-            var classFocusRequest by remember(launchRequest?.requestId) { mutableStateOf(launchRequest) }
-            var classFocusRequestId by remember { mutableStateOf(0) }
-            var messFocusId by remember { mutableStateOf(0) }
+            val coroutineScope = rememberCoroutineScope()
 
-            LaunchedEffect(isMessSelected) {
-                if (isMessSelected == previousMessSelected) return@LaunchedEffect
-                previousMessSelected = isMessSelected
-                val switchTime = LocalDateTime.now()
-                now.value = switchTime
-                timetable.value = repository.load()
-                val today = TimetableDay.entries.first { it.dayOfWeek == switchTime.dayOfWeek }
-                val pageCount = TimetableDay.entries.size
-                if (isMessSelected) {
-                    messFocusId += 1
-                    val targetPage = messPagerState.currentPage - messPagerState.currentPage % pageCount + today.ordinal
-                    messPagerState.scrollToPage(targetPage)
+            // Reopen / new intent: reset to today or complication target without tearing down the UI tree.
+            LaunchedEffect(openingId) {
+                if (openingId == handledOpeningId) return@LaunchedEffect
+                handledOpeningId = openingId
+
+                val openTime = LocalDateTime.now()
+                val loadedTimetable = repository.load()
+                val latestMenu = messRepository.loadMenu()
+                now = openTime
+                timetable = loadedTimetable
+                if (latestMenu !== messMenu) {
+                    messMenu = latestMenu
+                }
+
+                val today = TimetableDay.entries.first { it.dayOfWeek == openTime.dayOfWeek }
+                val targetDay = launchRequest?.day ?: today
+                val showMess = shouldDefaultToMess(launchRequest, targetDay, loadedTimetable)
+
+                previousMessSelected = showMess
+                isMessSelected = showMess
+
+                if (launchRequest != null) {
+                    classFocusRequest = launchRequest
                 } else {
-                    val target = complicationEvent(switchTime, timetable.value.timetable)
-                    val targetDay = target?.day ?: today
-                    // A fresh request also resets the class anchor when the day is unchanged.
-                    classFocusRequestId -= 1
+                    internalClassFocusId -= 1
                     classFocusRequest = TimetableLaunchRequest(
-                        requestId = classFocusRequestId,
+                        requestId = internalClassFocusId,
                         day = targetDay,
-                        startMinutes = target?.event?.startMinutes,
+                        startMinutes = null,
                     )
-                    val targetPage = pagerState.currentPage - pagerState.currentPage % pageCount + targetDay.ordinal
-                    pagerState.scrollToPage(targetPage)
+                }
+                messFocusId += 1
+
+                val targetTimetablePage = pageForDay(pagerState.currentPage, targetDay.ordinal)
+                val targetMessPage = pageForDay(messPagerState.currentPage, targetDay.ordinal)
+                if (pagerState.currentPage != targetTimetablePage) {
+                    pagerState.scrollToPage(targetTimetablePage)
+                }
+                if (messPagerState.currentPage != targetMessPage) {
+                    messPagerState.scrollToPage(targetMessPage)
                 }
             }
 
-            LaunchedEffect(launchRequest?.requestId) {
-                val requestedDay = launchRequest?.day ?: TimetableDay.entries[initialDay]
-                val pageCount = TimetableDay.entries.size
-                val timetablePage = pagerState.currentPage - pagerState.currentPage % pageCount + requestedDay.ordinal
-                val messPage = messPagerState.currentPage - messPagerState.currentPage % pageCount + requestedDay.ordinal
-                isMessSelected = initiallyShowMess
-                if (messPagerState.currentPage != messPage) messPagerState.scrollToPage(messPage)
-                if (pagerState.currentPage != timetablePage) pagerState.scrollToPage(timetablePage)
+            // Hardware lower button toggle.
+            LaunchedEffect(modeToggleId) {
+                if (modeToggleId != handledModeToggleId) {
+                    handledModeToggleId = modeToggleId
+                    isMessSelected = !isMessSelected
+                }
             }
 
-            BackHandler {
-                isMessSelected = !isMessSelected
-            }
-
-            Box(modifier = Modifier.fillMaxSize()) {
-                if (isMessSelected) {
-                    key(messFocusId) {
-                        com.codialo.bunkialo.mess.MessMenuScreen(
-                            pagerState = messPagerState,
-                            now = now.value,
-                            menu = messMenu,
-                            dayHeader = { day ->
-                                DayHeader(
-                                    day = day,
-                                    canResetTimetable = false,
-                                    onResetTimetable = {},
-                                    onPreviousDay = {
-                                        coroutineScope.launch {
-                                            activePagerState.animateScrollToPage(activePagerState.currentPage - 1)
-                                        }
-                                    },
-                                    onNextDay = {
-                                        coroutineScope.launch {
-                                            activePagerState.animateScrollToPage(activePagerState.currentPage + 1)
-                                        }
-                                    },
-                                )
-                            },
-                        )
+            // Keep time & timetable fresh without re-parsing unchanged payloads.
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(30_000)
+                    now = LocalDateTime.now()
+                    val latest = repository.load()
+                    if (latest !== timetable) {
+                        timetable = latest
                     }
+                    val latestMenu = messRepository.loadMenu()
+                    if (latestMenu !== messMenu) {
+                        messMenu = latestMenu
+                    }
+                }
+            }
+
+            // Mode switch: refocus target day & item without tearing down pagers.
+            LaunchedEffect(isMessSelected) {
+                if (isMessSelected == previousMessSelected) return@LaunchedEffect
+                previousMessSelected = isMessSelected
+
+                val switchTime = LocalDateTime.now()
+                val loadedTimetable = repository.load()
+                val latestMenu = messRepository.loadMenu()
+                now = switchTime
+                if (loadedTimetable !== timetable) {
+                    timetable = loadedTimetable
+                }
+                if (latestMenu !== messMenu) {
+                    messMenu = latestMenu
+                }
+
+                val today = TimetableDay.entries.first { it.dayOfWeek == switchTime.dayOfWeek }
+                if (isMessSelected) {
+                    messFocusId += 1
+                    val targetPage = pageForDay(messPagerState.currentPage, today.ordinal)
+                    if (messPagerState.currentPage != targetPage) {
+                        messPagerState.scrollToPage(targetPage)
+                    }
+                } else {
+                    val target = complicationEvent(switchTime, loadedTimetable.timetable)
+                    val targetDay = target?.day ?: today
+                    // A fresh request also resets the class anchor when the day is unchanged.
+                    internalClassFocusId -= 1
+                    classFocusRequest = TimetableLaunchRequest(
+                        requestId = internalClassFocusId,
+                        day = targetDay,
+                        startMinutes = target?.event?.startMinutes,
+                    )
+                    val targetPage = pageForDay(pagerState.currentPage, targetDay.ordinal)
+                    if (pagerState.currentPage != targetPage) {
+                        pagerState.scrollToPage(targetPage)
+                    }
+                }
+            }
+
+            val onPreviousMessDay = remember(messPagerState, coroutineScope) {
+                {
+                    coroutineScope.launch {
+                        messPagerState.animateScrollToPage(messPagerState.currentPage - 1)
+                    }
+                    Unit
+                }
+            }
+            val onNextMessDay = remember(messPagerState, coroutineScope) {
+                {
+                    coroutineScope.launch {
+                        messPagerState.animateScrollToPage(messPagerState.currentPage + 1)
+                    }
+                    Unit
+                }
+            }
+            val onPreviousTimetableDay = remember(pagerState, coroutineScope) {
+                {
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                    }
+                    Unit
+                }
+            }
+            val onNextTimetableDay = remember(pagerState, coroutineScope) {
+                {
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                    }
+                    Unit
+                }
+            }
+            val onResetTimetable = remember(repository) {
+                {
+                    timetable = repository.resetToTemplate()
+                }
+            }
+            val onToggleMode = remember {
+                {
+                    isMessSelected = !isMessSelected
+                }
+            }
+
+            BackHandler(onBack = onToggleMode)
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MicaPalette.CanvasBackground),
+            ) {
+                if (isMessSelected) {
+                    val activeMenu = messMenu.ifEmpty {
+                        messRepository.loadMenu().also { messMenu = it }
+                    }
+                    MessMenuScreen(
+                        pagerState = messPagerState,
+                        now = now,
+                        menu = activeMenu,
+                        focusTrigger = messFocusId,
+                        dayHeader = { day ->
+                            DayHeader(
+                                day = day,
+                                canResetTimetable = false,
+                                onResetTimetable = {},
+                                onPreviousDay = onPreviousMessDay,
+                                onNextDay = onNextMessDay,
+                            )
+                        },
+                    )
                 } else {
                     HorizontalPager(
                         state = pagerState,
@@ -258,32 +411,27 @@ private fun TimetableApp(launchRequest: TimetableLaunchRequest?, modeToggleId: I
                             .fillMaxSize()
                             .clipToBounds(),
                     ) { page ->
-                        val isCurrentTimetablePage = pagerState.currentPage == page
+                        val day = TimetableDay.entries[page % TimetableDay.entries.size]
+                        val isActivePage by remember(pagerState, page) {
+                            derivedStateOf { pagerState.currentPage == page }
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .hierarchicalFocusGroup(active = isCurrentTimetablePage),
+                                .hierarchicalFocusGroup(active = isActivePage),
                         ) {
                             DaySchedule(
-                                day = TimetableDay.entries[page % TimetableDay.entries.size],
-                                now = now.value,
-                                timetable = timetable.value,
+                                day = day,
+                                now = now,
+                                timetable = timetable,
                                 launchRequest = classFocusRequest,
                                 dayHeader = {
                                     DayHeader(
-                                        day = TimetableDay.entries[page % TimetableDay.entries.size],
-                                        canResetTimetable = timetable.value.source != WearTimetableSource.TEMPLATE,
-                                        onResetTimetable = { timetable.value = repository.resetToTemplate() },
-                                        onPreviousDay = {
-                                            coroutineScope.launch {
-                                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                                            }
-                                        },
-                                        onNextDay = {
-                                            coroutineScope.launch {
-                                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                            }
-                                        },
+                                        day = day,
+                                        canResetTimetable = timetable.source != WearTimetableSource.TEMPLATE,
+                                        onResetTimetable = onResetTimetable,
+                                        onPreviousDay = onPreviousTimetableDay,
+                                        onNextDay = onNextTimetableDay,
                                     )
                                 },
                             )
@@ -291,12 +439,21 @@ private fun TimetableApp(launchRequest: TimetableLaunchRequest?, modeToggleId: I
                     }
                 }
 
+                // Subtle frosted top scrim keeps TimeText legible over scrolled cards.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .align(Alignment.TopCenter)
+                        .background(MicaPalette.TopScrimBrush),
+                )
+
                 ScreenModeToggle(
                     isMessSelected = isMessSelected,
-                    onToggle = { isMessSelected = !isMessSelected },
+                    onToggle = onToggleMode,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 36.dp, end = 40.dp),
+                        .padding(top = 34.dp, end = 38.dp),
                 )
             }
         }
@@ -313,6 +470,12 @@ private fun openTimetableEditorOnPhone(context: Context) {
         .startRemoteActivity(intent, null)
 }
 
+private data class DayScheduleFocus(
+    val currentEventIndex: Int,
+    val focusEventIndex: Int,
+    val nextPeriod: ScheduledEvent?,
+)
+
 @Composable
 private fun DaySchedule(
     day: TimetableDay,
@@ -322,67 +485,98 @@ private fun DaySchedule(
     dayHeader: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val events = day.events(timetable.timetable)
+    val events = remember(day, timetable) { day.events(timetable.timetable) }
     val isToday = day.dayOfWeek == now.dayOfWeek
-    val currentEventIndex = events.indexOfFirst { it.isHappeningAt(now) }
-    val focusEventIndex = if (isToday) events.indexOf(focusedEventForToday(now, timetable.timetable)) else -1
-    val nextPeriod = nextScheduledEvent(now, timetable.timetable)
-    val requestedEventIndex = if (launchRequest?.day == day) {
-        launchRequest.startMinutes?.let { startMinutes ->
-            events.indexOfFirst { it.startMinutes == startMinutes }
-        } ?: -1
-    } else {
-        -1
+    // Key at 30-second granularity so class midpoint highlighting stays accurate without unnecessary churn.
+    val nowHalfMinuteKey = now.dayOfWeek.value * 2880 + now.hour * 120 + now.minute * 2 + (now.second / 30)
+
+    val focus = remember(day, nowHalfMinuteKey, timetable) {
+        val currentIdx = events.indexOfFirst { it.isHappeningAt(now) }
+        val focusIdx = if (isToday) events.indexOf(focusedEventForToday(now, timetable.timetable)) else -1
+        val todayEvents = TimetableDay.entries.firstOrNull { it.dayOfWeek == now.dayOfWeek }
+            ?.events(timetable.timetable)
+            .orEmpty()
+        val hasOngoingClass = todayEvents.any { it.isHappeningAt(now) }
+        val next = if (hasOngoingClass) null else nextScheduledEvent(now, timetable.timetable)
+        DayScheduleFocus(
+            currentEventIndex = currentIdx,
+            focusEventIndex = focusIdx,
+            nextPeriod = next,
+        )
     }
-    val initialEventIndex = remember(day, launchRequest?.requestId) {
+
+    val targetEventIndex = remember(day, launchRequest, focus, events) {
+        val requestedIndex = if (launchRequest?.day == day) {
+            launchRequest.startMinutes?.let { startMinutes ->
+                events.indexOfFirst { it.startMinutes == startMinutes }
+            } ?: -1
+        } else {
+            -1
+        }
         when {
-            requestedEventIndex >= 0 -> requestedEventIndex
-            focusEventIndex >= 0 -> focusEventIndex
-            currentEventIndex >= 0 -> currentEventIndex
+            requestedIndex >= 0 -> requestedIndex
+            focus.focusEventIndex >= 0 -> focus.focusEventIndex
+            focus.currentEventIndex >= 0 -> focus.currentEventIndex
             isToday -> events.lastIndex
-            nextPeriod?.day == day -> events.indexOf(nextPeriod.event)
+            focus.nextPeriod?.day == day -> events.indexOf(focus.nextPeriod.event)
             else -> if (events.isEmpty()) -1 else 0
         }
     }
-    val initialListIndex = remember(day, launchRequest?.requestId) {
-        lazyListIndexForEvent(events, initialEventIndex)
+    val targetListIndex = remember(events, targetEventIndex) {
+        lazyListIndexForEvent(events, targetEventIndex)
     }
-    val listState = remember(day, launchRequest?.requestId) {
-        TransformingLazyColumnState(initialAnchorItemIndex = initialListIndex)
+
+    val listState = remember(day) {
+        TransformingLazyColumnState(initialAnchorItemIndex = targetListIndex)
     }
+    var handledRequestId by remember(day) {
+        mutableIntStateOf(launchRequest?.requestId ?: Int.MIN_VALUE)
+    }
+
+    LaunchedEffect(launchRequest?.requestId) {
+        val requestId = launchRequest?.requestId ?: Int.MIN_VALUE
+        if (requestId != handledRequestId) {
+            handledRequestId = requestId
+            listState.scrollToItem(targetListIndex)
+        }
+    }
+
+    val transformationSpec = rememberTransformationSpec()
 
     ScreenScaffold(
         scrollState = listState,
         scrollIndicator = {
-            ScrollIndicator(
-                state = listState,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 12.dp),
-            )
+            if (!LocalScrollCaptureInProgress.current) {
+                ScrollIndicator(
+                    state = listState,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 6.dp),
+                )
+            }
         },
     ) { contentPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            TransformingLazyColumn(
-                state = listState,
-                contentPadding = contentPadding,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-            item {
+        TransformingLazyColumn(
+            state = listState,
+            contentPadding = contentPadding,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            item(key = "header", contentType = "header") {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
+                        .padding(top = 6.dp, bottom = 2.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     dayHeader()
                 }
             }
+
             if (events.isEmpty()) {
-                item {
+                item(key = "empty", contentType = "empty") {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -392,53 +586,73 @@ private fun DaySchedule(
                         Text(
                             text = if (isToday) "No classes scheduled today" else "No classes scheduled",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF8A8A8A),
+                            color = MicaPalette.TextMuted,
                             textAlign = TextAlign.Center,
                         )
                     }
                 }
             }
+
             events.forEachIndexed { index, event ->
                 if (index > 0) {
                     breakLabelBetween(events[index - 1], event)?.let { label ->
-                        item {
+                        item(key = "break_$index", contentType = "break") {
                             BreakLabel(label)
                         }
                     }
                 }
-                item {
+                item(
+                    key = "${event.course.id}_${event.startMinutes}_${event.endMinutes}_$index",
+                    contentType = "class",
+                ) {
+                    val highlight = when {
+                        isToday && index == focus.currentEventIndex -> CardHighlight.NOW
+                        focus.nextPeriod?.day == day && focus.nextPeriod.event == event -> CardHighlight.NEXT
+                        else -> CardHighlight.NONE
+                    }
                     TimetableCard(
                         event = event,
-                        highlight = when {
-                            isToday && index == currentEventIndex -> EventHighlight.NOW
-                            nextPeriod?.day == day && nextPeriod.event == event -> EventHighlight.NEXT
-                            else -> EventHighlight.NONE
-                        },
+                        highlight = highlight,
+                        transformationSpec = transformationSpec,
+                        modifier = Modifier.transformedHeight(this, transformationSpec),
                     )
                 }
             }
-            item {
+
+            item(key = "edit_action", contentType = "footer") {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 2.dp, end = 8.dp),
-                    contentAlignment = Alignment.CenterEnd,
+                        .padding(top = 4.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(24.dp)
-                            .clickable { openTimetableEditorOnPhone(context) },
-                        contentAlignment = Alignment.Center,
+                            .clip(MicaPalette.PillShape)
+                            .background(MicaPalette.MatteSurface)
+                            .border(
+                                width = 0.65.dp,
+                                color = MicaPalette.MatteBorder,
+                                shape = MicaPalette.PillShape,
+                            )
+                            .clickable { openTimetableEditorOnPhone(context) }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
-                        androidx.wear.compose.material3.Icon(
+                        Icon(
                             painter = painterResource(R.drawable.ic_edit_24),
                             contentDescription = "Edit timetable on phone",
-                            tint = Color(0xFF8A8A8A),
+                            tint = MicaPalette.TextSecondary,
                             modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = "Edit on phone",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MicaPalette.TextSecondary,
                         )
                     }
                 }
-            }
             }
         }
     }
@@ -458,91 +672,113 @@ private fun lazyListIndexForEvent(
 
 @Composable
 private fun BreakLabel(label: String) {
-    Text(
-        text = label,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 1.dp),
-        color = Color(0xFF8A8A8A),
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.labelSmall,
-    )
-}
-
-private enum class EventHighlight {
-    NOW,
-    NEXT,
-    NONE,
+            .padding(horizontal = 10.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(0.75.dp)
+                .background(MicaPalette.Hairline),
+        )
+        Text(
+            text = label,
+            color = MicaPalette.TextMuted,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelSmall,
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(0.75.dp)
+                .background(MicaPalette.Hairline),
+        )
+    }
 }
 
 @Composable
-private fun TimetableCard(event: TimetableEvent, highlight: EventHighlight) {
-    val colors = pastelColors(event.course.pastel)
-    val highlightBorder = when (highlight) {
-        EventHighlight.NOW -> Color(0xFF83C98D)
-        EventHighlight.NEXT -> Color(0xFFB49AEF)
-        EventHighlight.NONE -> null
-    }
-    Card(
-        onClick = {},
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = colors.background,
-            contentColor = colors.content,
-            titleColor = colors.content,
-            subtitleColor = colors.content,
-            timeColor = colors.content,
-        ),
-        border = highlightBorder?.let { BorderStroke(2.dp, it) },
+private fun TransformingLazyColumnItemScope.TimetableCard(
+    event: TimetableEvent,
+    highlight: CardHighlight,
+    transformationSpec: TransformationSpec,
+    modifier: Modifier = Modifier,
+) {
+    val tone = MicaPalette.forPastel(event.course.pastel)
+
+    MicaCardContainer(
+        tone = tone,
+        highlight = highlight,
+        transformationSpec = transformationSpec,
+        modifier = modifier,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 13.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .width(5.dp)
-                    .height(42.dp)
-                    .background(colors.accent, RoundedCornerShape(50)),
+                    .width(3.dp)
+                    .height(36.dp)
+                    .background(tone.accent, MicaPalette.PillShape),
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = event.course.label,
-                    color = Color.Black,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = event.course.label,
+                        color = MicaPalette.TextPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (highlight != CardHighlight.NONE) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        MicaStatusBadge(highlight = highlight)
+                    }
+                }
                 if (event.course.faculty.isNotBlank()) {
                     Text(
                         text = event.course.faculty,
+                        color = MicaPalette.TextSecondary,
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Spacer(modifier = Modifier.height(2.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
                         text = event.time,
+                        color = MicaPalette.TextTime,
                         style = MaterialTheme.typography.labelMedium,
                     )
                     if (event.isLab) {
                         Box(
                             modifier = Modifier
-                                .background(
-                                    color = Color.Black.copy(alpha = 0.14f),
-                                    shape = CircleShape,
-                                )
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                .clip(MicaPalette.LabChipShape)
+                                .background(tone.labChipFill)
+                                .padding(horizontal = 5.dp, vertical = 1.dp),
                         ) {
                             Text(
-                                text = "L",
-                                color = Color.Black,
-                                fontWeight = FontWeight.Bold,
+                                text = "LAB",
+                                color = tone.accent,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.5.sp,
                                 style = MaterialTheme.typography.labelSmall,
                             )
                         }
@@ -551,25 +787,4 @@ private fun TimetableCard(event: TimetableEvent, highlight: EventHighlight) {
             }
         }
     }
-}
-
-private data class PastelColors(
-    val background: Color,
-    val content: Color,
-    val accent: Color,
-)
-
-private const val CARD_ALPHA = 0.88f
-
-private fun pastelColor(color: Color): Color = color.copy(alpha = CARD_ALPHA)
-
-private fun pastelColors(pastel: Pastel): PastelColors = when (pastel) {
-    Pastel.ROSE -> PastelColors(pastelColor(Color(0xFFF6CDD5)), Color.Black, Color(0xFF9B4F65))
-    Pastel.LAVENDER -> PastelColors(pastelColor(Color(0xFFE1D4FA)), Color.Black, Color(0xFF68439E))
-    Pastel.MINT -> PastelColors(pastelColor(Color(0xFFD3EDD9)), Color.Black, Color(0xFF367653))
-    Pastel.BLUE -> PastelColors(pastelColor(Color(0xFFD0E8F7)), Color.Black, Color(0xFF326B92))
-    Pastel.PEACH -> PastelColors(pastelColor(Color(0xFFF8D9BF)), Color.Black, Color(0xFFA65A28))
-    Pastel.YELLOW -> PastelColors(pastelColor(Color(0xFFF7E7AD)), Color.Black, Color(0xFF866B13))
-    Pastel.LILAC -> PastelColors(pastelColor(Color(0xFFE6D4F4)), Color.Black, Color(0xFF7B469C))
-    Pastel.AQUA -> PastelColors(pastelColor(Color(0xFFCDEBE4)), Color.Black, Color(0xFF2D7165))
 }

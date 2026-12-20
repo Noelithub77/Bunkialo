@@ -6,7 +6,7 @@ readonly PACKAGE_ID="com.codialo.Bunkialo2"
 readonly REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 usage() {
-    printf 'Usage: %s <prod|dev>\n' "$(basename "$0")" >&2
+    printf 'Usage: %s <prod|fast|dev>\n' "$(basename "$0")" >&2
     exit 2
 }
 
@@ -56,6 +56,10 @@ main() {
             gradle_task=":app:assembleRelease"
             apk_path="$REPO_ROOT/app/build/outputs/apk/release/app-release.apk"
             ;;
+        fast)
+            gradle_task=":app:assembleBenchmark"
+            apk_path="$REPO_ROOT/app/build/outputs/apk/benchmark/app-benchmark.apk"
+            ;;
         dev)
             gradle_task=":app:assembleDebug"
             apk_path="$REPO_ROOT/app/build/outputs/apk/debug/app-debug.apk"
@@ -81,6 +85,9 @@ main() {
     fi
 
     adb -s "$watch_serial" install "$apk_path"
+    if [[ "$variant" == "prod" || "$variant" == "fast" ]]; then
+        adb -s "$watch_serial" shell cmd package compile -m speed -f "$PACKAGE_ID" >/dev/null 2>&1 || true
+    fi
     printf 'Installed %s build on %s.\n' "$variant" "$watch_serial"
 }
 

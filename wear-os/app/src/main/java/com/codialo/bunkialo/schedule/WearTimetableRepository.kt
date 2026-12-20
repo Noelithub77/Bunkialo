@@ -1,6 +1,7 @@
 package com.codialo.bunkialo.schedule
 
 import android.content.Context
+import androidx.compose.runtime.Immutable
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -10,28 +11,46 @@ enum class WearTimetableSource {
     MANUAL,
 }
 
+@Immutable
 data class WearTimetableData(
     val source: WearTimetableSource,
     val timetable: Map<TimetableDay, List<TimetableEvent>>,
 )
 
 class WearTimetableRepository(context: Context) {
-    private val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    private val preferences = context.applicationContext
+        .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     fun load(): WearTimetableData {
-        val payload = preferences.getString(PAYLOAD_KEY, null) ?: return templateData()
-        return parsePayload(payload) ?: templateData()
+        val payload = preferences.getString(PAYLOAD_KEY, null) ?: return TEMPLATE_DATA
+        synchronized(cacheLock) {
+            if (payload == cachedPayload) {
+                cachedData?.let { return it }
+            }
+            val parsed = parsePayload(payload) ?: TEMPLATE_DATA
+            cachedPayload = payload
+            cachedData = parsed
+            return parsed
+        }
     }
 
     fun savePayload(payload: String): WearTimetableData {
         val parsed = parsePayload(payload) ?: return load()
         preferences.edit().putString(PAYLOAD_KEY, payload).apply()
+        synchronized(cacheLock) {
+            cachedPayload = payload
+            cachedData = parsed
+        }
         return parsed
     }
 
     fun resetToTemplate(): WearTimetableData {
         preferences.edit().remove(PAYLOAD_KEY).apply()
-        return templateData()
+        synchronized(cacheLock) {
+            cachedPayload = null
+            cachedData = TEMPLATE_DATA
+        }
+        return TEMPLATE_DATA
     }
 
     private fun parsePayload(payload: String): WearTimetableData? {
@@ -41,7 +60,7 @@ class WearTimetableRepository(context: Context) {
             val source = when (root.optString("source")) {
                 "account" -> WearTimetableSource.ACCOUNT
                 "manual" -> WearTimetableSource.MANUAL
-                "template" -> return templateData()
+                "template" -> return TEMPLATE_DATA
                 else -> return null
             }
             val slots = root.optJSONArray("slots") ?: return null
@@ -57,20 +76,23 @@ class WearTimetableRepository(context: Context) {
         val byDay = TimetableDay.entries.associateWith { mutableListOf<TimetableEvent>() }
         for (index in 0 until slots.length()) {
             val slot = slots.optJSONObject(index) ?: continue
+            val rawDay = slot.optInt("dayOfWeek", -1)
+            val isoDay = if (rawDay == 0) 7 else rawDay
             val day = TimetableDay.entries.firstOrNull {
-                it.dayOfWeek.value == slot.optInt("dayOfWeek", -1)
+                it.dayOfWeek.value == isoDay
             } ?: continue
             val startMinutes = parseMinutes(slot.optString("startTime"))
             val endMinutes = parseMinutes(slot.optString("endTime"))
             if (startMinutes == null || endMinutes == null || endMinutes <= startMinutes) continue
             val courseName = slot.optString("courseName").ifBlank { "Class" }
             val courseId = slot.optString("courseId").ifBlank { courseName }
+            val faculty = slot.optString("faculty", "").trim()
             byDay.getValue(day).add(
                 TimetableEvent(
                     course = TimetableCourse(
                         id = courseId,
                         label = courseName,
-                        faculty = "",
+                        faculty = faculty,
                         pastel = pastelFor(courseId),
                     ),
                     startMinutes = startMinutes,
@@ -85,21 +107,29 @@ class WearTimetableRepository(context: Context) {
     }
 
     private fun parseMinutes(value: String): Int? {
-        val parts = value.split(":")
-        if (parts.size != 2) return null
-        val hour = parts[0].toIntOrNull() ?: return null
-        val minute = parts[1].toIntOrNull() ?: return null
+        val colonIndex = value.indexOf(':')
+        if (colonIndex <= 0 || colonIndex == value.lastIndex) return null
+        val hour = value.substring(0, colonIndex).toIntOrNull() ?: return null
+        val minute = value.substring(colonIndex + 1).toIntOrNull() ?: return null
         if (hour !in 0..23 || minute !in 0..59) return null
         return hour * 60 + minute
     }
 
-    private fun pastelFor(courseId: String): Pastel =
-        Pastel.entries[kotlin.math.abs(courseId.hashCode()) % Pastel.entries.size]
+    private fun pastelFor(courseId: String): Pastel {
+        val index = Math.floorMod(courseId.hashCode(), Pastel.entries.size)
+        return Pastel.entries[index]
+    }
 
-    private fun templateData() = WearTimetableData(WearTimetableSource.TEMPLATE, templateTimetable)
+    companion object {
+        private const val PREFERENCES_NAME = "bunkialo-wear-timetable"
+        private const val PAYLOAD_KEY = "payload"
+        private val TEMPLATE_DATA = WearTimetableData(WearTimetableSource.TEMPLATE, templateTimetable)
+        private val cacheLock = Any()
+        private var cachedPayload: String? = null
+        private var cachedData: WearTimetableData? = null
 
-    private companion object {
-        const val PREFERENCES_NAME = "bunkialo-wear-timetable"
-        const val PAYLOAD_KEY = "payload"
+        fun prewarm(context: Context) {
+            context.applicationContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        }
     }
 }
