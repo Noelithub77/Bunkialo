@@ -398,8 +398,9 @@ export default function FacultyScreen() {
         ItemSeparatorComponent={ItemSeparator}
         keyboardShouldPersistTaps="always"
         removeClippedSubviews={true}
-        maxToRenderPerBatch={15}
-        windowSize={10}
+        initialNumToRender={8}
+        maxToRenderPerBatch={10}
+        windowSize={7}
         ListEmptyComponent={
           isSearching && searchResults.length === 0 ? (
             <View className="items-center gap-4 py-8">

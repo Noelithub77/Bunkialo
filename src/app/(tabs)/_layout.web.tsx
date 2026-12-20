@@ -1,10 +1,11 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useGestureUiStore } from "@/stores/gesture-ui-store";
+import { scheduleIdleTask } from "@/utils/scheduling";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link, usePathname } from "expo-router";
 import MaterialTopTabs from "expo-router/js-top-tabs";
-import type { ComponentProps } from "react";
+import { startTransition, useEffect, useState, type ComponentProps } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -97,39 +98,76 @@ const WebTabNavigator = ({
 }: {
   backgroundColor: string;
   isHorizontalContentGestureActive: boolean;
-}) => (
-  <View className="min-w-0 flex-1">
-    <MaterialTopTabs
-      backBehavior="initialRoute"
-      tabBar={() => null}
-      screenOptions={{
-        sceneStyle: { backgroundColor },
-        animationEnabled: false,
-        swipeEnabled: !isHorizontalContentGestureActive,
-        lazy: true,
-        lazyPreloadDistance: 1,
-      }}
-    >
-      <MaterialTopTabs.Screen
-        name="faculty"
-        options={{ title: "Faculty" }}
-      />
-      <MaterialTopTabs.Screen
-        name="timetable"
-        options={{ title: "Timetable" }}
-      />
-      <MaterialTopTabs.Screen
-        name="index"
-        options={{ title: "Dashboard" }}
-      />
-      <MaterialTopTabs.Screen name="mess" options={{ title: "Mess" }} />
-      <MaterialTopTabs.Screen
-        name="attendance"
-        options={{ title: "Bunks" }}
-      />
-    </MaterialTopTabs>
-  </View>
-);
+}) => {
+  const [lazyEnabled, setLazyEnabled] = useState(true);
+  const [lazyPreloadDistance, setLazyPreloadDistance] = useState(1);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelIdle: (() => void) | null = null;
+
+    const raf = requestAnimationFrame(() => {
+      cancelIdle = scheduleIdleTask(
+        () => {
+          if (cancelled) return;
+          startTransition(() => {
+            setLazyPreloadDistance(2);
+          });
+          timer = setTimeout(() => {
+            if (cancelled) return;
+            startTransition(() => {
+              setLazyPreloadDistance(4);
+              setLazyEnabled(false);
+            });
+          }, 300);
+        },
+        { timeoutMs: 600, fallbackDelayMs: 250 },
+      );
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      cancelIdle?.();
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <View className="min-w-0 flex-1">
+      <MaterialTopTabs
+        backBehavior="initialRoute"
+        tabBar={() => null}
+        screenOptions={{
+          sceneStyle: { backgroundColor },
+          animationEnabled: false,
+          swipeEnabled: !isHorizontalContentGestureActive,
+          lazy: lazyEnabled,
+          lazyPreloadDistance,
+        }}
+      >
+        <MaterialTopTabs.Screen
+          name="faculty"
+          options={{ title: "Faculty" }}
+        />
+        <MaterialTopTabs.Screen
+          name="timetable"
+          options={{ title: "Timetable" }}
+        />
+        <MaterialTopTabs.Screen
+          name="index"
+          options={{ title: "Dashboard" }}
+        />
+        <MaterialTopTabs.Screen name="mess" options={{ title: "Mess" }} />
+        <MaterialTopTabs.Screen
+          name="attendance"
+          options={{ title: "Bunks" }}
+        />
+      </MaterialTopTabs>
+    </View>
+  );
+};
 
 export default function WebTabLayout() {
   const { width } = useWindowDimensions();

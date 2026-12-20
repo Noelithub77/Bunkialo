@@ -16,83 +16,130 @@ const PRIMARY_TAB_WARMUP_PRELOADERS = [
   () => import("./timetable"),
   () => import("./mess"),
 ];
+const SECONDARY_TAB_WARMUP_PRELOADERS = [
+  () => import("./faculty"),
+  () => import("./attendance"),
+];
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const hasDashboardHydrated = useDashboardStore((state) => state.hasHydrated);
-  const isDashboardLoading = useDashboardStore((state) => state.isLoading);
-  const lastDashboardSyncTime = useDashboardStore((state) => state.lastSyncTime);
-  const dashboardError = useDashboardStore((state) => state.error);
-  const upcomingEventsCount = useDashboardStore(
-    (state) => state.upcomingEvents.length,
-  );
-  const overdueEventsCount = useDashboardStore(
-    (state) => state.overdueEvents.length,
-  );
   const isHorizontalContentGestureActive = useGestureUiStore(
     (state) => state.isHorizontalContentGestureActive,
   );
+  const [lazyEnabled, setLazyEnabled] = useState(true);
   const [lazyPreloadDistance, setLazyPreloadDistance] = useState(0);
   const hasStartedTabWarmup = useRef(false);
   const isSwipingRef = useRef(false);
   const swipeEndedAtRef = useRef(0);
-  const primaryIdleCancelRef = useRef<(() => void) | null>(null);
-  const primaryTimeoutIdRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
   const insets = useSafeAreaInsets();
   const tabLabelStyle = { fontSize: 12, lineHeight: 16 };
   const iconSize = 22;
   const tabBarContentHeight = iconSize + tabLabelStyle.lineHeight + 8;
   const tabBarHeight = tabBarContentHeight + insets.bottom;
 
-  const cancelWarmupTimersAndTasks = () => {
-    primaryIdleCancelRef.current?.();
-    primaryIdleCancelRef.current = null;
-
-    if (primaryTimeoutIdRef.current) {
-      clearTimeout(primaryTimeoutIdRef.current);
-      primaryTimeoutIdRef.current = null;
-    }
-  };
-
   useEffect(() => {
-    return () => cancelWarmupTimersAndTasks();
-  }, []);
-
-  useEffect(() => {
-    const hasDashboardContent = upcomingEventsCount + overdueEventsCount > 0;
-    const hasDashboardSettled =
-      hasDashboardHydrated &&
-      !isDashboardLoading &&
-      (lastDashboardSyncTime !== null || hasDashboardContent || !!dashboardError);
-
-    if (!hasDashboardSettled) return;
-    if (hasStartedTabWarmup.current) return;
+    if (!hasDashboardHydrated || hasStartedTabWarmup.current) return;
     hasStartedTabWarmup.current = true;
 
-    // Warm only adjacent tabs (timetable, mess) for smooth swipes without eagerly
-    // mounting distant tabs (faculty, attendance) during cold startup.
-    primaryIdleCancelRef.current = scheduleIdleTask(() => {
-      primaryTimeoutIdRef.current = setTimeout(() => {
-        startTransition(() => {
-          setLazyPreloadDistance(1);
+    let cancelled = false;
+    let raf1: number | null = null;
+    let raf2: number | null = null;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const idleCancels = new Set<() => void>();
+
+    const runWhenIdleAndStill = (
+      delayMs: number,
+      timeoutMs: number,
+      fn: () => void,
+    ) => {
+      const schedule = (waitMs: number) => {
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          if (cancelled) return;
+          if (
+            isSwipingRef.current ||
+            useGestureUiStore.getState().isTabSwipeActive
+          ) {
+            schedule(200);
+            return;
+          }
+          const cancelIdle = scheduleIdleTask(
+            () => {
+              idleCancels.delete(cancelIdle);
+              if (cancelled) return;
+              if (
+                isSwipingRef.current ||
+                useGestureUiStore.getState().isTabSwipeActive
+              ) {
+                schedule(200);
+                return;
+              }
+              fn();
+            },
+            { timeoutMs, fallbackDelayMs: 32 },
+          );
+          idleCancels.add(cancelIdle);
+        }, waitMs);
+        timers.add(timer);
+      };
+      schedule(delayMs);
+    };
+
+    // Wait for Dashboard's first frame to commit and paint before preloading
+    // other tabs in staggered, non-blocking transitions so tab transitions
+    // never flash a black placeholder screen.
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        if (cancelled) return;
+
+        // Stage 1: preload adjacent tabs (Timetable, Mess).
+        runWhenIdleAndStill(120, 300, () => {
+          void Promise.allSettled(
+            PRIMARY_TAB_WARMUP_PRELOADERS.map((preloadRoute) => preloadRoute()),
+          ).then(() => {
+            if (cancelled) return;
+            startTransition(() => {
+              setLazyPreloadDistance(1);
+            });
+
+            // Stage 2: preload outer tabs (Faculty, Bunks).
+            runWhenIdleAndStill(320, 450, () => {
+              void Promise.allSettled(
+                SECONDARY_TAB_WARMUP_PRELOADERS.map((preloadRoute) =>
+                  preloadRoute(),
+                ),
+              ).then(() => {
+                if (cancelled) return;
+                startTransition(() => {
+                  setLazyPreloadDistance(2);
+                });
+
+                // Stage 3: keep all 5 tabs permanently mounted so jumping from
+                // any tab to any other tab is instantaneous with no black frame.
+                runWhenIdleAndStill(260, 450, () => {
+                  startTransition(() => {
+                    setLazyPreloadDistance(4);
+                    setLazyEnabled(false);
+                  });
+                });
+              });
+            });
+          });
         });
-        void Promise.allSettled(
-          PRIMARY_TAB_WARMUP_PRELOADERS.map((preloadRoute) => preloadRoute()),
-        );
-      }, 350);
-    }, { timeoutMs: 500 });
-  }, [
-    dashboardError,
-    hasDashboardHydrated,
-    isDashboardLoading,
-    lastDashboardSyncTime,
-    overdueEventsCount,
-    upcomingEventsCount,
-  ]);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (raf1 !== null) cancelAnimationFrame(raf1);
+      if (raf2 !== null) cancelAnimationFrame(raf2);
+      timers.forEach((timer) => clearTimeout(timer));
+      idleCancels.forEach((cancel) => cancel());
+    };
+  }, [hasDashboardHydrated]);
 
   return (
     <MaterialBottomTabs
@@ -123,7 +170,7 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,
-        lazy: true,
+        lazy: lazyEnabled,
         lazyPreloadDistance,
         sceneStyle: { backgroundColor: theme.background },
         lazyPlaceholder: () => (

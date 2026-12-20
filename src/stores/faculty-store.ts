@@ -38,12 +38,13 @@ interface FacultyActions {
 export const useFacultyStore = create<FacultyState & FacultyActions>()(
   persist(
     (set, get) => ({
-      faculties: [],
+      faculties: facultyList,
       recentSearches: [],
       isLoading: false,
       error: null,
 
       loadFaculty: () => {
+        if (get().faculties.length === facultyList.length) return;
         set({
           faculties: facultyList,
           isLoading: false,
@@ -80,13 +81,39 @@ export const useFacultyStore = create<FacultyState & FacultyActions>()(
   ),
 );
 
-// pre-built fuse index for instant search
-const facultyIndex = Fuse.createIndex(SEARCH_KEYS, facultyList);
-const fuseInstance = new Fuse(facultyList, FUSE_OPTIONS, facultyIndex);
-const fuseInstanceWithMatches = new Fuse(facultyList, {
-  ...FUSE_OPTIONS,
-  includeMatches: true,
-}, facultyIndex);
+// Build the Fuse index lazily on first search so preloading the Faculty tab
+// never blocks the JS thread.
+let cachedIndex: ReturnType<typeof Fuse.createIndex<Faculty>> | null = null;
+let cachedFuse: Fuse<Faculty> | null = null;
+let cachedFuseWithMatches: Fuse<Faculty> | null = null;
+
+const getFacultyIndex = () => {
+  if (!cachedIndex) {
+    cachedIndex = Fuse.createIndex(SEARCH_KEYS, facultyList);
+  }
+  return cachedIndex;
+};
+
+const getFuseInstance = () => {
+  if (!cachedFuse) {
+    cachedFuse = new Fuse(facultyList, FUSE_OPTIONS, getFacultyIndex());
+  }
+  return cachedFuse;
+};
+
+const getFuseInstanceWithMatches = () => {
+  if (!cachedFuseWithMatches) {
+    cachedFuseWithMatches = new Fuse(
+      facultyList,
+      {
+        ...FUSE_OPTIONS,
+        includeMatches: true,
+      },
+      getFacultyIndex(),
+    );
+  }
+  return cachedFuseWithMatches;
+};
 
 type MatchFieldKey =
   | "name"
@@ -116,14 +143,16 @@ export interface FacultySearchResult {
 export const searchFaculty = (query: string): Faculty[] => {
   const q = query.trim();
   if (!q) return [];
-  return fuseInstance.search(q, { limit: 30 }).map((r) => r.item);
+  return getFuseInstance().search(q, { limit: 30 }).map((r) => r.item);
 };
 
 export const searchFacultyWithMatches = (query: string): FacultySearchResult[] => {
   const q = query.trim();
   if (!q) return [];
 
-  return fuseInstanceWithMatches.search(q, { limit: 30 }).map((result) => {
+  return getFuseInstanceWithMatches()
+    .search(q, { limit: 30 })
+    .map((result) => {
     const fields = new Set<string>();
 
     result.matches?.forEach((match) => {
