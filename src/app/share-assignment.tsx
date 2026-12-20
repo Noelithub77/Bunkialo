@@ -15,7 +15,7 @@ import {
   type SharedAssignmentTarget,
 } from "@/utils/assignment-share";
 import { clampUploadProgress } from "@/utils/upload-progress";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {

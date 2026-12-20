@@ -7,7 +7,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useBunkStore } from "@/stores/bunk-store";
 import { formatTimeDisplay } from "@/stores/timetable-store";
 import type { DayOfWeek, TimetableSlot } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useMemo } from "react";
 import { Text, View } from "react-native";

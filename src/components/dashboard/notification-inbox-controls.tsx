@@ -1,6 +1,6 @@
 import type { Colors } from "@/constants/theme";
 import type { NotificationConcern } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { Divider, Menu } from "react-native-paper";

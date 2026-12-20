@@ -1,6 +1,6 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Pressable, ScrollView, Text } from "react-native";
 

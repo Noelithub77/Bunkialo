@@ -3,7 +3,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { CalendarEvent } from "@/stores/acad-cal-ui-store";
 import { useAcadCalUIStore } from "@/stores/acad-cal-ui-store";
 import type { AcademicEvent } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import {

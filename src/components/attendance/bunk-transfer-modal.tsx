@@ -14,8 +14,8 @@ import {
   rowsToExcelXml,
   type BunkTransferScope,
 } from "@/utils/bunk-transfer";
-import { Ionicons } from "@expo/vector-icons";
-import { format } from "date-fns";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { format } from "date-fns/format";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import { readAsStringAsync } from "expo-file-system/legacy";

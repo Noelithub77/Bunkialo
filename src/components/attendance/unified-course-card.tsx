@@ -16,7 +16,7 @@ import {
   getRecordKeyVariants,
 } from "@/utils/attendance-helpers";
 import { summarizeAttendance } from "@/utils/attendance-summary";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";

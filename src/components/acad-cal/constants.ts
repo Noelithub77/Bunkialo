@@ -1,7 +1,7 @@
 import { Colors } from "@/constants/theme";
 import { ACADEMIC_TERMS } from "@/data/acad-cal";
 import type { AcademicEvent, AcademicEventCategory, AcademicTermInfo } from "@/types";
-import type { Ionicons } from "@expo/vector-icons";
+import type Ionicons from "@expo/vector-icons/Ionicons";
 
 type CategoryMeta = {
     label: string;

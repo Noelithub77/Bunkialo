@@ -6,7 +6,7 @@ import { useCourseLinkStore } from "@/stores/course-link-store";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import type { TimelineEvent } from "@/types";
 import { extractCourseName } from "@/utils/course-name";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";

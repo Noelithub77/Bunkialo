@@ -1,6 +1,6 @@
 import ImageViewing from "react-native-image-viewing";
 import { Pressable } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 export function AttachmentZoom({
   uri,
   onClose,

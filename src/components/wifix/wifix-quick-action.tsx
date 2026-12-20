@@ -15,7 +15,7 @@ import {
 import { useWifixStore } from "@/stores/wifix-store";
 import type { WifixConnectionState, WifixConnectivityResult } from "@/types";
 import { summarizeWifixFailure, wifixLogger } from "@/utils/wifix-logger";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {

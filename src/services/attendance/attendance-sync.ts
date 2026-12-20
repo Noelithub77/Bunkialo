@@ -7,7 +7,8 @@ import type {
   PortalAttendanceStatus,
   PortalCourseSessions,
 } from "@/types";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns/format";
+import { parseISO } from "date-fns/parseISO";
 import {
   getPortalAttendance,
   getPortalCourseSessions,

@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format } from "date-fns/format";
 import type { CourseBunkData } from "@/types";
 import { getDisplayName } from "@/stores/bunk-store";
 

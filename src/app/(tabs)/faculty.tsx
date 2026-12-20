@@ -11,7 +11,7 @@ import {
 } from "@/stores/faculty-store";
 import { useHostelPreferenceStore } from "@/stores/hostel-preference-store";
 import type { Faculty } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {

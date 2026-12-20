@@ -9,8 +9,8 @@ import {
   useFeedbackAutofillStore,
 } from "@/stores/feedback-autofill-store";
 import { extractCourseCode, extractCourseName } from "@/utils/course-name";
-import { Ionicons } from "@expo/vector-icons";
-import { formatDistanceToNow } from "date-fns";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { formatDistanceToNow } from "date-fns/formatDistanceToNow";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";

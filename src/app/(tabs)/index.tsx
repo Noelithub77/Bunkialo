@@ -26,7 +26,7 @@ import { initializeNotifications } from "@/utils/notifications";
 import { syncPortalNotifications } from "@/services/attendance/portal-notification-sync";
 import { usePortalNotificationStore } from "@/stores/portal-notification-store";
 import { scheduleDeferredTask, scheduleIdleTask } from "@/utils/scheduling";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import {

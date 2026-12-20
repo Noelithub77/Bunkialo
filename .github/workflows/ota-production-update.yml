@@ -3,23 +3,6 @@ name: OTA Update (production)
 on:
   workflow_dispatch:
     inputs:
-      target:
-        description: Installed app runtime
-        type: choice
-        options:
-          - current
-          - previous-v15-pdf
-          - previous-v15
-          - previous-sdk58
-          - legacy-sdk54
-        default: current
-        required: true
-      platform:
-        description: Platform to publish
-        type: choice
-        options: [android]
-        default: android
-        required: true
       update_message:
         description: Update message for the OTA release
         required: true
@@ -27,49 +10,37 @@ on:
         type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.target }}
+  group: ${{ github.workflow }}-latest
   cancel-in-progress: false
 
 jobs:
   ota-production:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      OTA_TARGET: ${{ inputs.target }}
-      OTA_PLATFORM: android
+      EXPO_NO_TELEMETRY: "1"
       UPDATE_MESSAGE: ${{ inputs.update_message }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
+          fetch-depth: 1
       - uses: pnpm/action-setup@v4
         with:
           version: 12.16.1
-      - name: Prepare compatible source
-        id: source
-        run: |
-          if [ "$OTA_TARGET" = legacy-sdk54 ]; then
-            node scripts/prepare-legacy-ota.mjs
-            echo 'directory=artifacts/legacy-ota/project' >> "$GITHUB_OUTPUT"
-            echo 'runtime=1.4.1' >> "$GITHUB_OUTPUT"
-          else
-            echo 'directory=.' >> "$GITHUB_OUTPUT"
-            if [ "$OTA_TARGET" = previous-sdk58 ]; then
-              echo 'runtime=1.4.1-sdk58-widgets-v1' >> "$GITHUB_OUTPUT"
-            elif [ "$OTA_TARGET" = previous-v15-pdf ]; then
-              echo 'runtime=1.5.0-sdk58-widgets-pdf-v1' >> "$GITHUB_OUTPUT"
-            elif [ "$OTA_TARGET" = previous-v15 ]; then
-              echo 'runtime=1.5.0-sdk58-widgets-v1' >> "$GITHUB_OUTPUT"
-            else
-              node -e 'console.log("runtime="+require("./package.json").version+"-sdk58-widgets-pdf-v1")' >> "$GITHUB_OUTPUT"
-            fi
-          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Restore Metro cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/metro-cache
+          key: metro-ota-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'babel.config.js', 'metro.config.js') }}-${{ github.sha }}
+          restore-keys: |
+            metro-ota-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'babel.config.js', 'metro.config.js') }}-
       - uses: expo/expo-github-action@v8
         env:
           PNPM_CONFIG_STRICT_DEP_BUILDS: "false"
@@ -77,33 +48,17 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
           eas-version: latest
           packager: pnpm
+          expo-cache: false
+          eas-cache: false
       - name: Install locked dependencies
-        working-directory: ${{ steps.source.outputs.directory }}
         run: pnpm install --frozen-lockfile
-      - name: Verify bundle and runtime
-        working-directory: ${{ steps.source.outputs.directory }}
-        env:
-          EXPECTED_RUNTIME: ${{ steps.source.outputs.runtime }}
-          OTA_RUNTIME_VERSION: ${{ steps.source.outputs.runtime }}
-        run: |
-          pnpm test
-          if node -e 'process.exit(require("./package.json").scripts?.typecheck ? 0 : 1)'; then
-            pnpm run typecheck
-          fi
-          pnpm exec expo config --type public --json > resolved-config.json
-          node -e 'const c=require("./resolved-config.json"); if(c.runtimeVersion!==process.env.EXPECTED_RUNTIME || c.android.package!=="com.codialo.Bunkialo2" || c.extra.eas.projectId!=="7cbe49d9-9827-4df3-b86e-849443804d63") throw new Error("OTA runtime or app identity mismatch");'
-      - name: Publish compatible production OTA
-        env:
-          OTA_RUNTIME_VERSION: ${{ steps.source.outputs.runtime }}
-        working-directory: ${{ steps.source.outputs.directory }}
-        run: eas update --branch production --platform "$OTA_PLATFORM" --message "$UPDATE_MESSAGE" --non-interactive --json > ota-result.json
+      - name: Export and publish OTA
+        run: pnpm run ota -- --message "$UPDATE_MESSAGE" --output-json ota-result.json
       - uses: actions/upload-artifact@v4
         with:
-          name: ota-result-${{ inputs.target }}
-          path: ${{ steps.source.outputs.directory }}/ota-result.json
+          name: ota-result-latest
+          path: ota-result.json
       - name: Record target
-        env:
-          EXPECTED_RUNTIME: ${{ steps.source.outputs.runtime }}
-          OTA_RUNTIME_VERSION: ${{ steps.source.outputs.runtime }}
         run: |
-          echo "Published $OTA_TARGET ($OTA_PLATFORM), runtime $EXPECTED_RUNTIME" >> "$GITHUB_STEP_SUMMARY"
+          RUNTIME="$(node -p 'require("./package.json").version + "-sdk58-widgets-pdf-v1"')"
+          echo "Published latest Android OTA ($RUNTIME)" >> "$GITHUB_STEP_SUMMARY"

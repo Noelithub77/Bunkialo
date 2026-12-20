@@ -1,7 +1,7 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useGestureUiStore } from "@/stores/gesture-ui-store";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link, usePathname } from "expo-router";
 import MaterialTopTabs from "expo-router/js-top-tabs";
 import type { ComponentProps } from "react";

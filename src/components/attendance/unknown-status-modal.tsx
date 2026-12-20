@@ -13,7 +13,7 @@ import {
   getRecordKeyVariants,
   parseTimeSlot,
 } from "@/utils/attendance-helpers";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 

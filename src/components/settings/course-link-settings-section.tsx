@@ -1,6 +1,6 @@
 import type { Colors } from "@/constants/theme";
 import { useCourseLinkStore } from "@/stores/course-link-store";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { LayoutAnimation, Pressable, Text, View } from "react-native";
 

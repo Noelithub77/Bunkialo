@@ -13,7 +13,7 @@ import type {
   HiddenCourseMeta,
 } from "@/types";
 import { getCurrentSemesterWindow } from "@/utils/semester-course-filter";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";

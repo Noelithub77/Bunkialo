@@ -14,7 +14,7 @@ import {
 } from "@/stores/lms-resources-store";
 import type { LmsDownloadProgress, LmsResourceItemNode } from "@/types";
 import { extractCourseName } from "@/utils/course-name";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { getContentUriAsync } from "expo-file-system/legacy";
 import { startActivityAsync } from "expo-intent-launcher";
 import { router, useLocalSearchParams } from "expo-router";

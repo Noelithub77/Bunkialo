@@ -28,7 +28,8 @@ import {
 } from "@/utils/html-parser";
 import { getOuterHTML } from "domutils";
 import type { Document, Element } from "domhandler";
-import { isValid, parse } from "date-fns";
+import { isValid } from "date-fns/isValid";
+import { parse } from "date-fns/parse";
 import { api } from "./api";
 
 type FileManagerRepository = {

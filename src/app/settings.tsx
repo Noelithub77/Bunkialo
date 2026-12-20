@@ -19,7 +19,7 @@ import { useDashboardStore } from "@/stores/dashboard-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useWifixStore } from "@/stores/wifix-store";
 import { requestNotificationPermissionsWithExplanation } from "@/utils/notifications";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";

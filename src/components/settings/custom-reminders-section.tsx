@@ -1,5 +1,5 @@
 import { Colors } from "@/constants/theme";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 type CustomRemindersSectionProps = {

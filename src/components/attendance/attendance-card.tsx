@@ -13,7 +13,7 @@ import type {
 import { filterCompletedAttendanceRecords } from "@/utils/attendance-helpers";
 import { summarizeAttendance } from "@/utils/attendance-summary";
 import { extractCourseName } from "@/utils/course-name";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Calendar, DateData } from "react-native-calendars";

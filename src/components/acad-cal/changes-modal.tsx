@@ -6,7 +6,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAcadCalUIStore } from "@/stores/acad-cal-ui-store";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
 import type { AcademicTermId } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import {
   Pressable,

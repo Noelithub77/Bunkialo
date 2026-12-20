@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Container } from "@/components/ui/container";
 import { LmsAttachmentCard } from "@/components/lms/attachment-card";
 import { Colors } from "@/constants/theme";

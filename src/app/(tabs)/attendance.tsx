@@ -15,7 +15,7 @@ import {
   computeUnknownCount,
   formatSyncTime,
 } from "@/utils/attendance-helpers";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useIsFocused } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { router, useFocusEffect } from "expo-router";

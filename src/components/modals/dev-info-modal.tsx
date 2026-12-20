@@ -1,7 +1,7 @@
 import { PillButton } from "@/components/ui/pill-button";
 import { Colors, Gradients } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Image } from "expo-image";

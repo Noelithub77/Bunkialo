@@ -8,7 +8,7 @@ import {
   isAttendanceRecordCompleted,
   recordsReferToSameSession,
 } from "@/utils/attendance-helpers";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { Calendar, DateData } from "react-native-calendars";

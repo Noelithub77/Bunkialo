@@ -15,7 +15,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { CalendarEvent, ViewMode } from "@/stores/acad-cal-ui-store";
 import { useAcadCalUIStore } from "@/stores/acad-cal-ui-store";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useIsFocused } from "expo-router";
 import { router } from "expo-router";
 import { useEffect, useMemo } from "react";

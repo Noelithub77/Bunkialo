@@ -1,6 +1,6 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import type { FacultyImageViewerProps } from "./faculty-image-viewer.types";
 import { Modal, Pressable, Text, View } from "react-native";

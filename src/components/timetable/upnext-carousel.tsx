@@ -10,7 +10,7 @@ import {
   getNearbySlots,
 } from "@/stores/timetable-store";
 import type { TimetableSlot } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";

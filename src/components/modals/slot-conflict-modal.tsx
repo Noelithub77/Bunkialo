@@ -10,7 +10,7 @@ import type {
   SlotOccurrenceStats,
   TimeOverlapSlotConflict,
 } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState } from "react";
 import {

@@ -3,7 +3,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useGestureUiStore } from "@/stores/gesture-ui-store";
 import { scheduleIdleTask } from "@/utils/scheduling";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialBottomTabs from "expo-router/js-top-tabs";
 import { startTransition, useEffect, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";

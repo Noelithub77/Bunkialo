@@ -9,7 +9,7 @@ import { Colors } from "@/constants/theme";
 import * as Clipboard from "expo-clipboard";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 interface DesktopPluginSectionProps {
   autoCreate?: boolean;

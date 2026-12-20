@@ -16,7 +16,7 @@ import {
 import { useWifixStore } from "@/stores/wifix-store";
 import type { WifixConnectionState } from "@/types";
 import { summarizeWifixFailure, wifixLogger } from "@/utils/wifix-logger";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";

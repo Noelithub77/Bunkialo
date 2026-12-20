@@ -2,7 +2,7 @@ import { LogsSection } from "@/components/shared/logs-section";
 import { CourseLinkSettingsSection } from "@/components/settings/course-link-settings-section";
 import { Colors } from "@/constants/theme";
 import type { DashboardBackgroundActivity, DashboardLog } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { LayoutAnimation, Pressable, Switch, Text, View } from "react-native";
 import { BackgroundSyncStatusCard } from "./background-sync-status-card";

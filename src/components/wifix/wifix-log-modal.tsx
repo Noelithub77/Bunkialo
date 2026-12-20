@@ -3,7 +3,7 @@ import { Colors, Radius } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useWifixLogStore } from "@/stores/wifix-log-store";
 import type { DashboardLog } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScrollView, Text, View } from "react-native";
 
 type WifixLogModalProps = {

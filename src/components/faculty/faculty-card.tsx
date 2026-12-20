@@ -2,7 +2,7 @@ import { useFacultyPhoto } from "@/hooks/use-faculty-photo";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { Faculty } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import { memo } from "react";

@@ -508,6 +508,8 @@ pnpm run test:e2e:hosted-auth -- --headed
 
 ## OTA Runtime Compatibility
 
+- Fast local EAS OTA publishing (preferred over GitHub Actions): run `pnpm run ota -- --message "<summary>"`. It targets only the latest Play Store Android runtime (`<package.json version>-sdk58-widgets-pdf-v1`) on `production` and runs only `expo export` + `eas update --skip-bundler` (no tests or typecheck inside the OTA script). Older builds should update from Play Store.
+- `.github/workflows/ota-production-update.yml` runs the same `pnpm run ota` command with pnpm and Metro caching.
 - New v1.5.1 SDK 58 builds use runtime `1.5.1-sdk58-widgets-pdf-v1`.
 - v1.5 build 64 uses runtime `1.5.0-sdk58-widgets-pdf-v1`; select `previous-v15-pdf` for its compatible OTA.
 - v1.5 build 63 uses runtime `1.5.0-sdk58-widgets-v1`; select `previous-v15` for its compatible OTA.

@@ -17,7 +17,7 @@ import type {
   SemesterGpaEntry,
 } from "@/types";
 import { extractCourseCode, extractCourseName } from "@/utils/course-name";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {

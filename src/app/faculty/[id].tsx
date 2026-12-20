@@ -5,7 +5,7 @@ import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useFacultyStore } from "@/stores/faculty-store";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";

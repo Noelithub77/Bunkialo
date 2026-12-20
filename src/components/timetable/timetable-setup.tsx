@@ -5,7 +5,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTimetableStore } from "@/stores/timetable-store";
 import type { TimetablePreferences } from "@/types";
 import { branches, resolveTimetable } from "@/utils/published-timetable";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { PopupSheet, SheetIconButton } from "@/components/ui/popup-sheet";

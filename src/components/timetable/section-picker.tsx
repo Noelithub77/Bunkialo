@@ -2,7 +2,7 @@ import { Colors } from "@/constants/theme";
 import { courses } from "@/data/timetable/courses";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { ScheduleChoice } from "@/types";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
 
 type Option = ScheduleChoice["options"][number];

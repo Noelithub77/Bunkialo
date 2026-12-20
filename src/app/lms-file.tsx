@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { Image } from "expo-image";
 import { AttachmentZoom } from "@/components/lms/attachment-zoom";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";

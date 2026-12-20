@@ -1,6 +1,6 @@
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { View, Text, Pressable, FlatList } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { DutyLeaveInfo } from "@/types";

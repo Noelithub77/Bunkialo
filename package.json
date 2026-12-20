@@ -9,6 +9,7 @@
     "generate-icons": "node ./src/scripts/generate-icons.mjs",
     "fetch-faculty": "node ./src/scripts/fetch-faculty.mjs",
     "android": "expo run:android",
+    "ota": "tsx scripts/ota-publish.ts",
     "web": "node ./scripts/dev-web.mjs",
     "web:build": "node ./scripts/build-web.mjs",
     "worker:dev": "pnpm run web:build && cf dev",

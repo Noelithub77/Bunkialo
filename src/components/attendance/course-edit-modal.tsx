@@ -2,7 +2,7 @@ import { extractCourseName } from "@/utils/course-name";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

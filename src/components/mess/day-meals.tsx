@@ -1,7 +1,7 @@
 import { Colors } from "@/constants/theme";
 import { MEAL_COLORS, getMenuForDay, type MealType } from "@/data/mess";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 

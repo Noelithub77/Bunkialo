@@ -2,7 +2,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { FacultyImageViewerProps } from "./faculty-image-viewer.types";
 import ImageViewing from "react-native-image-viewing";
 import { Pressable, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 export function FacultyImageViewer({
   imageUrl,
