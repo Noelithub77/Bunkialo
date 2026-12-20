@@ -300,19 +300,6 @@ export default function TimetableScreen() {
             )}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Watch sync"
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setShowWearTimetableModal(true);
-              }}
-              hitSlop={6}
-              className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
-              style={{ backgroundColor: theme.amberSoft }}
-            >
-              <Ionicons name="watch-outline" size={20} color={theme.amberInk} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
               accessibilityLabel="Timetable settings"
               onPress={() => setSettingsOpen(true)}
               hitSlop={6}
