@@ -1,10 +1,11 @@
+import { CardGlow } from "@/components/ui/card-glow";
 import { Colors } from "@/constants/theme";
 import { MEAL_COLORS, getMenuForDay } from "@/data/mess";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
-import { MEAL_ICONS, MealGlow, MealItems } from "./meal-card";
+import { MEAL_ICONS, MealItems } from "./meal-card";
 
 interface DayMealsProps {
   now: Date;
@@ -106,7 +107,7 @@ export function DayMeals({ selectedDay, now }: DayMealsProps) {
                 borderColor: isNow ? Colors.status.success + "99" : theme.border,
               }}
             >
-              {isDark && <MealGlow color={mealColor} past={isPast} />}
+              {isDark && <CardGlow color={mealColor} muted={isPast} />}
               <View className="mb-2 flex-row items-center justify-between gap-2">
                 <View className="flex-row items-center gap-1">
                   <Ionicons

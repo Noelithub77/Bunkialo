@@ -1,3 +1,4 @@
+import { CardGlow } from "@/components/ui/card-glow";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTimetableStore } from "@/stores/timetable-store";
@@ -15,9 +16,10 @@ export function PendingClass({ period }: { period: PendingPeriod }) {
   const accent = theme.amberInk;
   return (
     <View
-      className="ml-0.5 flex-1 rounded-[16px] border px-3 py-2"
+      className="ml-0.5 flex-1 overflow-hidden rounded-[16px] border px-3.5 py-2.5"
       style={{ backgroundColor: dark ? theme.background : Colors.accent + "10", borderColor: Colors.accent + "40" }}
     >
+      {dark && <CardGlow color={Colors.accent} muted />}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}

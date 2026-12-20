@@ -1,3 +1,4 @@
+import { CardGlow } from "@/components/ui/card-glow";
 import { ClassDetails, LabBadge } from "./class-details";
 import { timetableColor } from "@/utils/course-color";
 import { Colors } from "@/constants/theme";
@@ -42,10 +43,10 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
   const [carouselWidth, setCarouselWidth] = useState(DEFAULT_CAROUSEL_WIDTH);
   const activeIndexRef = useRef(activeIndex);
 
-  const cardWidth = useMemo(
-    () => Math.max(240, Math.round(carouselWidth * 0.80)),
-    [carouselWidth],
-  );
+  const nearbySlots = useMemo(() => getNearbySlots(slots, now), [slots, now]);
+  const cardWidth = nearbySlots.length === 1
+    ? carouselWidth
+    : Math.round(carouselWidth * 0.87);
   const sideSpacing = useMemo(
     () => Math.max(0, (carouselWidth - cardWidth) / 2),
     [carouselWidth, cardWidth],
@@ -57,7 +58,6 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
     return timetableColor(courseId, course?.config?.color);
   };
 
-  const nearbySlots = useMemo(() => getNearbySlots(slots, now), [slots, now]);
   const currentDay = now.getDay();
   const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now
     .getMinutes()
@@ -161,9 +161,9 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
         ? Colors.status.success + "BF"
         : Colors.status.success + "8F";
     } else if (isNextClass) {
-      statusColor = Colors.status.unknown;
+      statusColor = isDark ? Colors.courseColors[6] : Colors.status.unknown;
       statusText = "Next";
-      borderColor = Colors.status.unknown;
+      borderColor = isDark ? Colors.status.unknown + "B8" : Colors.status.unknown;
     }
 
     return (
@@ -182,7 +182,9 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
             isFutureClass && !isActive && { opacity: 0.62 },
           ]}
         >
-          {!isDark && (
+          {isDark ? (
+            <CardGlow color={courseColor} />
+          ) : (
             <LinearGradient
               colors={isCurrentlyActive
                 ? [Colors.status.success + "26", Colors.white]
@@ -192,7 +194,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
               style={{ position: "absolute", inset: 0 }}
             />
           )}
-          <View className="px-4 py-3.5">
+          <View className="min-h-[148px] justify-center px-5 py-[18px]">
             {/* status row */}
             <View className="flex-row items-center gap-1">
               <View
@@ -200,7 +202,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
                 style={{ backgroundColor: statusColor }}
               />
               <Text
-                className="text-[11px] font-semibold"
+                className="text-xs font-semibold"
                 style={{ color: statusColor, letterSpacing: 0.3 }}
               >
                 {statusText}
@@ -208,9 +210,9 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
             </View>
 
             {/* course name */}
-            <View className="mt-1.5 flex-row items-start gap-2">
+            <View className="mt-2 flex-row items-start gap-2">
               <Text
-                className="flex-1 text-xl font-semibold leading-6"
+                className="flex-1 text-[21px] font-semibold leading-[26px]"
                 style={{ color: theme.text }}
               >
                 {item.courseName}
@@ -226,7 +228,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
                 color={theme.textSecondary}
               />
               <Text
-                className="text-[13px] font-semibold"
+                className="text-sm font-medium"
                 style={{ color: theme.text }}
               >
                 {formatTimeDisplay(item.startTime)} -{" "}

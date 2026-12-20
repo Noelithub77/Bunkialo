@@ -14,21 +14,26 @@ export function LabBadge() {
 }
 
 export function ClassDetails({ slot }: { slot: TimetableSlot }) {
-  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
-  const ink = { color: theme.textSecondary };
+  const dark = useColorScheme() === "dark";
+  const theme = dark ? Colors.dark : Colors.light;
+  const ink = { color: dark ? Colors.gray[300] : theme.textSecondary };
+  const chip = {
+    backgroundColor: dark ? Colors.black + "99" : theme.background,
+    borderColor: dark ? Colors.white + "26" : theme.border,
+  };
   const tutorial = slot.sessionType === "tutorial";
   if (!slot.room && !slot.faculty && !tutorial) return null;
 
   return (
-    <View className="mt-1.5 flex-row items-center gap-1.5">
+    <View className="mt-2 flex-row items-center gap-1.5">
       {slot.room && (
-        <View className="shrink flex-row items-center gap-1 rounded-full border px-1.5 py-[3px]" style={{ borderColor: theme.border }}>
+        <View className="shrink flex-row items-center gap-1 rounded-full border px-1.5 py-[3px]" style={chip}>
           <Ionicons name="location-outline" size={13} color={ink.color} />
           <Text className="shrink text-xs font-semibold" style={ink}>{slot.room}</Text>
         </View>
       )}
       {slot.faculty && (
-        <View className="shrink flex-row items-center gap-1 rounded-full border px-1.5 py-[3px]" style={{ borderColor: theme.border }}>
+        <View className="shrink flex-row items-center gap-1 rounded-full border px-1.5 py-[3px]" style={chip}>
           <Ionicons name="person-outline" size={12} color={ink.color} />
           <Text className="shrink text-xs" style={ink}>{slot.faculty}</Text>
         </View>

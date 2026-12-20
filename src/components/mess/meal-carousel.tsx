@@ -1,3 +1,4 @@
+import { CardGlow } from "@/components/ui/card-glow";
 import { Colors } from "@/constants/theme";
 import {
   MEAL_COLORS,
@@ -9,7 +10,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCarouselGesture } from "@/hooks/use-carousel-gesture";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
-import { MEAL_ICONS, MealGlow, MealItems } from "./meal-card";
+import { MEAL_ICONS, MealItems } from "./meal-card";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type LayoutChangeEvent,
@@ -195,7 +196,7 @@ export function MealCarousel({ now }: { now: Date }) {
           ]}
           className="min-h-[160px] overflow-hidden rounded-[22px] border p-5 gap-2"
         >
-          {isDark && <MealGlow color={mealColor} past={isFinished} />}
+          {isDark && <CardGlow color={mealColor} muted={isFinished} />}
           {/* status row */}
           <View className="flex-row items-center gap-1">
             <View

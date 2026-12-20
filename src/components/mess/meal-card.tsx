@@ -2,7 +2,6 @@ import { Colors } from "@/constants/theme";
 import type { MealType } from "@/data/mess";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type Ionicons from "@expo/vector-icons/Ionicons";
-import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "react-native";
 
 export const MEAL_ICONS: Record<MealType, keyof typeof Ionicons.glyphMap> = {
@@ -11,19 +10,6 @@ export const MEAL_ICONS: Record<MealType, keyof typeof Ionicons.glyphMap> = {
   snacks: "cafe-outline",
   dinner: "moon-outline",
 };
-
-export function MealGlow({ color, past }: { color: string; past: boolean }) {
-  return (
-    <LinearGradient
-      pointerEvents="none"
-      colors={[color + (past ? "24" : "42"), color + (past ? "0A" : "12"), color + "00"]}
-      locations={[0, 0.42, 1]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0.72, y: 0.48 }}
-      style={{ position: "absolute", inset: 0 }}
-    />
-  );
-}
 
 export function MealItems({ items, past }: { items: string[]; past: boolean }) {
   const dark = useColorScheme() === "dark";

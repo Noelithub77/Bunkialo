@@ -1,3 +1,4 @@
+import { CardGlow } from "@/components/ui/card-glow";
 import { PendingClass } from "./pending-class";
 import { pendingPeriods, type ResolvedTimetable } from "@/utils/published-timetable";
 import { ClassDetails, LabBadge } from "./class-details";
@@ -161,7 +162,7 @@ export function DaySchedule({
               style={{ marginTop: rowTopSpacing }}
             >
               {/* time column */}
-              <View className="w-[76px] items-end pr-3 pt-2.5">
+              <View className="w-[76px] items-end pr-3 pt-3.5">
                 <Text
                   className="text-[13px] font-semibold"
                   style={{ color: isPast ? theme.textSecondary : theme.text }}
@@ -198,7 +199,9 @@ export function DaySchedule({
                     !isNow && { borderWidth: 1, borderColor: theme.border },
                   ]}
                 >
-                  {!isDark && (
+                  {isDark ? (
+                    <CardGlow color={courseColor} muted={isPast} />
+                  ) : (
                     <LinearGradient
                       colors={getSlotGradient(courseColor, isPast, isNow)}
                       start={{ x: 0, y: 0 }}
@@ -206,10 +209,10 @@ export function DaySchedule({
                       style={{ position: "absolute", inset: 0 }}
                     />
                   )}
-                  <View className="min-h-[56px] justify-center px-3 py-2.5">
+                  <View className="min-h-[76px] justify-center px-3.5 py-[13px]">
                     <View className="flex-row items-start gap-2">
                       <Text
-                        className="flex-1 text-[16px] font-semibold"
+                        className="flex-1 text-[16px] font-semibold leading-[21px]"
                         style={{
                           color: isPast ? theme.textSecondary : theme.text,
                         }}
