@@ -7,8 +7,9 @@ import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
 import * as Updates from "expo-updates";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Linking, Modal, Pressable, Text, View } from "react-native";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
 type DevInfoModalProps = {
   visible: boolean;
@@ -124,6 +125,7 @@ function CreditRow({
 export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
+  const glowId = `about-glow-${useId().replace(/:/g, "")}`;
   const [showUpdateDetails, setShowUpdateDetails] = useState(false);
 
   const installedMessage = updateMessage(Updates.manifest);
@@ -151,6 +153,19 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
           }}
           onPress={(event) => event.stopPropagation()}
         >
+          {isDark && (
+            <View pointerEvents="none" className="absolute inset-x-0 top-0">
+              <Svg width="100%" height={160}>
+                <Defs>
+                  <RadialGradient id={glowId} cx="50%" cy="0%" rx="55%" ry="100%">
+                    <Stop offset="0" stopColor={Colors.accent} stopOpacity={0.3} />
+                    <Stop offset="1" stopColor={Colors.accent} stopOpacity={0} />
+                  </RadialGradient>
+                </Defs>
+                <Rect width="100%" height="100%" fill={`url(#${glowId})`} />
+              </Svg>
+            </View>
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Close"
