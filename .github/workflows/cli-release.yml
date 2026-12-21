@@ -7,6 +7,7 @@ on:
       - 'cli/src/**'
       - 'cli/Cargo.toml'
       - 'cli/Cargo.lock'
+      - 'cli/build.rs'
       - 'cli/login-ui/**'
       - 'cli/install.sh'
       - 'cli/install.ps1'
