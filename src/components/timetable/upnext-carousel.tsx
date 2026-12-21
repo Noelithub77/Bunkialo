@@ -145,7 +145,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
     const isActive = index === activeIndex;
 
     const dayLabel = item.dayOfWeek === currentDay ? "Today" : getDayName(item.dayOfWeek, false);
-    const statusText = isCurrentlyActive ? "Now" : isNextClass ? "Next" : dayLabel;
+    const statusText = isNextClass ? "Next" : dayLabel;
     const statusColor = isCurrentlyActive ? theme.amberInk : isDark ? courseColor : theme.textSecondary;
 
     return (
