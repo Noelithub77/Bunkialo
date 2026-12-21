@@ -82,9 +82,30 @@ pub(super) fn probe(network: &Network) -> Connectivity {
     }
     if captive {
         Connectivity::Captive
+    } else if through_vpn() {
+        Connectivity::Online
     } else {
         Connectivity::Unavailable
     }
+}
+
+/// A VPN such as WARP blocks requests forced onto the Wi-Fi interface, so the
+/// direct checks above all fail. HTTPS over the normal route then settles it:
+/// a portal cannot answer for Google or Cloudflare over TLS, and the tunnel
+/// only carries traffic once the portal has let this laptop out.
+fn through_vpn() -> bool {
+    const HTTPS: [&str; 2] = ["https://cp.cloudflare.com/generate_204", "https://www.gstatic.com/generate_204"];
+    let Ok(client) = Client::builder()
+        .no_proxy()
+        .redirect(Policy::none())
+        .connect_timeout(Duration::from_secs(3))
+        .timeout(Duration::from_secs(4))
+        .user_agent(UA)
+        .build()
+    else {
+        return false;
+    };
+    HTTPS.iter().any(|url| client.get(*url).send().is_ok_and(|r| r.status().as_u16() == 204))
 }
 
 fn probe_endpoint(

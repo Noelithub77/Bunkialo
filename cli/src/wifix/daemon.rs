@@ -150,9 +150,16 @@ impl Daemon {
         self.link = Some((network.interface.clone(), network.link, network.name.clone()));
         let outcome = match probe(&network) {
             Connectivity::Online => Outcome::Online,
-            Connectivity::Unavailable => Outcome::Unknown,
             Connectivity::Captive if self.watch.session.paused => Outcome::Paused,
-            Connectivity::Captive => self.login(&network, address),
+            Connectivity::Captive => self.login(&network, address, false),
+            Connectivity::Unavailable if self.watch.session.paused => Outcome::Unknown,
+            // No answer directly or through a VPN while on campus: the portal
+            // may have ended the session behind the VPN, so try to log in. A
+            // failure stays "unavailable", as the internet may simply be down.
+            Connectivity::Unavailable => match self.login(&network, address, true) {
+                logged_in @ Outcome::LoggedIn { .. } => logged_in,
+                _ => Outcome::Unknown,
+            },
         };
         // Routine checks that find the portal logged in would bury the rest.
         if !(matches!(reason, Reason::Burst | Reason::Poll) && outcome == Outcome::Online) {
@@ -166,8 +173,8 @@ impl Daemon {
         self.watch.checked(outcome, now());
     }
 
-    fn login(&mut self, network: &Network, address: std::net::Ipv4Addr) -> Outcome {
-        let loud = self.watch.first_failure();
+    fn login(&mut self, network: &Network, address: std::net::Ipv4Addr, quiet: bool) -> Outcome {
+        let loud = self.watch.first_failure() && !quiet;
         // Never prompt: the daemon has no terminal.
         let (Some(username), Some(password)) =
             (crate::store::get("lms.username"), crate::store::get("lms.password"))
