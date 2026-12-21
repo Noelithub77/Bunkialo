@@ -10,7 +10,7 @@
 
 ## Class status
 
-- [chosen] Keep the current class first in **Up next** until it ends. Show one amber “Now” and a soft green glow in the top-right corner of that card. Keep the course colour on both cards and give the day label the remaining row width to avoid clipping. Keep separate lecture and lab periods even when their course names match.
+- [chosen] Keep the current class first in **Up next** until it ends. Show one green “Now” and dot, matching the soft green glow in the top-right corner of that card. Keep the course colour on both cards and give the day label the remaining row width to avoid clipping. Keep separate lecture and lab periods even when their course names match.
 
 ## Data checks
 

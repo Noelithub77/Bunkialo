@@ -31,10 +31,11 @@ const CARD_SPACING = 6;
 const DEFAULT_CAROUSEL_WIDTH = 360;
 
 const CardSeparator = () => <View style={{ width: CARD_SPACING }} />;
+const currentClassGreen = (isDark: boolean) => (isDark ? "#36D988" : "#14A568");
 
 function CurrentClassGlow({ isDark }: { isDark: boolean }) {
   const glowId = `class-glow-${useId().replace(/:/g, "")}`;
-  const tint = isDark ? "#36D988" : "#14A568";
+  const tint = currentClassGreen(isDark);
   return (
     <View pointerEvents="none" className="absolute right-0 top-0 h-[92%] w-[54%]">
       <Svg width="100%" height="100%">
@@ -166,7 +167,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
 
     const dayLabel = item.dayOfWeek === currentDay ? "Today" : getDayName(item.dayOfWeek, false);
     const statusText = isCurrentlyActive ? "Now" : isNextClass ? "Next" : dayLabel;
-    const statusColor = isCurrentlyActive ? theme.amberInk : isDark ? courseColor : theme.textSecondary;
+    const statusColor = isCurrentlyActive ? currentClassGreen(isDark) : isDark ? courseColor : theme.textSecondary;
 
     return (
       <View className="py-0.5" style={{ width: cardWidth }}>
