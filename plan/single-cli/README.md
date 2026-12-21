@@ -33,7 +33,8 @@ campus portal and the data; the plugin only shows what the CLI gives it.
   (JSON lines, one rotated copy at 512 KB, also in the journal);
   `bunkialo wifix log` shows a day's logins, keepalives, drops and time offline.
 - The campus network resets about 1 in 6 connections to GitHub's file
-  servers, so data and update downloads retry.
+  servers, so data and update downloads retry, and resolve GitHub through
+  1.1.1.1 (system resolver as fallback) rather than the campus DNS.
 - WiFix moves from the dotfiles' `noel-wifix` (Bash) into
   `bunkialo wifix daemon`, a systemd user service `bunkialo setup` installs.
 
