@@ -344,7 +344,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 
 ### Mess Menu
 
-1. Edit meal times and dishes in `src/data/mess.ts`. Run `pnpm run generate:omarchy-menu` and commit the generated `omarchy-plugin/data/mess-menu.json` with menu changes. Wear OS generates its own resource at build time.
+1. Edit meal times and dishes in `src/data/mess.ts`. The CLI reads this file and `src/data/timetable.ts` from GitHub main for laptops (`bunkialo desktop`), with a small parser for their literal style: keep to plain consts, objects, arrays, spreads and simple calls, and run `cargo test --manifest-path cli/Cargo.toml` after a data edit. Wear OS generates its own resource at build time.
 2. Helper functions to get current/next meal based on time.
 3. Carousel display for upcoming meals with expandable items.
 4. Daily schedule view with timeline visualization.

@@ -251,7 +251,7 @@ Panel {
               fontFamily: root.iconFont
               foreground: root.foreground
               enabled: !!root.service && !root.service.loading
-              onClicked: if (root.service) root.service.refresh()
+              onClicked: if (root.service) root.service.refresh(true)
             }
           }
           Text {
@@ -486,47 +486,6 @@ Panel {
           id: settingsColumn
           width: parent.width
           spacing: Style.space(12)
-          SectionTitle { visible: !root.service || !root.service.wifixMode; text: "Account"; foreground: root.foreground; fontFamily: root.fontFamily }
-          Text {
-            visible: (!root.service || !root.service.paired) && (!root.service || !root.service.wifixMode)
-            text: "Paste the credentials JSON once"
-            color: root.subtle
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-          }
-          RowLayout {
-            visible: (!root.service || !root.service.paired) && (!root.service || !root.service.wifixMode)
-            width: parent.width
-            spacing: Style.space(6)
-            TextField {
-              id: settingsToken
-              Layout.fillWidth: true
-              placeholderText: "Paste credentials JSON"
-              color: root.foreground
-              foreground: root.foreground
-              accent: Commons.Color.accent
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              selectByMouse: true
-              password: true
-              height: Style.space(34)
-            }
-            Button {
-              text: "Pair"
-              radius: height / 2
-              selected: true
-              accent: Commons.Color.accent
-              fontFamily: root.fontFamily
-              onClicked: if (root.service && root.service.saveToken(settingsToken.text)) settingsToken.text = ""
-            }
-            PanelActionButton {
-              iconText: "open_in_new"
-              tooltipText: "Open Bunkialo credentials page"
-              fontFamily: root.iconFont
-              foreground: root.tone("lavender")
-              onClicked: root.openUrl("/pair/desktop")
-            }
-          }
           SectionTitle {
             visible: !!root.service && root.service.wifixMode
             text: "WiFix"
@@ -576,7 +535,7 @@ Panel {
                 accent: Commons.Color.accent
                 fontFamily: root.fontFamily
                 enabled: !!root.service && root.service.wifixAvailable && !root.service.wifixChecking
-                onClicked: if (root.service) root.service.startWifixConnect()
+                onClicked: if (root.service) root.service.loginWifix()
               }
               Button {
                 visible: !!root.service && root.service.wifixConnected
@@ -645,15 +604,6 @@ Panel {
               }
             }
             Item { Layout.fillWidth: true }
-          }
-          Button {
-            visible: !!root.service && root.service.paired && !root.service.wifixMode
-            text: "Unpair"
-            radius: height / 2
-            bordered: true
-            foreground: root.tone("coral")
-            fontFamily: root.fontFamily
-            onClicked: if (root.service) root.service.clearToken()
           }
         }
       }

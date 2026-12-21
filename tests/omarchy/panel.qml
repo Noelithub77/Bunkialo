@@ -16,7 +16,6 @@ ShellRoot {
     property string wifixMessage: errorMessage
     property bool stale: true
     property bool loading: false
-    property bool paired: true
     property int lastRefreshAt: 0
     property int unreadCount: 0
     property int leadMinutes: 10

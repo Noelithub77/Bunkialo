@@ -83,7 +83,7 @@ WiFix is in the Android app (off until you turn it on; Android checks about ever
 | <img src="assets/wear-os-timetable.png" alt="Bunkialo Wear OS timetable" width="300"> | <img src="assets/omarchy-plugin-panel.png" alt="Bunkialo Omarchy plugin panel" width="420"> |
 | Your next classes and today's menu on your wrist. The phone sends only the timetable, never your login. | The next class, the current meal and a WiFix button, one click from your bar. |
 
-**CLI.** Every portal from your terminal: attendance, deadlines, downloads, submissions and Wi-Fi login. Your password stays in the system keyring.
+**CLI.** Every portal from your terminal: attendance, deadlines, downloads, submissions and Wi-Fi login. Your logins stay on your computer.
 
 ```sh
 # macOS or Linux
@@ -129,22 +129,15 @@ Production deployment needs the signing variables in [`wear-os/AGENTS.md`](wear-
 </details>
 
 <details>
-<summary>Omarchy: install and shortcuts</summary>
+<summary>Laptop setup: WiFix and the Omarchy plugin</summary>
 
-Install only the plugin with Omarchy's plugin CLI:
-
-```bash
-omarchy plugin add https://github.com/Noelithub77/bunkialo2.git --enable --yes
-```
-
-This installs and enables Bunkialo without changing your Hyprland keybindings. For the complete setup, including `SUPER+B`, `SUPER+SHIFT+B`, shell reload and config validation, run the setup script from a clone or directly:
+Install the CLI above, then:
 
 ```bash
-./scripts/setup-omarchy.sh
-curl -fsSL https://raw.githubusercontent.com/Noelithub77/bunkialo2/main/scripts/setup-omarchy.sh | bash
+bunkialo setup
 ```
 
-The script is idempotent: it installs or enables the plugin, adds the shortcuts once, reloads Hyprland and checks for config errors. See [`omarchy-plugin/README.md`](omarchy-plugin/README.md) for details.
+On Linux this keeps the campus portal logged in in the background. On Omarchy it also adds the Bunkialo plugin with `SUPER+B` (panel) and `SUPER+SHIFT+B` (WiFix). The installer offers this step after login. See [`omarchy-plugin/README.md`](omarchy-plugin/README.md).
 
 </details>
 

@@ -8,6 +8,7 @@ mod desktop;
 mod github;
 mod lms;
 mod login;
+mod setup;
 mod store;
 mod update;
 mod wifix;
@@ -38,6 +39,7 @@ fn main() {
             Command::Wifix { command } => wifix::run(command),
             Command::Desktop { refresh } => desktop::run(refresh),
             Command::Update { quiet } => update::run(quiet),
+            Command::Setup => setup::run(),
         }
     };
     if let Err(error) = result {

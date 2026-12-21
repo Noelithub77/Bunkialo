@@ -5,6 +5,7 @@ from pathlib import Path
 import pty
 import select
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -108,7 +109,7 @@ case "$url" in *.sha256) printf '%s  fixture\n' "$TEST_HASH" > "$destination";; 
         loaded = subprocess.run(["sh", "-c", '. "$HOME/.zshrc"; command -v bunkialo'], env=self.env, capture_output=True, text=True)
         self.assertEqual(loaded.stdout.strip(), str(destination / "bunkialo"))
 
-    def interactive_install(self, answer, skill_exit="0"):
+    def interactive_install(self, answer, skill_exit="0", setup_answer="n"):
         self.env["TEST_SKILL_EXIT"] = skill_exit
         pid, terminal = pty.fork()
         if pid == 0:
@@ -122,6 +123,7 @@ case "$url" in *.sha256) printf '%s  fixture\n' "$TEST_HASH" > "$destination";; 
         output = bytearray()
         deadline = time.monotonic() + 15
         answered = False
+        setup_answered = False
         status = None
         try:
             while time.monotonic() < deadline:
@@ -136,6 +138,9 @@ case "$url" in *.sha256) printf '%s  fixture\n' "$TEST_HASH" > "$destination";; 
                     if not answered and b"Install the Bunkialo agent skill?" in output:
                         os.write(terminal, answer.encode() + b"\n")
                         answered = True
+                    if not setup_answered and b"Keep campus Wi-Fi logged in" in output:
+                        os.write(terminal, setup_answer.encode() + b"\n")
+                        setup_answered = True
                 finished, status = os.waitpid(pid, os.WNOHANG)
                 if finished:
                     pid = None
@@ -163,6 +168,10 @@ case "$url" in *.sha256) printf '%s  fixture\n' "$TEST_HASH" > "$destination";; 
 
     def test_declining_skill_still_starts_login(self):
         self.assertEqual(self.interactive_install("n"), ["--help", "login"])
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "WiFix setup is offered on Linux")
+    def test_setup_follows_login_on_linux(self):
+        self.assertEqual(self.interactive_install("n", setup_answer="")[-2:], ["login", "setup"])
 
     def test_failed_skill_still_starts_login(self):
         self.assertEqual(self.interactive_install("y", "1")[-1], "login")

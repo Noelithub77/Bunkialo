@@ -15,6 +15,7 @@ function serialize(data) {
     generatedAt: Number(data.generatedAt) || Date.now(),
     timetable: Array.isArray(data.timetable) ? data.timetable : [],
     notifications: Array.isArray(data.notifications) ? data.notifications : [],
+    mess: Array.isArray(data.mess) ? data.mess : [],
     alertKeys: Array.isArray(data.alertKeys) ? data.alertKeys : [],
     notificationSeenAt: Number(data.notificationSeenAt) || 0
   }, null, 2)

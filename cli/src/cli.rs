@@ -47,6 +47,8 @@ pub(crate) enum Command {
         #[command(subcommand)]
         command: Option<WifixCommand>,
     },
+    #[command(about = "After `bunkialo login`: start WiFix in the background and, on Omarchy, add the Bunkialo plugin")]
+    Setup,
     #[command(about = "Install the latest Bunkialo build (also checked once a day in the background)")]
     Update {
         /// Print nothing; used by the background check
@@ -93,6 +95,8 @@ pub(crate) enum WifixCommand {
     Pause,
     #[command(about = "Turn automatic login back on")]
     Resume,
+    #[command(about = "Ask the daemon to check the campus portal now")]
+    Check,
     #[command(about = "Show the daemon's reliability over the last day and its latest events")]
     Log {
         /// How many recent events to list
