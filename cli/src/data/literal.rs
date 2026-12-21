@@ -214,8 +214,8 @@ impl Module {
     /// First `punct` at bracket depth 0 (a `=` that is not `=>`, `==`).
     fn find_at_depth0(&self, from: usize, to: usize, punct: &str) -> Option<usize> {
         let mut depth = 0i32;
-        for i in from..to {
-            match &self.toks[i] {
+        for (i, tok) in self.toks.iter().enumerate().take(to).skip(from) {
+            match tok {
                 Tok::Punct(p) if *p == punct && depth == 0 => return Some(i),
                 Tok::Punct("(" | "[") => depth += 1,
                 Tok::Punct(")" | "]") => depth -= 1,
@@ -230,8 +230,8 @@ impl Module {
 
     fn statement_end(&self, from: usize, to: usize) -> usize {
         let mut depth = 0i32;
-        for i in from..to {
-            match &self.toks[i] {
+        for (i, tok) in self.toks.iter().enumerate().take(to).skip(from) {
+            match tok {
                 Tok::Punct("{" | "[" | "(") => depth += 1,
                 Tok::Punct("}" | "]" | ")") => {
                     if depth == 0 {
@@ -248,8 +248,8 @@ impl Module {
 
     fn matching(&self, open: usize) -> usize {
         let mut depth = 0i32;
-        for i in open..self.toks.len() {
-            match &self.toks[i] {
+        for (i, tok) in self.toks.iter().enumerate().skip(open) {
+            match tok {
                 Tok::Punct("{" | "[" | "(") => depth += 1,
                 Tok::Punct("}" | "]" | ")") => {
                     depth -= 1;
