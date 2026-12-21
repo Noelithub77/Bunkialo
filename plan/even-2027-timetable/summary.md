@@ -10,7 +10,7 @@
 
 ## Class status
 
-Keep the course colour on both timetable cards. Show one amber “Now” in the carousel and give the day label the remaining row width to avoid clipping. Keep separate lecture and lab periods even when their course names match.
+- [chosen] Keep the current class first in **Up next** until it ends. Show one amber “Now” in the carousel and leave the daily schedule without a second status label. Keep the course colour on both cards and give the day label the remaining row width to avoid clipping. Keep separate lecture and lab periods even when their course names match.
 
 ## Data checks
 
