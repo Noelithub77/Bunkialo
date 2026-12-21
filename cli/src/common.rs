@@ -7,10 +7,22 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use url::Url;
 
-pub(crate) const SERVICE: &str = "bunkialo-cli";
-const LEGACY_SERVICE: &str = "codex-acads-iiitk";
 pub(crate) const LMS_DEFAULT: &str = "https://lmsug24.iiitkottayam.ac.in";
 pub(crate) const ATTENDANCE_DEFAULT: &str = "https://attendance.iiitkottayam.ac.in";
+/// Runs `attempt` up to `tries` times, 2 s apart: the campus network resets
+/// some connections to GitHub, and a second try usually gets through.
+pub(crate) fn retrying<T>(tries: u32, mut attempt: impl FnMut() -> CliResult<T>) -> CliResult<T> {
+    let mut result = attempt();
+    for _ in 1..tries {
+        if result.is_ok() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        result = attempt();
+    }
+    result
+}
+
 pub(crate) const UA: &str = "bunkialo-cli/1.0 (interactive academic portal client)";
 
 pub(crate) type CliResult<T> = Result<T, String>;
@@ -146,20 +158,45 @@ pub(crate) fn hidden_fields(form: ElementRef<'_>) -> HashMap<String, String> {
     }
     fields
 }
-pub(crate) fn auth_entry(account: &str) -> CliResult<keyring::Entry> {
-    keyring::Entry::new(SERVICE, account).map_err(|_| "OS keyring is unavailable.".to_string())
+/// `$XDG_CONFIG_HOME/bunkialo`, or `~/.config/bunkialo`.
+pub(crate) fn config_dir() -> PathBuf {
+    env::var_os("XDG_CONFIG_HOME")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("bunkialo")
 }
-pub(crate) fn stored_value(account: &str) -> Option<String> {
-    auth_entry(account)
-        .ok()
-        .and_then(|entry| entry.get_password().ok())
-        .or_else(|| {
-            keyring::Entry::new(LEGACY_SERVICE, account)
-                .ok()?
-                .get_password()
-                .ok()
-        })
+
+/// `$XDG_STATE_HOME/bunkialo`, or `~/.local/state/bunkialo`.
+pub(crate) fn state_dir() -> PathBuf {
+    env::var_os("XDG_STATE_HOME")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state")))
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("bunkialo")
 }
+
+/// `$XDG_RUNTIME_DIR/bunkialo`: the WiFix daemon's socket and live status.
+pub(crate) fn runtime_dir() -> PathBuf {
+    env::var_os("XDG_RUNTIME_DIR")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(env::temp_dir)
+        .join("bunkialo")
+}
+
+/// `$XDG_CACHE_HOME/bunkialo`, or `~/.cache/bunkialo`.
+pub(crate) fn cache_dir() -> PathBuf {
+    env::var_os("XDG_CACHE_HOME")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".cache")))
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("bunkialo")
+}
+
 pub(crate) fn credential_value(
     env_name: &str,
     account: &str,
@@ -178,7 +215,7 @@ pub(crate) fn credential_value(
             }
         }
     }
-    if let Some(value) = stored_value(account) {
+    if let Some(value) = crate::store::get(account) {
         if !value.is_empty() {
             return Ok(value);
         }

@@ -1,6 +1,11 @@
 mod connectivity;
+#[cfg(unix)]
+mod daemon;
+#[cfg(unix)]
+mod log;
 mod dns;
 mod network;
+mod watch;
 
 use crate::cli::WifixCommand;
 use crate::common::{credentials, sel, CliResult};
@@ -9,7 +14,6 @@ use network::Network;
 use reqwest::blocking::Client;
 use scraper::Html;
 use std::net::{Ipv4Addr, SocketAddr};
-use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 use url::Url;
 
@@ -18,6 +22,97 @@ const PORTAL_BASE: &str = "https://auth.iiitkottayam.ac.in:1442";
 const LOGIN_PATH: &str = "/login?0330598d1f22608a";
 const LOGOUT_PATH: &str = "/logout?0307020009020400";
 pub(crate) fn run(command: Option<WifixCommand>) -> CliResult<()> {
+    #[cfg(unix)]
+    {
+        match command {
+            Some(WifixCommand::Daemon) => return daemon::run(),
+            Some(WifixCommand::Pause) => return ask_daemon("pause", None),
+            Some(WifixCommand::Resume) => return ask_daemon("resume", None),
+            Some(WifixCommand::Log { count }) => {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0);
+                return log::show(count, now);
+            }
+            Some(WifixCommand::Status) => {
+                if let Some(status) = daemon_status() {
+                    println!("{}", describe(&status));
+                    return Ok(());
+                }
+            }
+            Some(WifixCommand::Logout) if daemon_status().is_some() => return ask_daemon("logout", Some("out")),
+            Some(WifixCommand::Login) | None if daemon_status().is_some() => return ask_daemon("login", Some("in")),
+            _ => {}
+        }
+    }
+    #[cfg(not(unix))]
+    if matches!(command, Some(WifixCommand::Daemon | WifixCommand::Pause | WifixCommand::Resume | WifixCommand::Log { .. })) {
+        return Err("The WiFix daemon runs on Linux.".into());
+    }
+    once(command)
+}
+
+/// The running daemon's status, if one is running.
+#[cfg(unix)]
+fn daemon_status() -> Option<serde_json::Value> {
+    std::os::unix::net::UnixStream::connect(daemon::socket_path()).ok()?;
+    serde_json::from_slice(&std::fs::read(daemon::status_path()).ok()?).ok()
+}
+
+#[cfg(unix)]
+fn describe(status: &serde_json::Value) -> String {
+    let text = |key: &str| status.get(key).and_then(|v| v.as_str()).unwrap_or("");
+    let mut line = text("message").to_string();
+    if !text("network").is_empty() {
+        line.push_str(&format!(" · {} ({})", text("network"), text("interface")));
+    }
+    let cutoff = status.get("cutoffAt").and_then(|v| v.as_u64()).unwrap_or(0);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if text("state") == "in" && cutoff > now {
+        let minutes = (cutoff - now) / 60;
+        line.push_str(&if minutes >= 60 {
+            format!(" · {} h left", (minutes + 30) / 60)
+        } else {
+            format!(" · {} min left", minutes.max(1))
+        });
+    }
+    line
+}
+
+/// Hands a command to the daemon and, for login and logout, waits for its result.
+#[cfg(unix)]
+fn ask_daemon(command: &str, expect: Option<&str>) -> CliResult<()> {
+    let before = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if !daemon::send(command) {
+        return Err("The WiFix daemon is not running; start it with `bunkialo setup`.".into());
+    }
+    let Some(expect) = expect else {
+        println!("WiFix daemon: {command}");
+        return Ok(());
+    };
+    let deadline = Instant::now() + Duration::from_secs(45);
+    while Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(250));
+        let Some(status) = daemon_status() else { continue };
+        let fresh = status.get("updatedAt").and_then(|v| v.as_u64()).unwrap_or(0) >= before;
+        let state = status.get("state").and_then(|v| v.as_str()).unwrap_or("");
+        if fresh && state != "checking" {
+            println!("{}", describe(&status));
+            return if state == expect { Ok(()) } else { Err("The campus portal did not reach that state.".into()) };
+        }
+    }
+    Err("The WiFix daemon did not answer in time; see `journalctl --user -u bunkialo-wifix`.".into())
+}
+
+/// Talks to the portal directly, when no daemon is running.
+fn once(command: Option<WifixCommand>) -> CliResult<()> {
     let (mut network, mut portal_address) = locate()?;
     let mut refreshes = 0;
     let before = loop {
@@ -64,24 +159,21 @@ pub(crate) fn run(command: Option<WifixCommand>) -> CliResult<()> {
             }
         }
         Some(WifixCommand::Logout) => {
-            // Pause first so the shell's auto-login does not undo this logout.
-            notify_shell("pauseWifix");
             if before == Connectivity::Captive {
                 println!("The campus network is already logged out.");
                 return Ok(());
             }
             let portal = portal_client(&network, portal_address)?;
-            logout(&portal, &network)
+            logout(&portal, &network, None)
         }
         _ => {
-            notify_shell("resumeWifix");
             if before == Connectivity::Online {
                 println!("The campus network is already online.");
                 return Ok(());
             }
             let portal = portal_client(&network, portal_address)?;
             let (username, password) = credentials("lms")?;
-            login(&portal, &network, &username, &password)
+            login(&portal, &network, &username, &password).map(|_| ())
         }
     }
 }
@@ -106,19 +198,6 @@ fn locate() -> CliResult<(Network, Ipv4Addr)> {
     ))
 }
 
-/// Tells the Omarchy Bunkialo plugin about a logout or login made here, so its
-/// automatic campus login pauses or resumes. Best effort: elsewhere this is a no-op.
-fn notify_shell(method: &str) {
-    if cfg!(target_os = "linux") {
-        let _ = Command::new("omarchy-shell")
-            .args(["-q", "noel.bunkialo", method])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-    }
-}
-
 fn portal_client(network: &Network, address: Ipv4Addr) -> CliResult<Client> {
     network.ensure_route(address)?;
     connectivity::builder(network)
@@ -133,7 +212,15 @@ fn portal_client(network: &Network, address: Ipv4Addr) -> CliResult<Client> {
         .map_err(|_| "Could not initialize campus portal connection.".into())
 }
 
-fn login(portal: &Client, network: &Network, username: &str, password: &str) -> CliResult<()> {
+/// What FortiGate's page after a login or keepalive says about the session.
+#[derive(Debug, Default, PartialEq)]
+struct SessionPage {
+    countdown: Option<u64>,
+    keepalive_url: Option<String>,
+    logout_url: Option<String>,
+}
+
+fn login(portal: &Client, network: &Network, username: &str, password: &str) -> CliResult<SessionPage> {
     let response = portal
         .get(format!("{PORTAL_BASE}{LOGIN_PATH}"))
         .send()
@@ -167,9 +254,94 @@ fn login(portal: &Client, network: &Network, username: &str, password: &str) -> 
     if response.status().is_client_error() || response.status().is_server_error() {
         return Err(format!("Campus login returned HTTP {}.", response.status()));
     }
+    let session = follow_session(portal, response);
     verify(network, Connectivity::Online)?;
     println!("Campus login verified: internet access is available.");
-    Ok(())
+    Ok(session)
+}
+
+/// FortiGate answers a login with its keepalive page, directly or through a
+/// redirect: a countdown and the URL that refreshes the session before it ends.
+fn follow_session(portal: &Client, response: reqwest::blocking::Response) -> SessionPage {
+    let location = response
+        .headers()
+        .get(reqwest::header::LOCATION)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    let body = connectivity::read_body(response).unwrap_or_default();
+    let mut session = session_page(&body);
+    let next = location.or_else(|| page_redirect(&body)).and_then(|url| portal_url(&url));
+    if let Some(next) = next {
+        if next.contains("/keepalive?") {
+            session.keepalive_url.get_or_insert(next.clone());
+        }
+        if let Ok(page) = portal.get(&next).send().and_then(|r| r.error_for_status()) {
+            if let Ok(body) = connectivity::read_body(page) {
+                let followed = session_page(&body);
+                session.countdown = followed.countdown.or(session.countdown);
+                session.keepalive_url = followed.keepalive_url.or(session.keepalive_url);
+                session.logout_url = followed.logout_url.or(session.logout_url);
+            }
+        }
+    }
+    session
+}
+
+/// Loads the keepalive URL; the session is still ours when the portal answers
+/// with its keepalive page rather than the login form.
+fn keepalive(portal: &Client, url: &str) -> CliResult<Option<u64>> {
+    let response = portal
+        .get(url)
+        .send()
+        .map_err(|error| format!("Keepalive failed: {}", connectivity::request_error(error)))?;
+    if response.status().as_u16() != 200 {
+        return Err(format!("Keepalive returned HTTP {}.", response.status()));
+    }
+    let body = connectivity::read_body(response)?;
+    if login_fields(&body).is_ok() {
+        return Err("The portal session ended; it asks for a login again.".into());
+    }
+    Ok(session_page(&body).countdown)
+}
+
+fn session_page(body: &str) -> SessionPage {
+    let number = |pattern: &str| {
+        regex::Regex::new(pattern).ok()?.captures(body)?.get(1)?.as_str().parse::<u64>().ok()
+    };
+    let countdown = number(r"countDownTime\s*=\s*(\d+)")
+        .or_else(|| number(r"(?i)countdown\w*\s*[=:]\s*(\d+)"))
+        .filter(|seconds| (10..=86_400).contains(seconds));
+    let link = |path: &str| {
+        let pattern = format!(r#"["'(=]([^"'()\s]*?/{path}\?[0-9A-Za-z]+)"#);
+        regex::Regex::new(&pattern)
+            .ok()?
+            .captures_iter(body)
+            .find_map(|captures| portal_url(captures.get(1)?.as_str()))
+    };
+    SessionPage { countdown, keepalive_url: link("keepalive"), logout_url: link("logout") }
+}
+
+/// A JavaScript or meta-refresh redirect, as FortiGate's intercept pages send.
+fn page_redirect(body: &str) -> Option<String> {
+    for pattern in [
+        r#"window\.location(?:\.href)?\s*=\s*["']([^"']+)["']"#,
+        r#"(?i)http-equiv=["']?refresh["']?[^>]*url=([^"'>\s]+)"#,
+    ] {
+        if let Some(found) = regex::Regex::new(pattern).ok()?.captures(body).and_then(|c| c.get(1)) {
+            return Some(found.as_str().to_string());
+        }
+    }
+    None
+}
+
+/// An absolute URL on the portal host (any port), or nothing.
+fn portal_url(raw: &str) -> Option<String> {
+    let url = Url::parse(PORTAL_BASE).ok()?.join(raw).ok()?;
+    (matches!(url.scheme(), "https" | "http")
+        && url.host_str() == Some(PORTAL_HOST)
+        && url.username().is_empty()
+        && url.password().is_none())
+    .then(|| url.to_string())
 }
 
 fn login_fields(body: &str) -> CliResult<(String, Option<String>)> {
@@ -204,9 +376,9 @@ fn login_fields(body: &str) -> CliResult<(String, Option<String>)> {
     Ok((magic, value("4Tredir")))
 }
 
-fn logout(portal: &Client, network: &Network) -> CliResult<()> {
+fn logout(portal: &Client, network: &Network, url: Option<&str>) -> CliResult<()> {
     let response = portal
-        .get(format!("{PORTAL_BASE}{LOGOUT_PATH}"))
+        .get(url.map(str::to_owned).unwrap_or_else(|| format!("{PORTAL_BASE}{LOGOUT_PATH}")))
         .send()
         .map_err(|_| "Campus portal logout request failed.")?;
     if response.status().is_client_error() || response.status().is_server_error() {
@@ -223,6 +395,40 @@ fn logout(portal: &Client, network: &Network) -> CliResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // FortiOS keepalive page, as the portal returns it after a login.
+    const KEEPALIVE: &str = r#"<html><head><script language="JavaScript">
+var countDownTime=28800 + 1;
+function countdown() { countDownTime--; if (countDownTime <= 0) {
+  window.location="https://auth.iiitkottayam.ac.in:1442/keepalive?0d0a0b0c0e0f0102"; return; } }
+</script></head><body>Authentication Refresh in <b id="countdown"></b> seconds
+<a href="https://auth.iiitkottayam.ac.in:1442/logout?0d0a0b0c0e0f0103">logout</a></body></html>"#;
+
+    #[test]
+    fn reads_countdown_keepalive_and_logout_from_the_session_page() {
+        assert_eq!(
+            session_page(KEEPALIVE),
+            SessionPage {
+                countdown: Some(28800),
+                keepalive_url: Some("https://auth.iiitkottayam.ac.in:1442/keepalive?0d0a0b0c0e0f0102".into()),
+                logout_url: Some("https://auth.iiitkottayam.ac.in:1442/logout?0d0a0b0c0e0f0103".into()),
+            }
+        );
+        // Relative links resolve on the portal; other hosts and absurd countdowns are ignored.
+        let page = session_page(r#"var countDownTime=3; <a href="/logout?ab">x</a> <a href="https://evil.example/keepalive?ab">y</a>"#);
+        assert_eq!(page.countdown, None);
+        assert_eq!(page.logout_url.as_deref(), Some("https://auth.iiitkottayam.ac.in:1442/logout?ab"));
+        assert_eq!(page.keepalive_url, None);
+    }
+
+    #[test]
+    fn follows_fortigate_javascript_redirects_only_to_the_portal() {
+        let intercept = r#"<html><body><script language="JavaScript">window.location="https://auth.iiitkottayam.ac.in:1000/fgtauth?077bace770708a78";</script></body></html>"#;
+        let target = page_redirect(intercept).unwrap();
+        assert_eq!(portal_url(&target).as_deref(), Some("https://auth.iiitkottayam.ac.in:1000/fgtauth?077bace770708a78"));
+        assert_eq!(portal_url("https://auth.iiitkottayam.ac.in.evil.example/x"), None);
+        assert_eq!(portal_url("https://user@auth.iiitkottayam.ac.in:1442/x"), None);
+    }
     #[test]
     fn parses_reordered_and_encoded_fields_and_rejects_foreign_action() {
         let body = r#"<form action="/"><input value="abc&amp;def" name="magic"><input name="4Tredir" value="https://example.com/?a=1&amp;b=2"></form>"#;

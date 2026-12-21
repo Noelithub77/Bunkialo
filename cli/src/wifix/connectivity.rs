@@ -152,14 +152,18 @@ pub(super) fn classify(
     if status == expected_status && body.trim() == expected_body {
         return Connectivity::Online;
     }
+    // FortiGate intercepts with a redirect or with a 200 page whose script
+    // sends the browser to its `fgtauth` page.
     let redirected = location
-        .and_then(|value| Url::parse(value).ok())
+        .map(str::to_owned)
+        .or_else(|| (status == 200).then(|| super::page_redirect(body)).flatten())
+        .and_then(|value| Url::parse(&value).ok())
         .is_some_and(|url| url.host_str() == Some(PORTAL_HOST));
     let portal_form = Html::parse_document(body)
         .select(&sel("input[name=magic]"))
         .next()
         .is_some();
-    if (300..400).contains(&status) && redirected || status == 200 && portal_form {
+    if (300..400).contains(&status) && redirected || status == 200 && (portal_form || redirected) {
         Connectivity::Captive
     } else {
         Connectivity::Unavailable
@@ -221,5 +225,13 @@ mod tests {
             Connectivity::Captive
         );
         assert_eq!(classify(500, None, "", 204, ""), Connectivity::Unavailable);
+        assert_eq!(
+            classify(200, None, r#"<script>window.location="https://auth.iiitkottayam.ac.in:1000/fgtauth?07";</script>"#, 204, ""),
+            Connectivity::Captive
+        );
+        assert_eq!(
+            classify(200, None, r#"<script>window.location="https://other.example/";</script>"#, 204, ""),
+            Connectivity::Unavailable
+        );
     }
 }

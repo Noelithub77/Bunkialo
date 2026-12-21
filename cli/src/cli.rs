@@ -47,6 +47,18 @@ pub(crate) enum Command {
         #[command(subcommand)]
         command: Option<WifixCommand>,
     },
+    #[command(about = "Install the latest Bunkialo build (also checked once a day in the background)")]
+    Update {
+        /// Print nothing; used by the background check
+        #[arg(long)]
+        quiet: bool,
+    },
+    #[command(about = "Print the desktop snapshot (timetable, mess menu, notifications) as JSON")]
+    Desktop {
+        /// Fetch the timetable and mess menu from GitHub now instead of within the hour
+        #[arg(long)]
+        refresh: bool,
+    },
     #[command(about = "Check or store portal credentials")]
     Auth {
         #[command(subcommand)]
@@ -75,6 +87,18 @@ pub(crate) enum WifixCommand {
     Logout,
     #[command(about = "Check campus portal connectivity without logging in or out")]
     Status,
+    #[command(about = "Keep the campus portal logged in: events, keepalive and re-login (run by `bunkialo setup`)")]
+    Daemon,
+    #[command(about = "Turn automatic login off until `wifix login` or the link drops")]
+    Pause,
+    #[command(about = "Turn automatic login back on")]
+    Resume,
+    #[command(about = "Show the daemon's reliability over the last day and its latest events")]
+    Log {
+        /// How many recent events to list
+        #[arg(short = 'n', long, default_value_t = 20)]
+        count: usize,
+    },
 }
 
 #[derive(Subcommand)]

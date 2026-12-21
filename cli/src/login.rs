@@ -1,5 +1,5 @@
 use crate::attendance::Attendance;
-use crate::common::{attendance_base_url, auth_entry, lms_base_url, CliResult};
+use crate::common::{attendance_base_url, lms_base_url, CliResult};
 use crate::lms::Moodle;
 use rand::{rngs::OsRng, RngCore};
 use serde::Deserialize;
@@ -25,8 +25,16 @@ struct AttendanceLogin {
     password: String,
 }
 
+#[derive(Deserialize)]
+struct Classes {
+    /// None keeps the classes worked out from the roll number.
+    choice: Option<crate::data::Choice>,
+}
+
 struct LoginState {
     lms: Option<LmsLogin>,
+    /// Logins are saved after the attendance step; the class step comes last.
+    saved: bool,
     completed: bool,
 }
 
@@ -52,6 +60,7 @@ pub(crate) fn run() -> CliResult<()> {
     }
     let mut state = LoginState {
         lms: None,
+        saved: false,
         completed: false,
     };
     let deadline = Instant::now() + Duration::from_secs(600);
@@ -64,9 +73,16 @@ pub(crate) fn run() -> CliResult<()> {
         };
         let completed = handle_request(request, &origin, &token, &mut state);
         if completed {
-            println!("LMS and attendance credentials saved in the OS keyring.");
+            println!("LMS and attendance credentials saved in {}.", crate::store::location());
             return Ok(());
         }
+    }
+    if state.saved {
+        println!(
+            "LMS and attendance credentials saved in {}. Classes were not picked; your roll number decides them.",
+            crate::store::location()
+        );
+        return Ok(());
     }
     Err(
         "Browser login timed out after 10 minutes; check `bunkialo auth status` before retrying."
@@ -101,13 +117,11 @@ fn response(
 }
 
 fn json_reply(status: u16, message: &str) -> Response<std::io::Cursor<Vec<u8>>> {
-    response(
-        status,
-        "application/json; charset=utf-8",
-        json!({"ok":status == 200,"message":message})
-            .to_string()
-            .into_bytes(),
-    )
+    reply(status, json!({"ok":status == 200,"message":message}))
+}
+
+fn reply(status: u16, body: serde_json::Value) -> Response<std::io::Cursor<Vec<u8>>> {
+    response(status, "application/json; charset=utf-8", body.to_string().into_bytes())
 }
 
 fn handle_request(mut request: Request, origin: &str, token: &str, state: &mut LoginState) -> bool {
@@ -131,7 +145,7 @@ fn handle_request(mut request: Request, origin: &str, token: &str, state: &mut L
         return false;
     }
     if request.method() != &Method::Post
-        || !["/api/lms", "/api/attendance"].contains(&request.url())
+        || !["/api/lms", "/api/attendance", "/api/classes"].contains(&request.url())
     {
         let _ = request.respond(json_reply(405, "Unsupported local login request."));
         return false;
@@ -155,16 +169,18 @@ fn handle_request(mut request: Request, origin: &str, token: &str, state: &mut L
         let _ = request.respond(json_reply(413, "Login form was too large."));
         return false;
     }
-    let result = if request.url() == "/api/lms" {
-        validate_lms(&body, state)
-    } else {
-        validate_attendance_and_save(&body, state)
+    let result = match request.url() {
+        "/api/lms" => validate_lms(&body, state).map(|message| json!({ "message": message })),
+        "/api/attendance" => validate_attendance_and_save(&body, state),
+        _ => save_classes(&body, state).map(|message| json!({ "message": message })),
     };
-    let (status, message) = match result {
-        Ok(message) => (200, message),
-        Err(message) => (400, message),
-    };
-    let _ = request.respond(json_reply(status, &message));
+    let _ = request.respond(match result {
+        Ok(mut body) => {
+            body["ok"] = true.into();
+            reply(200, body)
+        }
+        Err(message) => json_reply(400, &message),
+    });
     state.completed
 }
 
@@ -188,7 +204,8 @@ fn validate_lms(body: &[u8], state: &mut LoginState) -> CliResult<String> {
     Ok("LMS account connected. Continue with attendance.".into())
 }
 
-fn validate_attendance_and_save(body: &[u8], state: &mut LoginState) -> CliResult<String> {
+/// Saves the logins, then hands the page what it needs for the class step.
+fn validate_attendance_and_save(body: &[u8], state: &mut LoginState) -> CliResult<serde_json::Value> {
     let lms = state
         .lms
         .as_ref()
@@ -208,17 +225,34 @@ fn validate_attendance_and_save(body: &[u8], state: &mut LoginState) -> CliResul
     )?;
     client.login()?;
     client.logout();
-    for (account, value) in [
+    crate::store::set_all(&[
         ("lms.username", lms.username.as_str()),
         ("lms.password", lms.password.as_str()),
         ("attendance.email", credentials.email.as_str()),
         ("attendance.password", credentials.password.as_str()),
-    ] {
-        auth_entry(account)?.set_password(value).map_err(|_| {
-            "The OS keyring refused a credential. Check `bunkialo auth status` before retrying."
-                .to_string()
-        })?;
+    ])?;
+    state.saved = true;
+    let timetable = crate::data::timetable(false);
+    let choice = match crate::data::saved_choice() {
+        Some(saved) => Some(saved),
+        None => timetable.defaults(&lms.username)?,
+    };
+    Ok(json!({
+        "message": "Accounts connected and saved. Check your classes.",
+        "options": timetable.options()?,
+        "choice": choice,
+    }))
+}
+
+fn save_classes(body: &[u8], state: &mut LoginState) -> CliResult<String> {
+    if !state.saved {
+        return Err("Connect your accounts first.".into());
+    }
+    let classes: Classes = serde_json::from_slice(body).map_err(|_| "Pick your semester, branch and batch.".to_string())?;
+    if let Some(choice) = classes.choice {
+        let choice = crate::data::timetable(false).accept(choice)?;
+        crate::data::save_choice(&choice)?;
     }
     state.completed = true;
-    Ok("Accounts connected and saved in your OS keyring.".into())
+    Ok("All set.".into())
 }

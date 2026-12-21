@@ -68,6 +68,8 @@ jobs:
       - name: Test and build
         env:
           TARGET: ${{ matrix.target }}
+          # Marks the binary as a release build that updates itself.
+          BUNKIALO_RELEASE: "1"
         run: |
           if [[ "$RUNNER_OS" == 'Windows' ]]; then export RUSTFLAGS='-C target-feature=+crt-static'; fi
           cargo test --locked --manifest-path cli/Cargo.toml --target "$TARGET"
