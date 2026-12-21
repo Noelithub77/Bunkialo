@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import { formatTimeDisplay, getDayName, useTimetableStore } from "@/stores/timetable-store";
 import type { TimetableChange, TimetableDecision } from "@/types";
 import { decideChange } from "@/utils/timetable-changes";
@@ -38,6 +39,7 @@ export function TimetableChangePrompt({ change }: { change: TimetableChange }) {
   function decide(decision: TimetableDecision) {
     const { even2027, savePreferences } = useTimetableStore.getState();
     savePreferences(decideChange(even2027, change, decision));
+    if (decision !== "later") haptic(decision === "apply" ? "success" : "selection");
   }
 
   return (

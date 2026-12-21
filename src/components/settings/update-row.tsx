@@ -1,3 +1,4 @@
+import { haptic } from "@/utils/haptics";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import type { Colors } from "@/constants/theme";
@@ -43,6 +44,7 @@ export function UpdateRow({ theme }: { theme: typeof Colors.light }) {
         Toast.show("No updates available");
       }
     } catch {
+      haptic("error");
       Toast.show("Could not check for updates. Try again.", { type: "error" });
     } finally {
       setAction(null);
@@ -53,9 +55,11 @@ export function UpdateRow({ theme }: { theme: typeof Colors.light }) {
     if (busy) return;
     setPrompt(null);
     setAction("apply");
+    haptic("action");
     try {
       if (!await applyAppUpdate(pending)) Toast.show("No update available to install");
     } catch {
+      haptic("error");
       Toast.show("Could not apply the update. Try again.", { type: "error" });
     } finally {
       setAction(null);

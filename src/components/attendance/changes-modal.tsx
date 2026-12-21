@@ -1,3 +1,4 @@
+import { haptic } from "@/utils/haptics";
 import { extractCourseName, extractCourseCode } from "@/utils/course-name";
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Colors } from "@/constants/theme";
@@ -150,6 +151,7 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
         ? hiddenCourse.semesterKey ?? getCurrentSemesterWindow().semesterKey
         : undefined;
     restoreCourse(hiddenCourse.courseId, { keepVisibleForSemesterKey });
+    haptic("success");
     generateTimetable();
   };
 

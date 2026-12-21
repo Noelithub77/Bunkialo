@@ -2,6 +2,7 @@ import { FacultyPills } from "./class-details";
 import { Colors } from "@/constants/theme";
 import { courses } from "@/data/timetable";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import type { ScheduleChoice } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
@@ -29,7 +30,10 @@ export function SectionPicker({
             key={section}
             accessibilityRole="radio"
             accessibilityState={{ checked: active }}
-            onPress={() => onSelect(section)}
+            onPress={() => {
+              if (!active) haptic("selection");
+              onSelect(section);
+            }}
             className="min-h-12 flex-row items-center gap-3 rounded-2xl px-2 py-3"
             style={({ pressed }) => ({
               backgroundColor: active || pressed ? theme.group : "transparent",
@@ -63,7 +67,14 @@ export function SectionPicker({
         );
       })}
       {selected && (
-        <Pressable accessibilityRole="button" onPress={() => onSelect(undefined)} className="items-center py-3">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            haptic("selection");
+            onSelect(undefined);
+          }}
+          className="items-center py-3"
+        >
           <Text style={{ color: theme.textSecondary }}>Clear selection</Text>
         </Pressable>
       )}

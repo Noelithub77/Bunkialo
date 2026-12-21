@@ -93,10 +93,10 @@ export const useBunkActions = () => {
       if (!existingBunk) return;
       if (existingBunk.source === "user") {
         removeBunk(courseId, existingBunk.id);
+      } else if (existingBunk.isMarkedPresent) {
+        removePresenceCorrection(courseId, existingBunk.id);
       } else {
-        if (existingBunk.isMarkedPresent) {
-          removePresenceCorrection(courseId, existingBunk.id);
-        }
+        return;
       }
       haptic("success");
     },
@@ -201,6 +201,7 @@ export const useBunkActions = () => {
     (note: string, modal: { courseId: string; bunkId: string } | null) => {
       if (!modal) return;
       markAsDutyLeave(modal.courseId, modal.bunkId, note);
+      haptic("success");
       closeModal();
     },
     [closeModal, markAsDutyLeave],
@@ -217,6 +218,7 @@ export const useBunkActions = () => {
     (note: string, modal: { courseId: string; bunkId: string } | null) => {
       if (!modal) return;
       markAsPresent(modal.courseId, modal.bunkId, note);
+      haptic("success");
       closeModal();
     },
     [closeModal, markAsPresent],
@@ -226,6 +228,7 @@ export const useBunkActions = () => {
   const handleConfirmRemoveDL = useCallback(
     (courseId: string, bunkId: string) => {
       removeDutyLeave(courseId, bunkId);
+      haptic("success");
       closeModal();
     },
     [closeModal, removeDutyLeave],
@@ -234,6 +237,7 @@ export const useBunkActions = () => {
   const handleConfirmRemovePresent = useCallback(
     (courseId: string, bunkId: string) => {
       removePresenceCorrection(courseId, bunkId);
+      haptic("success");
       closeModal();
     },
     [closeModal, removePresenceCorrection],

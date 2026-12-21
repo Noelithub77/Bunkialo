@@ -64,7 +64,10 @@ export function CourseEditModal({ course, onClose, onSave, onCreate, onDelete }:
               key={value}
               accessibilityRole="radio"
               accessibilityState={{ checked: credits === value }}
-              onPress={() => setCredits(value)}
+              onPress={() => {
+                if (credits !== value) haptic("selection");
+                setCredits(value);
+              }}
               className="h-11 w-11 items-center justify-center rounded-full"
               style={{ backgroundColor: credits === value ? theme.amberSoft : theme.group }}
             >
@@ -80,7 +83,10 @@ export function CourseEditModal({ course, onClose, onSave, onCreate, onDelete }:
               accessibilityRole="radio"
               accessibilityLabel={`Course colour ${index + 1}`}
               accessibilityState={{ checked: color === value }}
-              onPress={() => setColor(value)}
+              onPress={() => {
+                if (color !== value) haptic("selection");
+                setColor(value);
+              }}
               className="h-11 w-11 items-center justify-center"
             >
               <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: value }}>

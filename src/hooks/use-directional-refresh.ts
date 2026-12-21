@@ -1,3 +1,4 @@
+import { haptic } from "@/utils/haptics";
 import { useGestureUiStore } from "@/stores/gesture-ui-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GestureResponderEvent } from "react-native";
@@ -33,6 +34,7 @@ export function useDirectionalRefresh(onRefresh: () => void | Promise<void>) {
     // Keep the direction after touch end: Android may deliver onRefresh afterward.
     if (direction.current === "pull" && !useGestureUiStore.getState().isTabSwipeActive) {
       direction.current = "vertical";
+      haptic("action");
       void onRefresh();
     }
   }, [onRefresh]);

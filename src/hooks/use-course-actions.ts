@@ -39,6 +39,7 @@ export const useCourseActions = () => {
         isMarkedPresent: false,
         presenceNote: "",
       });
+      haptic("success");
       closeModal();
     },
     [addBunk, closeModal],
@@ -55,6 +56,7 @@ export const useCourseActions = () => {
   const handleDeleteCourse = useCallback(
     (courseId: string) => {
       deleteCourse(courseId);
+      haptic("action");
       generateTimetable();
     },
     [deleteCourse, generateTimetable],
@@ -72,12 +74,10 @@ export const useCourseActions = () => {
 
   const handleOpenCreateCourse = useCallback(() => {
     openModal({ type: "create-course" });
-    haptic("selection");
   }, [openModal]);
 
   const handleToggleEditMode = useCallback(() => {
     toggleEditMode();
-    haptic("selection");
   }, [toggleEditMode]);
 
   return {

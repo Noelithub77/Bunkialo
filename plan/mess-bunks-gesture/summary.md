@@ -21,4 +21,4 @@
 
 ## Touch feedback
 
-Use one strong pulse on tab changes and deliberate actions, a medium tick for selections and distinct success and error patterns for outcomes. Keep initial positioning and automatic carousel resets quiet. Confirm strength and swipe alignment on Android before considering device behaviour verified.
+**[chosen]** Match strength to the action across the app. Use one strong pulse on tab changes and deliberate actions, a medium tick for selections and distinct success and error patterns for outcomes. Keep initial positioning and automatic carousel resets quiet. Confirm strength and swipe alignment on Android before considering device behaviour verified.

@@ -8,6 +8,7 @@ import { WifixLogModal } from "@/components/wifix";
 import { getConnectionStatus } from "@/components/wifix/connection-status";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import { getCredentials } from "@/services/auth/lms-auth";
 import {
   checkConnectivity,
@@ -52,7 +53,9 @@ function connectionFor(result: WifixConnectivityResult) {
   };
 }
 
-async function performAction(action: keyof typeof actions) {
+type ActionResult = ReturnType<typeof getConnectionStatus> & { feedback?: "success" | "error" };
+
+async function performAction(action: keyof typeof actions): Promise<ActionResult> {
   try {
     // Recheck before sign-in or sign-out in case the network changed.
     const current = connectionFor(await checkConnectivity());
@@ -62,31 +65,35 @@ async function performAction(action: keyof typeof actions) {
       const result = await logoutFromCaptivePortal(current.portal);
       if (!result.success) {
         Toast.show("Couldn’t sign out. Try again.", { type: "error" });
-        return current.status;
+        return { ...current.status, feedback: "error" };
       }
       const updated = connectionFor(await checkConnectivity());
       Toast.show("Signed out of campus Wi-Fi", { type: "success" });
       // Android can report the old session briefly after a successful logout.
-      return updated.status.action === "logout"
+      const status = updated.status.action === "logout"
         ? getConnectionStatus("captive", true, null)
         : updated.status;
+      return { ...status, feedback: "success" };
     }
 
     const credentials = await getCredentials();
-    if (!credentials) return getConnectionStatus("error", false, "Sign in to Bunkialo first.");
+    if (!credentials) {
+      return { ...getConnectionStatus("error", false, "Sign in to Bunkialo first."), feedback: "error" };
+    }
     const login = await loginToCaptivePortal({
       ...current.portal,
       username: credentials.username,
       password: credentials.password,
     });
     if (!login.success) {
-      return { ...current.status, title: "Sign-in failed" };
+      return { ...current.status, title: "Sign-in failed", feedback: "error" };
     }
-    return connectionFor(await checkConnectivity()).status;
+    const status = connectionFor(await checkConnectivity()).status;
+    return { ...status, feedback: status.action === "logout" ? "success" : "error" };
   } catch (error) {
     const failure = summarizeWifixFailure(error);
     wifixLogger.error(`WiFix screen: ${failure.title} | ${failure.rawMessage}`);
-    return getConnectionStatus("error", false, null);
+    return { ...getConnectionStatus("error", false, null), feedback: action === "check" ? undefined : "error" };
   }
 }
 
@@ -128,6 +135,7 @@ export default function WifixScreen() {
     void inFlight.current.then((result) => {
       if (!active) return;
       inFlight.current = null;
+      if (result.feedback) haptic(result.feedback);
       setStatus(result);
       setPending(null);
     });
@@ -187,7 +195,10 @@ export default function WifixScreen() {
               ) : action && (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setPending(action)}
+                  onPress={() => {
+                    if (action === "check") haptic("selection");
+                    setPending(action);
+                  }}
                   className="min-h-[48px] flex-row items-center justify-center gap-2 rounded-full border px-7 py-3 active:opacity-75"
                   style={{
                     backgroundColor: connected ? theme.background : Colors.yellow,

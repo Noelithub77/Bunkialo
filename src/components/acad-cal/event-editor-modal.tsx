@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import type { EditorMode } from "@/stores/acad-cal-ui-store";
 import { useAcadCalUIStore } from "@/stores/acad-cal-ui-store";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
@@ -177,7 +178,10 @@ export const EventEditorModal = ({ termId }: EventEditorModalProps) => {
   const handleSave = () => {
     const errors = validateDraft(draft);
     setDraftErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      haptic("error");
+      return;
+    }
 
     const normalizedNote = draft.note.trim();
     const payload: Omit<AcademicEvent, "id"> = {
@@ -203,6 +207,7 @@ export const EventEditorModal = ({ termId }: EventEditorModalProps) => {
       }
     }
 
+    haptic("success");
     setSelectedDate(payload.date);
     closeModal();
   };

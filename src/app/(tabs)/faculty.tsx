@@ -5,6 +5,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Colors } from "@/constants/theme";
 import { hostelGroups } from "@/data/hostels";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import {
   searchFacultyWithMatches,
   useFacultyStore,
@@ -357,6 +358,7 @@ export default function FacultyScreen() {
                         className="min-h-14 flex-row items-center gap-2 rounded-2xl border px-2.5 py-3 active:opacity-70"
                         style={{ backgroundColor: theme.sheet, borderColor: selected ? theme.amberInk : "transparent" }}
                         onPress={() => {
+                          if (!selected) haptic("selection");
                           selectHostel(hostel.id);
                           setHostelMenuOpen(false);
                         }}

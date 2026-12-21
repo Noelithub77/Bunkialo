@@ -1,5 +1,6 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Pressable, ScrollView, Text } from "react-native";
@@ -35,6 +36,7 @@ export function SelectionModal({
   const theme = isDark ? Colors.dark : Colors.light;
 
   const handleSelect = (value: string | number) => {
+    if (value !== selectedValue) haptic("selection");
     onSelect(value);
     onClose();
   };

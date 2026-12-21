@@ -1,5 +1,6 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import type { GpaCourseItem, GradeLetter } from "@/types";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
@@ -38,7 +39,11 @@ export function GradeSelector({ course, onChange }: {
             accessibilityRole="radio"
             accessibilityLabel={`${course.courseName}, grade ${grade}`}
             accessibilityState={{ checked: selected }}
-            onPress={() => { if (!selected) onChange(grade); }}
+            onPress={() => {
+              if (selected) return;
+              onChange(grade);
+              haptic("selection");
+            }}
             className="min-h-[36px] items-center justify-center rounded-xl border py-1.5 active:opacity-70"
             style={{
               width: split ? "25%" : "12.5%",

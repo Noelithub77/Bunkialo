@@ -12,6 +12,7 @@ import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
 import { ACADEMIC_EVENTS } from "@/data/acad-cal";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import type { CalendarEvent, ViewMode } from "@/stores/acad-cal-ui-store";
 import { useAcadCalUIStore } from "@/stores/acad-cal-ui-store";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
@@ -127,7 +128,10 @@ export default function AcademicCalendarScreen() {
             return (
               <Pressable
                 key={mode}
-                onPress={() => setViewMode(mode)}
+                onPress={() => {
+                  if (!isSelected) haptic("selection");
+                  setViewMode(mode);
+                }}
                 className="flex-1 items-center justify-center rounded-full py-2"
                 style={({ pressed }) => [
                   {

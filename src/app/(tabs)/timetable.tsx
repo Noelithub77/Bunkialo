@@ -216,7 +216,6 @@ export default function TimetableScreen() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    haptic("action");
     try {
       await fetchAttendance();
       scheduleTimetableRecompute();

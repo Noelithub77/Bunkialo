@@ -11,6 +11,7 @@ import { SelectionModal } from "@/components/modals/selection-modal";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBunkStore } from "@/stores/bunk-store";
@@ -165,6 +166,7 @@ export default function SettingsScreen() {
     const mins = Number(newReminder);
     if (Number.isSafeInteger(mins) && mins > 0 && !reminders.includes(mins)) {
       addReminder(mins);
+      haptic("success");
       setNewReminder("");
     }
   };
@@ -194,6 +196,7 @@ export default function SettingsScreen() {
 
       Toast.show("Test notification scheduled", { type: "success" });
     } catch {
+      haptic("error");
       Toast.show("Could not send a test notification", { type: "error" });
     } finally {
       setIsTestingNotification(false);
@@ -235,7 +238,10 @@ export default function SettingsScreen() {
             newReminder={newReminder}
             onAddReminder={handleAddReminder}
             onChangeNewReminder={(text) => { if (/^\d*$/.test(text)) setNewReminder(text); }}
-            onRemoveReminder={removeReminder}
+            onRemoveReminder={(minutes) => {
+              removeReminder(minutes);
+              haptic("selection");
+            }}
             reminders={reminders}
             theme={theme}
           />
@@ -306,6 +312,7 @@ export default function SettingsScreen() {
         onConfirm={() => {
           setShowClearCacheModal(false);
           clearAttendance();
+          haptic("action");
         }}
       />
 
@@ -320,6 +327,7 @@ export default function SettingsScreen() {
         onConfirm={() => {
           setShowResetBunksModal(false);
           resetToLms();
+          haptic("action");
         }}
       />
 

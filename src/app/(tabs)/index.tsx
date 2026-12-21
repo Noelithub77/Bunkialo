@@ -11,6 +11,7 @@ import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
 import { hasUnreadNotices } from "@/services/popup-queue";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
@@ -357,7 +358,15 @@ export default function DashboardScreen() {
             )}
           </View>
           <View className="flex-row items-center gap-2">
-            <Pressable onPress={toggleTheme} accessibilityLabel="Toggle theme" accessibilityRole="button" className="p-2">
+            <Pressable
+              onPress={() => {
+                toggleTheme();
+                haptic("selection");
+              }}
+              accessibilityLabel="Toggle theme"
+              accessibilityRole="button"
+              className="p-2"
+            >
               <Ionicons
                 name={themeIconName}
                 size={20}

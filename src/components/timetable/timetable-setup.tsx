@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Colors } from "@/constants/theme";
 import { branchCodes, branches, courses, semesters, term } from "@/data/timetable";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { haptic } from "@/utils/haptics";
 import { useTimetableStore } from "@/stores/timetable-store";
 import type { TimetablePreferences } from "@/types";
 import { resolveTimetable } from "@/utils/published-timetable";
@@ -35,7 +36,10 @@ function Choices<T extends string | number>({
             flexBasis: columns ? "46%" : 0,
             backgroundColor: selected === value ? theme.amberSoft : "transparent",
           }}
-          onPress={() => onSelect(value)}
+          onPress={() => {
+            if (selected !== value) haptic("selection");
+            onSelect(value);
+          }}
         >
           <Text className="text-center text-sm font-semibold" style={{ color: selected === value ? theme.amberInk : theme.text }}>
             {label(value)}
@@ -220,6 +224,7 @@ export function TimetableSetup({
         disabled={!canSave}
         onPress={() => {
           savePreferences(draft);
+          haptic("success");
           onSave();
         }}
       />
