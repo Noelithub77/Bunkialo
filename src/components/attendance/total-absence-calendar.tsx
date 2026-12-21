@@ -1,3 +1,4 @@
+import { haptic } from "@/utils/haptics";
 import { SwipeableAttendanceSlot } from "@/components/attendance/swipeable-attendance-slot";
 import { CalendarTheme, Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -158,6 +159,7 @@ export function TotalAbsenceCalendar({
   }, [absenceMap]);
 
   const handleDayPress = (day: DateData) => {
+    haptic("selection");
     setSelectedDate((prev) =>
       prev === day.dateString ? null : day.dateString,
     );

@@ -1,19 +1,16 @@
+import { useRowSwipe } from "@/hooks/use-row-swipe";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { getBaseUrl } from "@/services/baseurl";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AttendanceRecord, AttendanceStatus } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { haptic } from "@/utils/haptics";
 import * as Linking from "expo-linking";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated, {
-  runOnJS,
   useAnimatedStyle,
-  useSharedValue,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 
@@ -28,10 +25,6 @@ interface SwipeableAttendanceSlotProps {
   onMarkDL: () => void;
 }
 
-const SWIPE_THRESHOLD = 80;
-const ACTION_WIDTH = 80;
-const SWIPE_ACTIVE_OFFSET_X: [number, number] = [-10, 10];
-const SWIPE_FAIL_OFFSET_Y: [number, number] = [-15, 15];
 const ACTION_OPACITY_THRESHOLD = 20;
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
@@ -84,18 +77,7 @@ export function SwipeableAttendanceSlot({
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
 
-  const translateX = useSharedValue(0);
   const [isExpanded, setIsExpanded] = useState(false);
-
-  const handleLeftAction = () => {
-    if (record.status !== "Unknown") haptic("action");
-    onMarkPresent();
-  };
-
-  const handleRightAction = () => {
-    haptic("action");
-    onMarkDL();
-  };
 
   const handleOpenLms = () => {
     if (attendanceModuleId) {
@@ -105,23 +87,13 @@ export function SwipeableAttendanceSlot({
     }
   };
 
-  const panGesture = Gesture.Pan()
-    .activeOffsetX(SWIPE_ACTIVE_OFFSET_X)
-    .failOffsetY(SWIPE_FAIL_OFFSET_Y)
-    .onUpdate((e) => {
-      translateX.value = Math.max(
-        -ACTION_WIDTH,
-        Math.min(ACTION_WIDTH, e.translationX),
-      );
-    })
-    .onEnd((e) => {
-      if (e.translationX < -SWIPE_THRESHOLD) {
-        runOnJS(handleLeftAction)();
-      } else if (e.translationX > SWIPE_THRESHOLD) {
-        runOnJS(handleRightAction)();
-      }
-      translateX.value = withSpring(0, { damping: 20 });
-    });
+  const { translateX, panGesture } = useRowSwipe({
+    width: 80,
+    threshold: 80,
+    onLeft: onMarkPresent,
+    onRight: onMarkDL,
+    leftConfirmsImmediately: record.status === "Unknown" && !isMarkedPresent,
+  });
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],

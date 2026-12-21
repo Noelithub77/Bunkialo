@@ -1,3 +1,5 @@
+import { haptic } from "@/utils/haptics";
+import { useRowSwipe } from "@/hooks/use-row-swipe";
 import { NoticeHighlights } from "./popup/notice-highlights";
 import { NotificationReadContent } from "./notification-read-content";
 import { Colors } from "@/constants/theme";
@@ -7,15 +9,12 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatCompactDistanceToNow } from "@/utils/date-format";
 import { Image } from "expo-image";
 import { Pressable, Text, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   FadeInDown,
   LinearTransition,
   ReduceMotion,
-  runOnJS,
   useAnimatedStyle,
-  useSharedValue,
-  withSpring,
 } from "react-native-reanimated";
 
 interface NotificationListItemProps {
@@ -46,21 +45,12 @@ export function NotificationListItem({
   onClear,
 }: NotificationListItemProps) {
   const appearance = notificationAppearance(item.kind ?? item.source);
-  const translateX = useSharedValue(0);
-  const panGesture = Gesture.Pan()
-    .activeOffsetX([-10, 10])
-    .failOffsetY([-15, 15])
-    .onUpdate((event) => {
-      translateX.value = Math.max(-72, Math.min(72, event.translationX));
-    })
-    .onEnd((event) => {
-      if (event.translationX < -60) runOnJS(onClear)();
-      else if (event.translationX > 60 && !item.isRead) runOnJS(onMarkRead)();
-      translateX.value = withSpring(0, {
-        damping: 22,
-        reduceMotion: ReduceMotion.System,
-      });
-    });
+  const { translateX, panGesture } = useRowSwipe({
+    width: 72,
+    threshold: 60,
+    onLeft: onClear,
+    onRight: item.isRead ? undefined : onMarkRead,
+  });
   const cardStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
   }));
@@ -105,7 +95,7 @@ export function NotificationListItem({
               onPress={onPress}
               accessibilityRole="button"
               accessibilityLabel={`${item.isRead ? "Read" : "Unread"}: ${item.title}`}
-              accessibilityHint="Swipe right to mark read, left to clear"
+              accessibilityHint={item.isRead ? "Swipe left to clear" : "Swipe right to mark read, left to clear"}
               accessibilityState={{ expanded }}
               className="rounded-2xl px-3.5 py-3.5 active:opacity-80"
               style={{ backgroundColor: theme.backgroundSecondary }}
@@ -185,6 +175,7 @@ export function NotificationListItem({
                     accessibilityLabel="Mark read"
                     onPress={(event) => {
                       event.stopPropagation();
+                      haptic("selection");
                       onMarkRead();
                     }}
                     className="h-10 w-10 items-center justify-center rounded-full"

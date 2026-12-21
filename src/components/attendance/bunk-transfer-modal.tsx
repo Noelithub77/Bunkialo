@@ -16,6 +16,7 @@ import {
 } from "@/utils/bunk-transfer";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatDayMonthYear } from "@/utils/date-format";
+import { copyText } from "@/utils/copy-text";
 import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import { readAsStringAsync } from "expo-file-system/legacy";
@@ -154,8 +155,11 @@ export const BunkTransferModal = ({
     setIsBusy(true);
     setBusyAction("copy");
     try {
-      await Clipboard.setStringAsync(rowsToCsv(rows));
-      showToast("Copied to clipboard.", "success");
+      if (await copyText(rowsToCsv(rows))) {
+        showToast("Copied to clipboard.", "success");
+      } else {
+        showToast("Copy failed.", "error");
+      }
     } catch {
       showToast("Copy failed.", "error");
     } finally {

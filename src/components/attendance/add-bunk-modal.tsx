@@ -1,3 +1,4 @@
+import { haptic } from "@/utils/haptics";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { useState } from "react";
@@ -110,7 +111,10 @@ export function AddBunkModal({
           style={{ borderColor: theme.border }}
         >
           <Calendar
-            onDayPress={(day: DateData) => setSelectedDate(day.dateString)}
+            onDayPress={(day: DateData) => {
+              if (selectedDate !== day.dateString) haptic("selection");
+              setSelectedDate(day.dateString);
+            }}
             markedDates={
               selectedDate
                 ? {

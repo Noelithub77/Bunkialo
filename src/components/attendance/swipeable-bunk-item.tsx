@@ -1,3 +1,4 @@
+import { useRowSwipe } from "@/hooks/use-row-swipe";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { getBaseUrl } from "@/services/baseurl";
@@ -7,12 +8,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Linking from "expo-linking";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated, {
-  runOnJS,
   useAnimatedStyle,
-  useSharedValue,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 
@@ -34,10 +32,6 @@ interface SwipeableBunkItemProps {
   onUpdateNote: (note: string) => void;
 }
 
-const SWIPE_THRESHOLD = 80;
-const ACTION_WIDTH = 80;
-const SWIPE_ACTIVE_OFFSET_X: [number, number] = [-10, 10];
-const SWIPE_FAIL_OFFSET_Y: [number, number] = [-15, 15];
 const ACTION_OPACITY_THRESHOLD = 20;
 
 export function SwipeableBunkItem({
@@ -57,8 +51,6 @@ export function SwipeableBunkItem({
   const [showNote, setShowNote] = useState(false);
   const [noteText, setNoteText] = useState(bunk.note);
 
-  const translateX = useSharedValue(0);
-
   const handleOpenLms = () => {
     if (attendanceModuleId) {
       const username = useAuthStore.getState().username;
@@ -67,47 +59,12 @@ export function SwipeableBunkItem({
     }
   };
 
-  const handleLeftAction = () => {
-    if (isUnknown) {
-      onMarkPresent();
-    } else if (bunk.isMarkedPresent) {
-      onRemovePresent();
-    } else {
-      onMarkPresent();
-    }
-  };
-
-  const handleRightAction = () => {
-    if (isUnknown) {
-      // for unknown: right swipe = confirm as absent
-      onMarkDL();
-    } else if (bunk.isDutyLeave) {
-      onRemoveDL();
-    } else {
-      onMarkDL();
-    }
-  };
-
-  const panGesture = Gesture.Pan()
-    .activeOffsetX(SWIPE_ACTIVE_OFFSET_X)
-    .failOffsetY(SWIPE_FAIL_OFFSET_Y)
-    .onUpdate((e) => {
-      // clamp translation
-      translateX.value = Math.max(
-        -ACTION_WIDTH,
-        Math.min(ACTION_WIDTH, e.translationX),
-      );
-    })
-    .onEnd((e) => {
-      if (e.translationX < -SWIPE_THRESHOLD) {
-        // swiped left -> present action
-        runOnJS(handleLeftAction)();
-      } else if (e.translationX > SWIPE_THRESHOLD) {
-        // swiped right -> DL action
-        runOnJS(handleRightAction)();
-      }
-      translateX.value = withSpring(0, { damping: 20 });
-    });
+  const { translateX, panGesture } = useRowSwipe({
+    width: 80,
+    threshold: 80,
+    onLeft: !isUnknown && bunk.isMarkedPresent ? onRemovePresent : onMarkPresent,
+    onRight: !isUnknown && bunk.isDutyLeave ? onRemoveDL : onMarkDL,
+  });
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],

@@ -7,7 +7,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { faculties } from "@/data/faculty";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
-import * as Clipboard from "expo-clipboard";
+import { copyText } from "@/utils/copy-text";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
@@ -72,14 +72,9 @@ export default function FacultyDetailScreen() {
   };
 
   const handleCopyContact = async (value: string, label: string) => {
-    try {
-      const copied = await Clipboard.setStringAsync(value);
-      if (!copied) {
-        Toast.show(`Could not copy ${label.toLowerCase()}`, { type: "error" });
-        return;
-      }
+    if (await copyText(value)) {
       Toast.show(`${label} copied`, { type: "success" });
-    } catch {
+    } else {
       Toast.show(`Could not copy ${label.toLowerCase()}`, { type: "error" });
     }
   };

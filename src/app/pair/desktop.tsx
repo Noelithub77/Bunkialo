@@ -9,7 +9,7 @@ import { getAttendanceCredentials } from "@/services/auth/secure-auth-storage";
 import { desktopPairingText } from "@/services/desktop-pairing";
 import { useAuthStore } from "@/stores/auth-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Clipboard from "expo-clipboard";
+import { copyText } from "@/utils/copy-text";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -32,7 +32,7 @@ export default function DesktopPairingScreen() {
         setError("Sign in to both accounts on this device in Settings.");
         return;
       }
-      if (await Clipboard.setStringAsync(text)) {
+      if (await copyText(text)) {
         Toast.show("Passwords copied", { type: "success" });
       } else {
         setError("Allow clipboard access and try again.");

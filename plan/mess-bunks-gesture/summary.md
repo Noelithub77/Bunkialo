@@ -22,3 +22,5 @@
 ## Touch feedback
 
 **[chosen]** Match strength to the action across the app. Use one strong pulse on tab changes and deliberate actions, a medium tick for selections and distinct success and error patterns for outcomes. Keep initial positioning and automatic carousel resets quiet. Confirm strength and swipe alignment on Android before considering device behaviour verified.
+
+For attendance and inbox swipes, cue the first crossing in each direction. Only act on a completed release beyond the threshold. Leave immediate attendance confirmations to their existing success feedback. For clipboard actions, give feedback after the write resolves and keep empty log exports silent.

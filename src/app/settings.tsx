@@ -23,7 +23,7 @@ import { SheetIconButton } from "@/components/ui/popup-sheet";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
-import * as Clipboard from "expo-clipboard";
+import { copyText } from "@/utils/copy-text";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -135,20 +135,15 @@ export default function SettingsScreen() {
 
   const handleCopyLogs = async (): Promise<void> => {
     try {
-      const text = logs.length === 0
-        ? "No sync logs recorded."
-        : logs
-            .slice()
-            .reverse()
-            .map(
-              (log) =>
-                `${new Date(log.timestamp).toISOString()} [${log.type.toUpperCase()}] ${log.message}`,
-            )
-            .join("\n");
-      await Clipboard.setStringAsync(text);
-      Toast.show(logs.length > 0 ? "Error logs copied" : "No logs to copy", {
-        type: logs.length > 0 ? "success" : "default",
-      });
+      if (!logs.length) {
+        Toast.show("No logs to copy");
+        return;
+      }
+      const text = logs.slice().reverse().map(
+        (log) => `[${new Date(log.timestamp).toISOString()}] [${log.type.toUpperCase()}] ${log.message}`,
+      ).join("\n");
+      if (!(await copyText(text))) throw new Error("Clipboard unavailable");
+      Toast.show("Error logs copied", { type: "success" });
     } catch (error) {
       const message = getErrorMessage(error, "Could not copy logs.");
       useDashboardStore.getState().addLog(`Copy logs failed: ${message}`, "error");

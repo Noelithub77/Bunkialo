@@ -1,3 +1,4 @@
+import { haptic } from "@/utils/haptics";
 import { CalendarTheme, Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { CalendarEvent } from "@/stores/acad-cal-ui-store";
@@ -66,6 +67,7 @@ export const CalendarContent = ({
   );
 
   const handleDayPress = (date: DateData) => {
+    if (selectedDate !== date.dateString) haptic("selection");
     setSelectedDate(date.dateString);
   };
 

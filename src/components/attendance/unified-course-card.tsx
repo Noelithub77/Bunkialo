@@ -1,3 +1,4 @@
+import { haptic } from "@/utils/haptics";
 import { SwipeableBunkItem } from "@/components/attendance/swipeable-bunk-item";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { CalendarTheme, Colors } from "@/constants/theme";
@@ -355,6 +356,7 @@ export function UnifiedCourseCard({
   };
 
   const handleDayPress = (day: DateData) => {
+    haptic("selection");
     setSelectedDate((prev) =>
       prev === day.dateString ? null : day.dateString,
     );
@@ -362,6 +364,7 @@ export function UnifiedCourseCard({
 
   const handleMetricPress = () => {
     if (!hasCurrentBuffer) return;
+    haptic("selection");
     setShowFullSemMetric((prev) => !prev);
   };
 
