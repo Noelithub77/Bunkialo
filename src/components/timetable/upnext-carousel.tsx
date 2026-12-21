@@ -14,13 +14,14 @@ import type { TimetableSlot } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   type LayoutChangeEvent,
   Text,
   View,
 } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
 interface UpNextCarouselProps {
   now: Date;
@@ -31,6 +32,25 @@ const CARD_SPACING = 6;
 const DEFAULT_CAROUSEL_WIDTH = 360;
 
 const CardSeparator = () => <View style={{ width: CARD_SPACING }} />;
+
+function CurrentClassGlow({ isDark }: { isDark: boolean }) {
+  const glowId = `class-glow-${useId().replace(/:/g, "")}`;
+  const tint = isDark ? "#36D988" : "#14A568";
+  return (
+    <View pointerEvents="none" className="absolute right-0 top-0 h-[92%] w-[54%]">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <RadialGradient id={glowId} cx="100%" cy="0%" r="100%">
+            <Stop offset="0" stopColor={tint} stopOpacity={isDark ? 0.33 : 0.2} />
+            <Stop offset="0.45" stopColor={tint} stopOpacity={isDark ? 0.13 : 0.08} />
+            <Stop offset="1" stopColor={tint} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${glowId})`} />
+      </Svg>
+    </View>
+  );
+}
 
 export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
   const colorScheme = useColorScheme();
@@ -145,7 +165,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
     const isActive = index === activeIndex;
 
     const dayLabel = item.dayOfWeek === currentDay ? "Today" : getDayName(item.dayOfWeek, false);
-    const statusText = isNextClass ? "Next" : dayLabel;
+    const statusText = isCurrentlyActive ? "Now" : isNextClass ? "Next" : dayLabel;
     const statusColor = isCurrentlyActive ? theme.amberInk : isDark ? courseColor : theme.textSecondary;
 
     return (
@@ -172,6 +192,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
               style={{ position: "absolute", inset: 0 }}
             />
           )}
+          {isCurrentlyActive && <CurrentClassGlow isDark={isDark} />}
           <View className="min-h-[148px] justify-center px-5 py-[18px]">
             {/* status row */}
             <View className="flex-row items-center gap-1">

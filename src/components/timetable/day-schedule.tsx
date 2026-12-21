@@ -115,7 +115,6 @@ export function DaySchedule({
 
         const courseColor = "group" in slot ? Colors.accent : getCourseColor(slot.courseId);
         const isPast = isToday && currentTime >= slot.endTime;
-        const isNow = !("group" in slot) && isToday && currentTime >= slot.startTime && !isPast;
         const rowTopSpacing = index === 0 ? 0 : gapMinutes > 5 && gapMinutes < 30 ? 12 : 8;
         return (
           <View key={slot.id}>
@@ -137,11 +136,6 @@ export function DaySchedule({
                 >
                   {formatTimeDisplay(slot.endTime)}
                 </Text>
-                {isNow && (
-                  <Text className="mt-1 text-[11px] font-semibold" style={{ color: theme.amberInk }}>
-                    Now
-                  </Text>
-                )}
               </View>
 
               {"group" in slot ? (
