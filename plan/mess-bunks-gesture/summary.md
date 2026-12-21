@@ -9,15 +9,18 @@
 - Carousel ownership now follows touch start, end, cancellation and focus cleanup. Each carousel has its own owner, and cannot disable a moving tab pager.
 - The existing tab-view patch recovers web gestures when the touch target disappears or the browser delivers release, cancellation or blur outside the responder. It respects disabled tab animation.
 - Regression tests reproduced both failures before the fixes in the initial investigation.
-- `bun run test`: 126 passing tests in 30 files. `bun run typecheck`: passed. Frozen dependency installation: passed.
+- `pnpm test`: 126 passing tests in 30 files. `pnpm run typecheck`: passed. Frozen dependency installation: passed.
 - Production web build: passed. Mobile Chromium (real CDP touch input) and WebKit (synthetic DOM touches): seven scenarios each passed. Artifacts: `artifacts/playwright/tab-gestures/`.
 - Android debug build: successful. Fresh Metro app replay: all 40 steps passed; final screen visually checked as fully settled Attendance. Replay: `tests/e2e/android/tab-gestures.ad`; result: `artifacts/android-tab-gestures/replay-result.txt`.
 
-## Mess to Dashboard
+## Android pager settle
 
-- Android reports a zero offset for the selected tab at idle. That event alone cannot verify visual alignment. Allow the selection to arrive, then align the pager without animation. Keep the existing short swipe threshold and cancel pending corrections on a new drag or tab change.
-- The regression tests exercise the adapter installed by pnpm, including a partial swipe, a late Dashboard selection and a tap on Bunks during correction. The same tests passed with the 1.5.1 dependency set. These checks do not verify the physical display.
-- Keep the patch and its lockfile checksum together. A frozen install applies the patch without changing dependency versions.
+- Compose reports `idle` on release, before its snap animation runs. The real landing arrives about half a second later as a page selection. Any correction keyed to that early idle cancels the snap: the earlier short-swipe assist and 50 ms realign jumped quick flicks back to the previous tab.
+- **[chosen]** Trust the native pager. No assist, no idle-time realign, no timers. Hold `swipeEnabled` until idle, because disabling a Compose pager mid-drag cancels its snap. Page wrappers follow motion through a small store so swipes do not re-render the scenes, and the `onPageScroll` event is memoized with no JS listener.
+- Pull-to-refresh only reacts to a tab swipe on the screen that received the touch.
+- Release build on the phone emulator, 48 scripted gestures (flicks, slow, partial, diagonal, carousel then tab, taps): shipped adapter 42 correct with all six partial drags switching tabs; new adapter 48 correct, no stuck pages, including taps during a settle. Screen renders during 16 flicks fell from 141 to 56. Settle time is unchanged at about 550 ms. Frame timing on the emulator is dominated by software rendering and was not a useful signal.
+- A flick reversed within about 60 ms lands one tab past the start; that is Compose's snap rule.
+- Keep the patch and its lockfile checksum together. Regenerate it with `pnpm patch` and `pnpm patch-commit`.
 
 ## Touch feedback
 

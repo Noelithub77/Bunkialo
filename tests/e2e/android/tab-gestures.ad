@@ -47,3 +47,16 @@ is selected "role=group text=Mess"
 gesture pan 900 1300 -650 50 500
 wait "role=group text=Bunks selected=true" 5000
 is selected "role=group text=Bunks"
+
+# A quick flick lands on the next tab; a slow partial drag stays without a jump back.
+press "role=group text=Dashboard"
+wait 500
+gesture pan 800 1500 -300 0 90
+wait 1200
+is selected "role=group text=Mess"
+gesture pan 400 1500 260 0 900
+wait 1200
+is selected "role=group text=Mess"
+gesture pan 300 1500 300 0 90
+wait 1200
+is selected "role=group text=Dashboard"

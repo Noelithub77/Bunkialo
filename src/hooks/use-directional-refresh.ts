@@ -4,24 +4,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { GestureResponderEvent } from "react-native";
 import { getRefreshGestureDirection, type RefreshGestureDirection } from "@/utils/refresh-gesture";
 
+// Only the list under the finger reacts to a tab swipe, so other tabs never re-render.
+let touchedOwner: symbol | null = null;
+
 export function useDirectionalRefresh(onRefresh: () => void | Promise<void>) {
-  const tabSwipeActive = useGestureUiStore((state) => state.isTabSwipeActive);
+  const [owner] = useState(() => Symbol("refresh gesture"));
   const start = useRef({ x: 0, y: 0 });
   const direction = useRef<RefreshGestureDirection>("undecided");
   const [enabled, setEnabled] = useState(true);
 
-  useEffect(() => useGestureUiStore.subscribe((state) => {
-    if (state.isTabSwipeActive) {
+  useEffect(() => useGestureUiStore.subscribe((state, previous) => {
+    if (state.isTabSwipeActive && !previous.isTabSwipeActive && touchedOwner === owner) {
       direction.current = "horizontal";
       setEnabled(false);
     }
-  }), []);
+  }), [owner]);
 
   const onTouchStart = useCallback((event: GestureResponderEvent) => {
+    touchedOwner = owner;
     start.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
     direction.current = "undecided";
     setEnabled(true);
-  }, []);
+  }, [owner]);
   const onTouchMove = useCallback((event: GestureResponderEvent) => {
     if (direction.current !== "undecided") return;
     direction.current = getRefreshGestureDirection(
@@ -39,5 +43,5 @@ export function useDirectionalRefresh(onRefresh: () => void | Promise<void>) {
     }
   }, [onRefresh]);
 
-  return { enabled: enabled && !tabSwipeActive, onRefresh: refresh, touchHandlers: { onTouchStart, onTouchMove } };
+  return { enabled, onRefresh: refresh, touchHandlers: { onTouchStart, onTouchMove } };
 }

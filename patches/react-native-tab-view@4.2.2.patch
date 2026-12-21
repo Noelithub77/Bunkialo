@@ -1,8 +1,8 @@
 diff --git a/lib/module/PagerViewAdapter.js b/lib/module/PagerViewAdapter.js
-index 398a63d05ed279e9fc5b55a69f4104742d4379c2..b8cf5fda5406e1c2ca2552af407d4d5adde85a57 100644
+index 398a63d05ed279e9fc5b55a69f4104742d4379c2..83af9581e313a6c0cd09a05fcd64a825a13caa22 100644
 --- a/lib/module/PagerViewAdapter.js
 +++ b/lib/module/PagerViewAdapter.js
-@@ -1,7 +1,7 @@
+@@ -1,13 +1,43 @@
  "use strict";
  
  import * as React from 'react';
@@ -11,126 +11,114 @@ index 398a63d05ed279e9fc5b55a69f4104742d4379c2..b8cf5fda5406e1c2ca2552af407d4d5a
  import ViewPager from 'react-native-pager-view';
  import useLatestCallback from 'use-latest-callback';
  import { useAnimatedValue } from "./useAnimatedValue.js";
-@@ -28,12 +28,19 @@ export function PagerViewAdapter({
+ import { jsx as _jsx } from "react/jsx-runtime";
+ const AnimatedViewPager = Animated.createAnimatedComponent(ViewPager);
+ const useNativeDriver = Platform.OS !== 'web';
++const createMovingStore = () => {
++  let moving = false;
++  const listeners = new Set();
++  return {
++    get: () => moving,
++    set: value => {
++      if (moving === value) return;
++      moving = value;
++      listeners.forEach(listener => listener());
++    },
++    subscribe: listener => {
++      listeners.add(listener);
++      return () => listeners.delete(listener);
++    }
++  };
++};
++
++// Only the page wrappers follow pager motion, so a swipe never re-renders the scenes.
++function PageGuard({
++  moving,
++  children
++}) {
++  const isMoving = React.useSyncExternalStore(moving.subscribe, moving.get);
++  return /*#__PURE__*/_jsx(View, {
++    collapsable: false,
++    pointerEvents: isMoving ? 'none' : 'auto',
++    style: styles.container,
++    children: children
++  });
++}
+ export function PagerViewAdapter({
+   keyboardDismissMode = 'auto',
+   swipeEnabled = true,
+@@ -28,6 +58,13 @@ export function PagerViewAdapter({
    const pagerRef = React.useRef(null);
    const indexRef = React.useRef(index);
    const navigationStateRef = React.useRef(navigationState);
-+  const [isPagerMoving, setIsPagerMoving] = React.useState(false);
-+  const scrollStateRef = React.useRef('idle');
-+  const dragRef = React.useRef(null);
-+  const settleTimerRef = React.useRef(undefined);
-+  React.useEffect(() => () => clearTimeout(settleTimerRef.current), []);
++  const [moving] = React.useState(createMovingStore);
++  const [, refresh] = React.useReducer(count => count + 1, 0);
++  const swipeEnabledRef = React.useRef(swipeEnabled);
++  const appliedSwipeEnabledRef = React.useRef(swipeEnabled);
++  swipeEnabledRef.current = swipeEnabled;
++  // Disabling the native pager mid-drag cancels its snap and leaves it between pages.
++  if (!moving.get()) appliedSwipeEnabledRef.current = swipeEnabled;
    const position = useAnimatedValue(index);
    const offset = useAnimatedValue(0);
    React.useEffect(() => {
-     navigationStateRef.current = navigationState;
-   });
-   const jumpTo = useLatestCallback(key => {
-+    clearTimeout(settleTimerRef.current);
-+    dragRef.current = null;
-     const index = navigationStateRef.current.routes.findIndex(route => route.key === key);
-     if (animationEnabled) {
-       pagerRef.current?.setPage(index);
-@@ -48,6 +55,8 @@ export function PagerViewAdapter({
-       Keyboard.dismiss();
-     }
-     if (indexRef.current !== index) {
-+      clearTimeout(settleTimerRef.current);
-+      dragRef.current = null;
-       if (animationEnabled) {
-         pagerRef.current?.setPage(index);
-       } else {
-@@ -60,24 +69,52 @@ export function PagerViewAdapter({
+@@ -60,10 +97,14 @@ export function PagerViewAdapter({
      const {
        pageScrollState
      } = state.nativeEvent;
-+    const previous = scrollStateRef.current;
-+    scrollStateRef.current = pageScrollState;
-+    setIsPagerMoving(pageScrollState !== 'idle');
++    moving.set(pageScrollState !== 'idle');
      switch (pageScrollState) {
--      case 'idle':
-+      case 'idle': {
-         onSwipeEnd?.();
+       case 'idle':
+-        onSwipeEnd?.();
 -        return;
--      case 'dragging':
--        {
--          const subscription = offset.addListener(({
--            value
--          }) => {
--            const next = index + (value > 0 ? Math.ceil(value) : Math.floor(value));
--            if (next !== index) {
--              listenersRef.current.forEach(listener => listener(next));
-+        const drag = dragRef.current;
-+        dragRef.current = null;
-+        if (!drag && previous !== 'settling') return;
-+        // Wait for a selection delivered just after idle. A new drag or tab tap cancels this.
-+        clearTimeout(settleTimerRef.current);
-+        settleTimerRef.current = setTimeout(() => {
-+          if (scrollStateRef.current !== 'idle') return;
-+          const selected = indexRef.current;
-+          if (drag && selected === drag.start && Math.abs(drag.progress) >= 0.18) {
-+            const target = selected + Math.sign(drag.progress);
-+            if (target >= 0 && target < navigationStateRef.current.routes.length) {
-+              indexRef.current = target;
-+              pagerRef.current?.setPage(target);
-+              onIndexChange(target);
-+              return;
-             }
--            offset.removeListener(subscription);
--          });
--          onSwipeStart?.();
--          return;
--        }
-+          }
-+          // Compose reports zero at idle even when the viewport is still between pages.
-+          // Recenter the selected page without starting another animated transition.
-+          if (Platform.OS === 'android') {
-+            pagerRef.current?.setPageWithoutAnimation(selected);
-+          }
-+        }, 50);
-+        return;
-+      }
-+      case 'dragging': {
-+        clearTimeout(settleTimerRef.current);
-+        dragRef.current = { start: indexRef.current, progress: 0 };
-+        const subscription = offset.addListener(({
-+          value
-+        }) => {
-+          const next = index + (value > 0 ? Math.ceil(value) : Math.floor(value));
-+          if (next !== index) {
-+            listenersRef.current.forEach(listener => listener(next));
-+          }
-+          offset.removeListener(subscription);
-+        });
-+        onSwipeStart?.();
-+        return;
-+      }
-     }
-   };
-   const addEnterListener = useLatestCallback(listener => {
-@@ -106,7 +143,12 @@ export function PagerViewAdapter({
-           offset: offset
-         }
-       }], {
--        useNativeDriver
-+        useNativeDriver,
-+        listener: event => {
-+          if (scrollStateRef.current === 'dragging' && dragRef.current) {
-+            dragRef.current.progress = event.nativeEvent.position + event.nativeEvent.offset - dragRef.current.start;
-+          }
++        {
++          onSwipeEnd?.();
++          if (appliedSwipeEnabledRef.current !== swipeEnabledRef.current) refresh();
++          return;
 +        }
-       }),
+       case 'dragging':
+         {
+           const subscription = offset.addListener(({
+@@ -90,6 +131,15 @@ export function PagerViewAdapter({
+     };
+   });
+   const memoizedPosition = React.useMemo(() => Animated.add(position, offset), [offset, position]);
++  // A new event object on each render would detach and reattach the native driver.
++  const onPageScroll = React.useMemo(() => Animated.event([{
++    nativeEvent: {
++      position: position,
++      offset: offset
++    }
++  }], {
++    useNativeDriver
++  }), [offset, position]);
+   return children({
+     position: memoizedPosition,
+     addEnterListener,
+@@ -100,14 +150,7 @@ export function PagerViewAdapter({
+       style: [styles.container, style],
+       initialPage: index,
+       keyboardDismissMode: keyboardDismissMode === 'auto' ? 'on-drag' : keyboardDismissMode,
+-      onPageScroll: Animated.event([{
+-        nativeEvent: {
+-          position: position,
+-          offset: offset
+-        }
+-      }], {
+-        useNativeDriver
+-      }),
++      onPageScroll: onPageScroll,
        onPageSelected: e => {
          const index = e.nativeEvent.position;
-@@ -118,7 +160,12 @@ export function PagerViewAdapter({
+         indexRef.current = index;
+@@ -117,8 +160,11 @@ export function PagerViewAdapter({
+         });
        },
        onPageScrollStateChanged: onPageScrollStateChanged,
-       scrollEnabled: swipeEnabled,
+-      scrollEnabled: swipeEnabled,
 -      children: children
-+      children: React.Children.map(children, child => /*#__PURE__*/_jsx(View, {
-+        collapsable: false,
-+        pointerEvents: isPagerMoving ? 'none' : 'auto',
-+        style: styles.container,
++      scrollEnabled: appliedSwipeEnabledRef.current,
++      children: React.Children.map(children, child => /*#__PURE__*/_jsx(PageGuard, {
++        moving: moving,
 +        children: child
 +      }, /*#__PURE__*/React.isValidElement(child) ? child.key : undefined))
      })
@@ -236,7 +224,7 @@ index 22c170523d49834810c734aafbe4c4a5746e6637..4e32fcd695071bc7e0e8cf8e9f241236
    });
    const maxTranslate = layout.width * (routes.length - 1);
 diff --git a/src/PagerViewAdapter.tsx b/src/PagerViewAdapter.tsx
-index d4a0a0efaaa142c9193a00a4ae5743457194409f..a2af43e747a155964c9a95ac935d64939b45b867 100644
+index d4a0a0efaaa142c9193a00a4ae5743457194409f..62196a71908d46964e8fd48929e2fcbe1b600ce3 100644
 --- a/src/PagerViewAdapter.tsx
 +++ b/src/PagerViewAdapter.tsx
 @@ -1,5 +1,5 @@
@@ -246,101 +234,141 @@ index d4a0a0efaaa142c9193a00a4ae5743457194409f..a2af43e747a155964c9a95ac935d6493
  import ViewPager, {
    type PageScrollStateChangedNativeEvent,
  } from 'react-native-pager-view';
-@@ -58,6 +58,11 @@ export function PagerViewAdapter<T extends Route>({
+@@ -37,6 +37,47 @@ type Props<T extends Route> = PagerProps & {
+ 
+ const useNativeDriver = Platform.OS !== 'web';
+ 
++type MovingStore = ReturnType<typeof createMovingStore>;
++
++const createMovingStore = () => {
++  let moving = false;
++  const listeners = new Set<() => void>();
++  return {
++    get: () => moving,
++    set: (value: boolean) => {
++      if (moving === value) return;
++      moving = value;
++      listeners.forEach((listener) => listener());
++    },
++    subscribe: (listener: () => void) => {
++      listeners.add(listener);
++      return () => {
++        listeners.delete(listener);
++      };
++    },
++  };
++};
++
++// Only the page wrappers follow pager motion, so a swipe never re-renders the scenes.
++function PageGuard({
++  moving,
++  children,
++}: {
++  moving: MovingStore;
++  children: React.ReactNode;
++}) {
++  const isMoving = React.useSyncExternalStore(moving.subscribe, moving.get);
++  return (
++    <View
++      collapsable={false}
++      pointerEvents={isMoving ? 'none' : 'auto'}
++      style={styles.container}
++    >
++      {children}
++    </View>
++  );
++}
++
+ export function PagerViewAdapter<T extends Route>({
+   keyboardDismissMode = 'auto',
+   swipeEnabled = true,
+@@ -58,6 +99,13 @@ export function PagerViewAdapter<T extends Route>({
    const indexRef = React.useRef<number>(index);
    const navigationStateRef = React.useRef(navigationState);
  
-+  const [isPagerMoving, setIsPagerMoving] = React.useState(false);
-+  const scrollStateRef = React.useRef('idle');
-+  const dragRef = React.useRef<{ start: number; progress: number } | null>(null);
-+  const settleTimerRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-+  React.useEffect(() => () => clearTimeout(settleTimerRef.current), []);
++  const [moving] = React.useState(createMovingStore);
++  const [, refresh] = React.useReducer((count: number) => count + 1, 0);
++  const swipeEnabledRef = React.useRef(swipeEnabled);
++  const appliedSwipeEnabledRef = React.useRef(swipeEnabled);
++  swipeEnabledRef.current = swipeEnabled;
++  // Disabling the native pager mid-drag cancels its snap and leaves it between pages.
++  if (!moving.get()) appliedSwipeEnabledRef.current = swipeEnabled;
    const position = useAnimatedValue(index);
    const offset = useAnimatedValue(0);
  
-@@ -68,4 +73,6 @@ export function PagerViewAdapter<T extends Route>({
-   const jumpTo = useLatestCallback((key: string) => {
-+    clearTimeout(settleTimerRef.current);
-+    dragRef.current = null;
-     const index = navigationStateRef.current.routes.findIndex(
-       (route: { key: string }) => route.key === key
-     );
-@@ -88,4 +95,6 @@ export function PagerViewAdapter<T extends Route>({
-     if (indexRef.current !== index) {
-+      clearTimeout(settleTimerRef.current);
-+      dragRef.current = null;
-       if (animationEnabled) {
-         pagerRef.current?.setPage(index);
-       } else {
-@@ -100,11 +109,40 @@ export function PagerViewAdapter<T extends Route>({
+@@ -100,10 +148,13 @@ export function PagerViewAdapter<T extends Route>({
    ) => {
      const { pageScrollState } = state.nativeEvent;
  
-+    const previous = scrollStateRef.current;
-+    scrollStateRef.current = pageScrollState;
-+    setIsPagerMoving(pageScrollState !== 'idle');
++    moving.set(pageScrollState !== 'idle');
      switch (pageScrollState) {
 -      case 'idle':
 +      case 'idle': {
          onSwipeEnd?.();
-+        const drag = dragRef.current;
-+        dragRef.current = null;
-+        if (!drag && previous !== 'settling') return;
-+        // Wait for a selection delivered just after idle. A new drag or tab tap cancels this.
-+        clearTimeout(settleTimerRef.current);
-+        settleTimerRef.current = setTimeout(() => {
-+          if (scrollStateRef.current !== 'idle') return;
-+          const selected = indexRef.current;
-+          if (drag && selected === drag.start && Math.abs(drag.progress) >= 0.18) {
-+            const target = selected + Math.sign(drag.progress);
-+            if (target >= 0 && target < navigationStateRef.current.routes.length) {
-+              indexRef.current = target;
-+              pagerRef.current?.setPage(target);
-+              onIndexChange(target);
-+              return;
-+            }
-+          }
-+          // Compose reports zero at idle even when the viewport is still between pages.
-+          // Recenter the selected page without starting another animated transition.
-+          if (Platform.OS === 'android') {
-+            pagerRef.current?.setPageWithoutAnimation(selected);
-+          }
-+        }, 50);
++        if (appliedSwipeEnabledRef.current !== swipeEnabledRef.current) refresh();
          return;
 +      }
        case 'dragging': {
-+        clearTimeout(settleTimerRef.current);
-+        dragRef.current = { start: indexRef.current, progress: 0 };
          const subscription = offset.addListener(({ value }) => {
            const next =
-             index + (value > 0 ? Math.ceil(value) : Math.floor(value));
-@@ -161,7 +199,11 @@ export function PagerViewAdapter<T extends Route>({
-               },
-             },
-           ],
+@@ -139,6 +190,23 @@ export function PagerViewAdapter<T extends Route>({
+     [offset, position]
+   );
+ 
++  // A new event object on each render would detach and reattach the native driver.
++  const onPageScroll = React.useMemo(
++    () =>
++      Animated.event(
++        [
++          {
++            nativeEvent: {
++              position: position,
++              offset: offset,
++            },
++          },
++        ],
++        { useNativeDriver }
++      ),
++    [offset, position]
++  );
++
+   return children({
+     position: memoizedPosition,
+     addEnterListener,
+@@ -152,17 +220,7 @@ export function PagerViewAdapter<T extends Route>({
+         keyboardDismissMode={
+           keyboardDismissMode === 'auto' ? 'on-drag' : keyboardDismissMode
+         }
+-        onPageScroll={Animated.event(
+-          [
+-            {
+-              nativeEvent: {
+-                position: position,
+-                offset: offset,
+-              },
+-            },
+-          ],
 -          { useNativeDriver }
-+          { useNativeDriver, listener: (event: { nativeEvent: { position: number; offset: number } }) => {
-+            if (scrollStateRef.current === 'dragging' && dragRef.current) {
-+              dragRef.current.progress = event.nativeEvent.position + event.nativeEvent.offset - dragRef.current.start;
-+            }
-+          } }
-         )}
+-        )}
++        onPageScroll={onPageScroll}
          onPageSelected={(e) => {
            const index = e.nativeEvent.position;
-@@ -172,7 +214,16 @@ export function PagerViewAdapter<T extends Route>({
+           indexRef.current = index;
+@@ -170,9 +228,16 @@ export function PagerViewAdapter<T extends Route>({
+           onTabSelect?.({ index });
+         }}
          onPageScrollStateChanged={onPageScrollStateChanged}
-         scrollEnabled={swipeEnabled}
+-        scrollEnabled={swipeEnabled}
++        scrollEnabled={appliedSwipeEnabledRef.current}
        >
 -        {children}
 +        {React.Children.map(children, (child) => (
-+          <View
++          <PageGuard
 +            key={React.isValidElement(child) ? child.key : undefined}
-+            collapsable={false}
-+            pointerEvents={isPagerMoving ? 'none' : 'auto'}
-+            style={styles.container}
++            moving={moving}
 +          >
 +            {child}
-+          </View>
++          </PageGuard>
 +        ))}
        </AnimatedViewPager>
      ),
