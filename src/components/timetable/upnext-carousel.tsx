@@ -144,27 +144,9 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
     const isFutureClass = !isCurrentlyActive && !isNextClass;
     const isActive = index === activeIndex;
 
-    // day label logic
-    const slotDay = item.dayOfWeek;
-    const isToday = slotDay === currentDay;
-    const dayLabel = isToday ? "Today" : getDayName(slotDay, false);
-
-    // determine status color and text
-    let statusColor = courseColor;
-    let statusText = dayLabel;
-    let borderColor: string | undefined;
-
-    if (isCurrentlyActive) {
-      statusColor = Colors.status.success;
-      statusText = "Now";
-      borderColor = isDark
-        ? Colors.status.success + "BF"
-        : Colors.status.success + "8F";
-    } else if (isNextClass) {
-      statusColor = isDark ? Colors.courseColors[6] : Colors.status.unknown;
-      statusText = "Next";
-      borderColor = isDark ? Colors.status.unknown + "B8" : Colors.status.unknown;
-    }
+    const dayLabel = item.dayOfWeek === currentDay ? "Today" : getDayName(item.dayOfWeek, false);
+    const statusText = isCurrentlyActive ? "Now" : isNextClass ? "Next" : dayLabel;
+    const statusColor = isCurrentlyActive ? theme.amberInk : isDark ? courseColor : theme.textSecondary;
 
     return (
       <View className="py-0.5" style={{ width: cardWidth }}>
@@ -174,9 +156,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
             !isActive && { opacity: 0.7, transform: [{ scale: 0.95 }] },
             {
               backgroundColor: theme.background,
-              borderColor:
-                borderColor ??
-                (isDark ? courseColor + "4A" : courseColor + "3A"),
+              borderColor: courseColor + (isDark ? "4A" : "3A"),
               borderWidth: 1,
             },
             isFutureClass && !isActive && { opacity: 0.62 },
@@ -186,9 +166,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
             <CardGlow color={courseColor} />
           ) : (
             <LinearGradient
-              colors={isCurrentlyActive
-                ? [Colors.status.success + "26", Colors.white]
-                : [courseColor + "45", courseColor + "18", Colors.white]}
+              colors={[courseColor + "45", courseColor + "18", Colors.white]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={{ position: "absolute", inset: 0 }}
@@ -202,8 +180,8 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
                 style={{ backgroundColor: statusColor }}
               />
               <Text
-                className="text-xs font-semibold"
-                style={{ color: statusColor, letterSpacing: 0.3 }}
+                className="flex-1 text-xs font-semibold"
+                style={{ color: statusColor }}
               >
                 {statusText}
               </Text>

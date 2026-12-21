@@ -8,6 +8,10 @@
 - [chosen] Fix the concurrent tab bar's invalid event prop if still present. The installed router exposes `emitter` for both tab events.
 - [chosen] Keep the term, intake rules, branches, courses and all three schedules in `src/data/timetable.ts`. Keep account resolution and elective filtering in `src/utils/published-timetable.ts`. The data migration leaves device sync and watch templates separate.
 
+## Class status
+
+Keep the course colour on both timetable cards. Show one amber “Now” in the carousel and give the day label the remaining row width to avoid clipping. Keep separate lecture and lab periods even when their course names match.
+
 ## Data checks
 
 Poppler text positions were matched to each page’s day and period headers, including the extra 8:30 period for semester 6 cyber security. Adjacent shared lab periods on the semester 4 cyber security page use the corresponding section's lab span. Semester 8 double periods follow the printed span, with labs identified from practical hours. Identical pages reuse one schedule. With Machine Learning assigned by batch in semester 6 computer science and AI and data science, a local check enumerated 350 combinations across the four branch codes, including every batch and section, with no overlapping classes.
