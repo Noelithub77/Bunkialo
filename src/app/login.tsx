@@ -259,12 +259,7 @@ export default function LoginScreen() {
           void Linking.openURL(`${ATTENDANCE_PORTAL_URL}/login`)
         }
         backgroundNotice={
-          backgroundMode === "static" ? (
-            <Text className="text-center text-xs text-zinc-600">
-              Animated background is off on older or unclassified devices to
-              keep sign-in reliable.
-            </Text>
-          ) : backgroundMode === "fallback" ? (
+          backgroundMode === "fallback" ? (
             <Text
               accessibilityLiveRegion="polite"
               className="text-center text-xs text-zinc-600"
