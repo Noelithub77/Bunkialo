@@ -536,6 +536,7 @@ pnpm run ota -- --message "<summary>"
 - Run the checks appropriate to the change during development. For an update-only request, go straight to the local command. Avoid repeating tests, type checks or builds as part of publishing.
 - [The publisher](scripts/ota-publish.ts) exports Android once and sends that bundle to the `production` branch with `eas update --skip-bundler`. Report its runtime, update group and elapsed time. Use `--dry-run` only for an export without publication.
 - Target only the latest Play Store runtime, derived from the package version as `<version>-sdk58-widgets-pdf-v1`. Users on older builds should update through the Play Store. Leave the package version and runtime unchanged for over-the-air updates.
+- While a newer Play build is in review, publish to the build users still run with `pnpm run ota -- --runtime 1.5.1 --message "<summary>"`. It rebuilds that build's source and lockfile, applies later `src` and `assets` changes plus same-version dependency patches, and refuses to publish if another update for that runtime appeared during the run. Keep the recipe in `OLDER_RUNTIMES` in the publisher current and remove it once the newer build is live.
 - Changes that require new native code need a new Android build with a matching runtime. Never set `OTA_RUNTIME_VERSION` for native builds.
 - Keep the optional AttachmentPreview fallback for builds without native PDF rendering and public Android Downloads. Use an external viewer and persistent app-local downloads there.
 

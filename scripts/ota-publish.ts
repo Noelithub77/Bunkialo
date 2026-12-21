@@ -1,6 +1,17 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { createHash } from "node:crypto";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { availableParallelism, homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,7 +22,15 @@ export interface OtaCliOptions {
   clearCache: boolean;
   dryRun: boolean;
   outputJson?: string;
+  runtime?: string;
 }
+
+// Play builds still served OTAs while a newer build is in review. Each OTA starts from
+// `base` (that build's source and dependencies) and applies every src/assets change after
+// `jsSince`, the first commit that needs the newer native build.
+export const OLDER_RUNTIMES: Record<string, { base: string; jsSince: string }> = {
+  "1.5.1": { base: "2ab7fb4", jsSince: "95748f7" },
+};
 
 const USAGE = [
   "Usage: pnpm run ota -- --message <text> [options]",
@@ -21,6 +40,7 @@ const USAGE = [
   "Options:",
   "  -m, --message <text>    Update message (required unless --dry-run)",
   "  --branch <name>         EAS branch (default: production)",
+  `  --runtime <version>     Publish to an older Play build instead (${Object.keys(OLDER_RUNTIMES).join(", ")})`,
   "  --source-maps           Upload Hermes source maps to EAS",
   "  --clear-cache           Clear Metro bundler cache before exporting",
   "  --output-json <path>    Write EAS JSON output to file",
@@ -43,6 +63,7 @@ export function parseOtaArgs(argv: readonly string[]): OtaCliOptions | "help" {
   let clearCache = false;
   let dryRun = false;
   let outputJson: string | undefined;
+  let runtime: string | undefined;
 
   const requireValue = (flag: string, index: number): string => {
     const value = argv[index + 1];
@@ -68,6 +89,14 @@ export function parseOtaArgs(argv: readonly string[]): OtaCliOptions | "help" {
     }
     if (arg === "--output-json") {
       outputJson = requireValue(arg, i).trim();
+      i++;
+      continue;
+    }
+    if (arg === "--runtime") {
+      runtime = requireValue(arg, i).trim();
+      if (!OLDER_RUNTIMES[runtime]) {
+        throw new Error(`No older runtime recipe for "${runtime}"\n\n${USAGE}`);
+      }
       i++;
       continue;
     }
@@ -101,6 +130,7 @@ export function parseOtaArgs(argv: readonly string[]): OtaCliOptions | "help" {
     clearCache,
     dryRun,
     outputJson,
+    runtime,
   };
 }
 
@@ -230,6 +260,63 @@ function extractGroupId(raw: unknown): string | undefined {
   return undefined;
 }
 
+const sha256 = (path: string) =>
+  createHash("sha256").update(readFileSync(path)).digest("hex");
+
+async function latestGroup(projectDir: string, branch: string, runtime: string) {
+  const stdout = await runCommand(
+    resolveBin(projectDir, "eas"),
+    ["update:list", "--branch", branch, "--platform", "android", "--runtime-version", runtime,
+      "--limit", "1", "--json", "--non-interactive"],
+    { cwd: projectDir, env: process.env, label: "eas update:list" },
+  );
+  const raw: unknown = JSON.parse(stdout);
+  const page = isRecord(raw) ? raw.currentPage : undefined;
+  return extractGroupId(page);
+}
+
+// Builds an older Play build's project from its own source and lockfile plus later JS.
+// It lives in ~/.cache, on the pnpm store's disk (/tmp is tmpfs, so pnpm would download
+// everything) and outside the repo, whose Metro config blocks artifacts/ paths.
+async function prepareOlderRuntimeProject(repoRoot: string, version: string, workDir: string) {
+  const { base, jsSince } = OLDER_RUNTIMES[version];
+  const app = join(workDir, "app");
+  mkdirSync(app);
+  const git = (args: string[], cwd = repoRoot) =>
+    runCommand("git", args, { cwd, env: process.env, label: `git ${args[0]}` });
+  const head = (await git(["rev-parse", "--short", "HEAD"])).trim();
+
+  const archive = join(workDir, "base.tar");
+  await git(["archive", "--output", archive, base]);
+  await runCommand("tar", ["-xf", archive, "-C", app], { cwd: workDir, env: process.env });
+  const changes = join(workDir, "changes.patch");
+  writeFileSync(changes, await git(["diff", "--binary", jsSince, "HEAD", "--", "src", "assets"]));
+  await git(["apply", "--whitespace=nowarn", changes], app);
+
+  // Same-version dependency patches follow main; pnpm keys each by its file's SHA-256.
+  const lockPath = join(app, "pnpm-lock.yaml");
+  let lock = readFileSync(lockPath, "utf8");
+  for (const name of readdirSync(join(app, "patches"))) {
+    const current = join(repoRoot, "patches", name);
+    const target = join(app, "patches", name);
+    if (!existsSync(current) || sha256(current) === sha256(target)) continue;
+    lock = lock.replaceAll(sha256(target), sha256(current));
+    copyFileSync(current, target);
+  }
+  writeFileSync(lockPath, lock);
+  if (existsSync(join(repoRoot, ".env"))) symlinkSync(join(repoRoot, ".env"), join(app, ".env"));
+
+  await runCommand("pnpm", ["install", "--frozen-lockfile"], {
+    cwd: app, env: process.env, stream: true, label: "pnpm install",
+  });
+  // EAS refuses to publish from a directory outside git.
+  await git(["init", "-q"], app);
+  await git(["add", "-A"], app);
+  await git(["-c", "user.name=bunkialo-ota", "-c", "user.email=ota@localhost",
+    "commit", "-qm", `${version} OTA: ${base} + src/assets ${jsSince}..${head}`], app);
+  return { app, provenance: `${base} + JS since ${jsSince} through ${head}` };
+}
+
 export async function runOtaPublish(argv: readonly string[]): Promise<void> {
   const options = parseOtaArgs(argv);
   if (options === "help") {
@@ -239,38 +326,53 @@ export async function runOtaPublish(argv: readonly string[]): Promise<void> {
 
   const totalStart = performance.now();
   const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  const runtime = resolveLatestRuntime(readPackageVersion(repoRoot));
   const maxWorkers = Math.max(4, availableParallelism());
   const exportDir = mkdtempSync(join(tmpdir(), "bunkialo-ota-"));
-
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    CI: "1",
-    EXPO_NO_TELEMETRY: "1",
-    NODE_ENV: "production",
-    OTA_RUNTIME_VERSION: runtime,
-  };
+  let workDir: string | undefined;
+  let projectDir = repoRoot;
+  let message = options.message;
+  let expectedGroup: string | undefined;
 
   try {
+    if (options.runtime) {
+      const cacheDir = join(homedir(), ".cache", "bunkialo-ota");
+      mkdirSync(cacheDir, { recursive: true });
+      workDir = mkdtempSync(join(cacheDir, `${options.runtime}-`));
+      const olderRuntime = resolveLatestRuntime(options.runtime);
+      expectedGroup = await latestGroup(repoRoot, options.branch, olderRuntime);
+      console.log(`Preparing ${options.runtime} project (latest group ${expectedGroup ?? "none"})`);
+      const prepared = await prepareOlderRuntimeProject(repoRoot, options.runtime, workDir);
+      projectDir = prepared.app;
+      message = `${message} (${prepared.provenance})`;
+    }
+    const runtime = resolveLatestRuntime(readPackageVersion(projectDir));
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      CI: "1",
+      EXPO_NO_TELEMETRY: "1",
+      NODE_ENV: "production",
+      OTA_RUNTIME_VERSION: runtime,
+    };
+
     const exportStart = performance.now();
     console.log(
       `Exporting android OTA (${maxWorkers} workers) -> ${options.branch} / ${runtime}`,
     );
     await runCommand(
-      resolveBin(repoRoot, "expo"),
+      resolveBin(projectDir, "expo"),
       buildExpoExportArgs({
         outputDir: exportDir,
         clearCache: options.clearCache,
         maxWorkers,
       }),
-      { cwd: repoRoot, env, stream: true, label: "expo export" },
+      { cwd: projectDir, env, stream: true, label: "expo export" },
     );
     const exportElapsed = ((performance.now() - exportStart) / 1000).toFixed(1);
     console.log(`Export finished in ${exportElapsed}s`);
 
     const easArgs = buildEasUpdateArgs({
       branch: options.branch,
-      message: options.message,
+      message,
       inputDir: exportDir,
       sourceMaps: options.sourceMaps,
     });
@@ -279,9 +381,12 @@ export async function runOtaPublish(argv: readonly string[]): Promise<void> {
     if (options.dryRun) {
       console.log(`[dry-run] OTA_RUNTIME_VERSION=${runtime} eas ${easArgs.join(" ")}`);
     } else {
+      if (options.runtime && (await latestGroup(repoRoot, options.branch, runtime)) !== expectedGroup) {
+        throw new Error(`Another ${runtime} update was published during this run; rerun to include it`);
+      }
       const publishStart = performance.now();
-      const stdout = await runCommand(resolveBin(repoRoot, "eas"), easArgs, {
-        cwd: repoRoot,
+      const stdout = await runCommand(resolveBin(projectDir, "eas"), easArgs, {
+        cwd: projectDir,
         env,
         label: `eas update (${runtime})`,
       });
@@ -305,6 +410,7 @@ export async function runOtaPublish(argv: readonly string[]): Promise<void> {
     console.log(`Done in ${totalElapsed}s`);
   } finally {
     rmSync(exportDir, { recursive: true, force: true });
+    if (workDir) rmSync(workDir, { recursive: true, force: true });
   }
 }
 
