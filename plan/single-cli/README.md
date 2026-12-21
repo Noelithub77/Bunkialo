@@ -11,9 +11,11 @@ campus portal and the data; the plugin only shows what the CLI gives it.
 - **[chosen]** Linux credentials live in `~/.config/bunkialo/credentials.json`
   (mode 600), not the keyring, so a locked or failing keyring never blocks
   Wi-Fi or the plugin. macOS and Windows keep their keychains.
-- **[chosen]** `bunkialo2/omarchy-plugin` is the one plugin. The CLI embeds it
-  and `bunkialo omarchy setup` writes it out, so the plugin always matches the
-  CLI. The dotfiles copy is dropped.
+- **[chosen]** `bunkialo2/omarchy-plugin` is the public plugin, with stock
+  Omarchy parts. The CLI embeds it and `bunkialo setup` writes it out with a
+  `.bunkialo-managed` marker, so the plugin always matches the CLI. A folder
+  without the marker is left alone: Noel's dotfiles keep a noshell-styled fork
+  (`Notch.ShibumiPanel`, `Notch.SymbolButton`) with the same CLI-backed service.
 - **[chosen]** The CLI reads `src/data/timetable.ts` and `src/data/mess.ts`
   straight from the public repo (raw GitHub, ETag cache, last good copy kept)
   with a small parser for the literal subset those files use. A Rust test
@@ -58,7 +60,7 @@ auto-login until a login by hand or a link drop. Status for the shell:
 4. `bunkialo desktop`: timetable, mess menu and notifications as
    JSON for the plugin.
 5. Sign-in page: class picker step.
-6. Plugin: read the CLI; no credentials of its own. `bunkialo omarchy setup`
+6. Plugin: read the CLI; no credentials of its own. `bunkialo setup`
    writes it, the systemd unit and keybindings.
 7. Installer offers the Omarchy step; README shows only install, then setup.
 8. Dotfiles: delete `noel-wifix` and the tracked plugin copy; the network
@@ -66,5 +68,8 @@ auto-login until a login by hand or a link drop. Status for the shell:
 
 ## Status
 
-Steps 1 to 5 done, plus `bunkialo update` and the WiFix log. Next: the plugin
-and `bunkialo omarchy setup`.
+Steps 1 to 7 done in PR #39 (`single-cli`): `bunkialo setup` writes the
+`bunkialo-wifix` user service and, on Omarchy, the plugin and shortcuts; the
+installer offers it after login. `scripts/setup-omarchy.sh`, the root
+`manifest.json` (the old `omarchy plugin add` path) and the plugin's own
+WiFix engine and pairing are gone. Next: step 8 in the dotfiles.

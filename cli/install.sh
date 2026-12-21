@@ -6,12 +6,14 @@ skill_url=https://github.com/Noelithub77/bunkialo2/tree/main/skills/bunkialo-aca
 install_dir=${BUNKIALO_INSTALL_DIR:-"$HOME/.local/bin"}
 skip_login=false
 skip_skill=false
+skip_setup=false
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --no-login) skip_login=true ;;
     --no-skill) skip_skill=true ;;
+    --no-setup) skip_setup=true ;;
     --install-dir) shift; install_dir=${1:?--install-dir needs a directory} ;;
-    --help) printf '%s\n' 'Usage: install.sh [--install-dir DIR] [--no-skill] [--no-login]'; exit 0 ;;
+    --help) printf '%s\n' 'Usage: install.sh [--install-dir DIR] [--no-skill] [--no-login] [--no-setup]'; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; exit 1 ;;
   esac
   shift
@@ -130,6 +132,21 @@ fi
 if [ "$skip_login" = false ] && [ "$interactive" = true ]; then
   printf 'Starting browser login…\n'
   "$install_dir/bunkialo" login <&3
+  # Linux laptops: WiFix in the background, and the plugin on Omarchy.
+  if [ "$skip_setup" = false ] && [ "$(uname -s)" = Linux ]; then
+    if command -v omarchy >/dev/null 2>&1; then
+      printf 'Keep campus Wi-Fi logged in and add the Omarchy plugin? [Y/n] ' >&3
+    else
+      printf 'Keep campus Wi-Fi logged in in the background? [Y/n] ' >&3
+    fi
+    answer=
+    if read -r answer <&3; then
+      case "$answer" in
+        ''|y|Y|yes|YES) "$install_dir/bunkialo" setup <&3 || printf 'Setup did not finish; run bunkialo setup to retry.\n' >&2 ;;
+        *) printf 'Run bunkialo setup any time to add it.\n' ;;
+      esac
+    fi
+  fi
 elif [ "$skip_login" = false ]; then
   printf 'No interactive terminal found. Run bunkialo login when ready.\n'
 fi

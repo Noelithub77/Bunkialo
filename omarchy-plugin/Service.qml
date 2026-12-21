@@ -1,28 +1,27 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.Commons
 import "BunkialoApi.js" as Api
 import "BunkialoCache.js" as Cache
-import "WifixApi.js" as Wifix
+import "Cli.js" as Cli
 import "." as Local
 
+// Everything comes from the bunkialo CLI: `bunkialo desktop` for the
+// timetable, mess menu and notifications, and the WiFix daemon's status file
+// for the campus portal. The plugin holds no logins of its own.
 Item {
   id: root
 
-  readonly property string apiOrigin: "https://bunkialo.noelmcv7.workers.dev"
+  readonly property string home: String(Quickshell.env("HOME") || "")
+  readonly property string cli: Cli.command.charAt(0) === "@" ? root.home + "/.local/bin/bunkialo" : Cli.command
   readonly property string cacheDir: {
     var base = String(Quickshell.env("XDG_CACHE_HOME") || "")
-    return (base || (String(Quickshell.env("HOME") || "") + "/.cache"))
-      + "/bunkialo-omarchy"
+    return (base || root.home + "/.cache") + "/bunkialo-omarchy"
   }
   readonly property string cachePath: root.cacheDir + "/snapshot.json"
-  readonly property string lastGoodCachePath: root.cacheDir + "/snapshot-last-good.json"
   readonly property string settingsPath: root.cacheDir + "/settings.json"
-  readonly property string secretService: "bunkialo-omarchy"
-  readonly property string secretAccount: "desktop"
+  readonly property string wifixStatusPath: String(Quickshell.env("XDG_RUNTIME_DIR") || "") + "/bunkialo/wifix.json"
 
-  property string token: ""
   property var snapshot: ({ generatedAt: 0, timetable: [], notifications: [] })
   property var messMenu: []
   property var classAlertKeys: ({})
@@ -33,13 +32,11 @@ Item {
   property bool loading: false
   property string errorMessage: ""
   property date now: new Date()
-  property var cacheCandidates: ({})
   property bool timetableExpanded: false
   property bool menuExpanded: false
   property bool wifixMode: false
-  property bool pendingRefresh: false
+  property bool forceRefresh: false
 
-  readonly property bool paired: root.token.trim() !== ""
   readonly property bool hasData: root.snapshot.timetable.length > 0
     || root.snapshot.notifications.length > 0
   readonly property int unreadCount: root.snapshot.notifications.filter(function(row) {
@@ -51,29 +48,26 @@ Item {
   readonly property var glance: Api.currentAndNext(root.snapshot.timetable, root.now)
   readonly property var mealGlance: Api.mealWindow(root.messMenu, root.now)
 
+  // The campus portal as `bunkialo wifix daemon` reports it.
+  property var wifixStatus: ({})
+  readonly property string wifixState: String(root.wifixStatus.state || "")
+  readonly property bool wifixAvailable: ["in", "required", "out", "checking", "unknown"].indexOf(root.wifixState) >= 0
+    && String(root.wifixStatus.interface || "") !== ""
+  readonly property string wifixInterface: root.wifixAvailable ? String(root.wifixStatus.interface) : ""
+  readonly property string wifixKind: String(root.wifixStatus.kind || "")
+  readonly property string wifixNetwork: String(root.wifixStatus.network || "")
+  readonly property bool wifixChecking: root.wifixState === "checking"
+  readonly property bool wifixConnected: root.wifixState === "in"
+  readonly property bool wifixPaused: root.wifixStatus.paused === true
+  readonly property string wifixMessage: String(root.wifixStatus.message || "")
+
   signal dataChanged()
 
-  // The connection the campus portal answered on: Wi-Fi or Ethernet.
-  readonly property string wifixNetwork: wifix.portalNetwork
-  readonly property string wifixKind: wifix.portalKind
-  property alias wifixChecking: wifix.wifixChecking
-  property alias wifixAvailable: wifix.wifixAvailable
-  property alias wifixConnected: wifix.wifixConnected
-  property alias wifixMessage: wifix.wifixMessage
-
-  WifixService {
-    id: wifix
-    cacheDir: root.cacheDir
-    pairingCode: root.token
-    onChanged: {
-      root.dataChanged()
-      root.maybeStartRefresh()
-    }
-  }
-
-  function startWifixConnect() { wifix.connect() }
-  function logoutWifix() { wifix.logout() }
-  function detectWifix(force) { wifix.detect(force) }
+  function runCli(args) { Quickshell.execDetached([root.cli].concat(args)) }
+  // A logout by hand keeps auto-login off until the next login or the link drops.
+  function loginWifix() { root.runCli(["wifix", "login"]); return "connecting" }
+  function logoutWifix() { root.runCli(["wifix", "logout"]); return "logging-out" }
+  function detectWifix(force) { root.runCli(["wifix", "check"]) }
 
   function toggleTimetable() {
     root.timetableExpanded = !root.timetableExpanded
@@ -100,169 +94,95 @@ Item {
     root.dataChanged()
   }
 
-  function useCachedSnapshot(parsed) {
-    root.snapshot = Api.parseSnapshot(JSON.stringify(parsed))
-    root.lastRefreshAt = Number(parsed.generatedAt) || 0
-    root.notificationSeenAt = Number(parsed.notificationSeenAt) || 0
-    root.stale = false
-    root.dataChanged()
-  }
-
   function markInboxSeen() {
     root.notificationSeenAt = Date.now()
-    root.persistSnapshot(root.snapshot)
+    root.persist()
     root.dataChanged()
   }
 
-  function readCache(raw, source) {
+  function readCache(raw) {
     var parsed = Cache.parse(raw)
     if (!parsed) return
-    var candidates = Object.assign({}, root.cacheCandidates)
-    candidates[String(source || "primary")] = parsed
-    root.cacheCandidates = candidates
-    var newest = Object.keys(candidates).map(function(key) {
-      return candidates[key]
-    }).sort(function(left, right) {
-      return (Number(right.generatedAt) || 0) - (Number(left.generatedAt) || 0)
-    })[0]
-    if (newest) root.useCachedSnapshot(newest)
+    root.snapshot = Api.parseSnapshot(JSON.stringify(parsed))
+    root.messMenu = Array.isArray(parsed.mess) ? parsed.mess : []
+    root.lastRefreshAt = Number(parsed.generatedAt) || 0
+    root.notificationSeenAt = Number(parsed.notificationSeenAt) || 0
+    var keys = {}
+    ;(parsed.alertKeys || []).forEach(function(key) { keys[String(key)] = true })
+    root.classAlertKeys = keys
+    root.dataChanged()
   }
 
   function readSettings(raw) {
     try {
-      var parsed = JSON.parse(String(raw || ""))
-      var value = Number(parsed.leadMinutes)
+      var value = Number(JSON.parse(String(raw || "")).leadMinutes)
       if (isFinite(value)) root.leadMinutes = Math.max(0, Math.min(60, Math.round(value)))
     } catch (error) {
       root.leadMinutes = 10
     }
   }
 
-  function saveSettings() {
-    mkdirProc.command = ["mkdir", "-p", root.cacheDir]
-    mkdirProc.running = true
-  }
-
-  function saveSettingsFile() {
-    settingsFile.setText(JSON.stringify({ leadMinutes: root.leadMinutes }, null, 2) + "\n")
-  }
-
   function setLeadMinutes(value) {
     var next = Number(value)
     if (!isFinite(next)) return
     root.leadMinutes = Math.max(0, Math.min(60, Math.round(next)))
-    root.saveSettings()
-  }
-
-  function loadToken() {
-    tokenProc.running = true
-  }
-
-  function saveToken(value) {
-    var next = String(value || "").trim()
-    try {
-      Api.parsePairingCode(next)
-    } catch (error) {
-      root.setError("Paste the shared credentials JSON from Bunkialo")
-      return false
+    mkdirProc.after = function() {
+      settingsFile.setText(JSON.stringify({ leadMinutes: root.leadMinutes }, null, 2) + "\n")
     }
-    root.token = next
-    storeTokenProc.stdinEnabled = true
-    storeTokenProc.running = true
-    return true
+    mkdirProc.running = true
   }
 
-  function clearToken() {
-    clearTokenProc.running = true
-    root.token = ""
-    root.snapshot = ({ generatedAt: 0, timetable: [], notifications: [] })
-    root.lastRefreshAt = 0
-    root.notificationSeenAt = 0
-    root.stale = false
+  function refresh(force) {
+    if (desktopProc.running) return
+    root.loading = true
     root.errorMessage = ""
+    desktopProc.command = [root.cli, "desktop"].concat(force ? ["--refresh"] : [])
+    desktopProc.running = true
     root.dataChanged()
   }
 
-  function maybeStartRefresh() {
-    if (!root.pendingRefresh || root.wifixChecking) return
-    root.pendingRefresh = false
-    if (root.wifixAvailable && !root.wifixConnected) {
-      root.setError(root.wifixMessage || "Campus portal login required · retry before refreshing")
+  function applySnapshot(raw) {
+    var parsed
+    try {
+      parsed = JSON.parse(String(raw || ""))
+    } catch (error) {
+      root.setError("Bunkialo returned an invalid snapshot · run `bunkialo desktop` to check")
       return
     }
-    if (!root.paired || fetchProc.running || cacheDirProc.running) return
-    root.loading = true
-    root.errorMessage = ""
-    cacheDirProc.running = true
+    var errors = parsed.errors || {}
+    var next = Api.parseSnapshot(JSON.stringify(parsed))
+    // A failed notification fetch keeps the ones already shown.
+    if (errors.notifications) next.notifications = root.snapshot.notifications
+    var previousIds = Cache.notificationIds(root.snapshot.notifications)
+    var hadIds = Object.keys(previousIds).length > 0
+    next.notifications.forEach(function(row) {
+      var id = String(row.id || "")
+      if (id && hadIds && previousIds[id] !== true)
+        Quickshell.execDetached(["notify-send", "-a", "Bunkialo", String(row.title || "Bunkialo"), String(row.body || "")])
+    })
+    root.snapshot = next
+    if (Array.isArray(parsed.mess) && parsed.mess.length > 0) root.messMenu = parsed.mess
+    root.lastRefreshAt = Date.now()
+    root.loading = false
+    var problem = errors.timetable || errors.notifications || errors.mess || ""
+    root.errorMessage = String(problem)
+    root.stale = problem !== ""
+    root.persist()
+    root.dataChanged()
   }
 
-  function refresh() {
-    if (!root.paired || fetchProc.running || cacheDirProc.running) return
-    root.pendingRefresh = true
-    root.loading = true
-    root.errorMessage = ""
-    root.detectWifix(true)
-    root.maybeStartRefresh()
-  }
-
-  function startFetch() {
-    if (!root.paired || fetchProc.running) return
-    fetchProc.stdinEnabled = true
-    fetchProc.command = ["curl", "-4", "-sSL", "--fail-with-body", "--retry", "2",
-      "--retry-delay", "1", "--retry-all-errors", "--max-time", "20", "-K", "-"]
-    fetchProc.running = true
-  }
-
-  function applySnapshot(raw) {
-    var response = String(raw || "").trim()
-    try {
-      fetchProc.fetchHandled = true
-      console.log("[Bunkialo] snapshot response received: bytes=" + response.length)
-      if (response === "") {
-        root.setError("Refresh failed · empty response · cached data kept")
-        return
-      }
-      if (response.charAt(0) === "<") {
-        root.setError("Refresh blocked by campus portal · cached data kept")
-        return
-      }
-      var parsed = JSON.parse(response)
-      if (parsed && typeof parsed === "object" && parsed.snapshot
-        && typeof parsed.snapshot === "object" && !Array.isArray(parsed.snapshot)) {
-        console.log("[Bunkialo] unwrapping compatible snapshot response")
-        parsed = parsed.snapshot
-      }
-      if (parsed && typeof parsed.error === "string" && parsed.error !== "") {
-        console.log("[Bunkialo] Worker returned an error: " + parsed.error)
-        root.setError(parsed.error)
-        return
-      }
-      var next = Api.parseSnapshot(JSON.stringify(parsed))
-      console.log("[Bunkialo] snapshot accepted: timetable=" + next.timetable.length
-        + " notifications=" + next.notifications.length)
-      if (next.timetable.length === 0 && root.snapshot.timetable.length > 0) {
-        root.setError("Refresh returned no timetable · cached data kept")
-        return
-      }
-      var previousIds = Cache.notificationIds(root.snapshot.notifications)
-      root.snapshot = next
-      root.lastRefreshAt = Date.now()
-      root.stale = false
-      root.errorMessage = ""
-      root.loading = false
-      next.notifications.forEach(function(row) {
-        var id = String(row.id || "")
-        if (id && previousIds[id] === true) return
-        if (id && Object.keys(previousIds).length > 0)
-          Quickshell.execDetached(["notify-send", "-a", "Bunkialo", String(row.title || "Bunkialo"), String(row.body || "")])
-      })
-      root.persistSnapshot(next)
-      root.dataChanged()
-    } catch (error) {
-      var reason = error && error.message ? String(error.message) : String(error || "unknown error")
-      console.log("[Bunkialo] snapshot rejected: bytes=" + response.length + " reason=" + reason)
-      root.setError("Bunkialo returned an invalid snapshot")
+  function persist() {
+    mkdirProc.after = function() {
+      cacheFile.setText(Cache.serialize({
+        generatedAt: root.lastRefreshAt,
+        timetable: root.snapshot.timetable,
+        notifications: root.snapshot.notifications,
+        mess: root.messMenu,
+        notificationSeenAt: root.notificationSeenAt,
+        alertKeys: Object.keys(root.classAlertKeys)
+      }))
     }
+    mkdirProc.running = true
   }
 
   function notifyClass(title, body, key) {
@@ -271,31 +191,17 @@ Item {
     next[key] = true
     root.classAlertKeys = next
     Quickshell.execDetached(["notify-send", "-a", "Bunkialo", title, body])
-    root.persistSnapshot({
-      generatedAt: root.lastRefreshAt,
-      timetable: root.snapshot.timetable,
-      notifications: root.snapshot.notifications,
-      alertKeys: Object.keys(next)
-    })
-  }
-
-  function persistSnapshot(data) {
-    var serialized = Cache.serialize(Object.assign({}, data, {
-      notificationSeenAt: root.notificationSeenAt
-    }))
-    cacheFile.setText(serialized)
-    lastGoodCacheFile.setText(serialized)
+    root.persist()
   }
 
   function checkClassAlerts() {
-    if (!root.paired || root.snapshot.timetable.length === 0) return
+    if (root.snapshot.timetable.length === 0) return
     var current = Api.currentAndNext(root.snapshot.timetable, root.now)
     if (current.currentClass) {
       var started = current.currentClass.id + ":" + root.now.toDateString() + ":start"
       root.notifyClass("Class started", current.currentClass.courseName, started)
     }
-    var upcoming = Api.upcomingSlots(root.snapshot.timetable, root.now)
-    upcoming.forEach(function(item) {
+    Api.upcomingSlots(root.snapshot.timetable, root.now).forEach(function(item) {
       var minutesUntil = (item.start.getTime() - root.now.getTime()) / 60000
       if (minutesUntil >= 0 && minutesUntil <= root.leadMinutes) {
         var key = item.slot.id + ":" + item.start.toDateString() + ":lead"
@@ -314,34 +220,21 @@ Item {
 
     function showWifix(): string {
       root.wifixMode = true
-      wifix.checkAndConnect()
+      if (root.wifixConnected) root.detectWifix(false)
+      else root.loginWifix()
       root.dataChanged()
       return "wifix"
     }
 
-    function loginWifix(): string {
-      return wifix.connect()
-    }
-
-    function logoutWifix(): string {
-      wifix.logout()
-      return "logging-out"
-    }
+    function loginWifix(): string { return root.loginWifix() }
+    function logoutWifix(): string { return root.logoutWifix() }
   }
 
   FileView {
     id: cacheFile
     path: root.cachePath
     printErrors: false
-    onLoaded: root.readCache(text(), "primary")
-    onLoadFailed: root.loading = false
-  }
-
-  FileView {
-    id: lastGoodCacheFile
-    path: root.lastGoodCachePath
-    printErrors: false
-    onLoaded: root.readCache(text(), "last-good")
+    onLoaded: root.readCache(text())
   }
 
   FileView {
@@ -352,99 +245,61 @@ Item {
   }
 
   FileView {
-    id: messFile
-    path: Qt.resolvedUrl("data/mess-menu.json")
+    path: root.wifixStatusPath
+    watchChanges: true
     printErrors: false
-    onLoaded: root.messMenu = Api.parseMess(text())
+    onFileChanged: reload()
+    onLoaded: {
+      try { root.wifixStatus = JSON.parse(text()) } catch (error) {}
+      root.dataChanged()
+    }
   }
 
   Process {
     id: mkdirProc
+    property var after: null
     command: ["mkdir", "-p", root.cacheDir]
     onExited: function(exitCode) {
-      if (exitCode === 0) root.saveSettingsFile()
+      var action = mkdirProc.after
+      mkdirProc.after = null
+      if (exitCode === 0 && action) action()
     }
   }
 
   Process {
-    id: cacheDirProc
-    command: ["mkdir", "-p", root.cacheDir]
-    onExited: function(exitCode) {
-      if (exitCode === 0) root.startFetch()
-      else root.setError("Could not create the Bunkialo cache directory")
-    }
-  }
-
-  Process {
-    id: tokenProc
-    command: ["secret-tool", "lookup", "service", root.secretService, "account", root.secretAccount]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        var saved = String(text || "").trim()
-        try {
-          Api.parsePairingCode(saved)
-          root.token = saved
-        } catch (error) {
-          root.token = ""
-          if (saved !== "") clearTokenProc.running = true
-        }
-        cacheFile.reload()
-        settingsFile.reload()
-        messFile.reload()
-        if (root.token !== "") root.refresh()
-      }
-    }
-  }
-
-  Process {
-    id: storeTokenProc
-    command: ["secret-tool", "store", "--label", "Bunkialo credentials JSON", "service", root.secretService, "account", root.secretAccount]
-    onStarted: {
-      storeTokenProc.write(root.token + "\n")
-      storeTokenProc.stdinEnabled = false
-    }
-    onExited: function(exitCode) {
-      if (exitCode !== 0) root.setError("Could not save the token to Secret Service")
-      else root.refresh()
-    }
-  }
-
-  Process {
-    id: clearTokenProc
-    command: ["secret-tool", "clear", "service", root.secretService, "account", root.secretAccount]
-  }
-
-  Process {
-    id: fetchProc
-    property bool fetchHandled: false
+    id: desktopProc
     property string lastError: ""
+    property bool exited: false
     stdout: StdioCollector {
       waitForEnd: true
-      onStreamFinished: root.applySnapshot(text)
+      onStreamFinished: if (String(text || "").trim() !== "") root.applySnapshot(text)
     }
     stderr: StdioCollector {
       waitForEnd: true
-      onStreamFinished: fetchProc.lastError = Wifix.processError(text)
+      onStreamFinished: desktopProc.lastError = String(text || "").trim().split("\n").pop()
     }
-    onStarted: {
-      fetchProc.fetchHandled = false
-      fetchProc.lastError = ""
-      console.log("[Bunkialo] snapshot request started: endpoint=" + root.apiOrigin + "/api/desktop/snapshot")
-      fetchProc.write(Wifix.curlConfig({
-        url: root.apiOrigin + "/api/desktop/snapshot",
-        header: "Authorization: Credentials " + root.token,
-        "retry": "2",
-        "retry-delay": "1"
-      }))
-      fetchProc.stdinEnabled = false
-    }
+    onStarted: desktopProc.exited = false
+    // A missing binary never starts, so no exit arrives.
+    onRunningChanged: if (!running) Qt.callLater(function() {
+      if (!desktopProc.exited && root.loading)
+        root.setError("Install the bunkialo CLI, then run `bunkialo setup`")
+    })
     onExited: function(exitCode) {
-      console.log("[Bunkialo] snapshot request exited: curl_exit=" + exitCode
-        + " response=" + fetchProc.fetchHandled + " stderr=" + fetchProc.lastError)
-      if (exitCode !== 0 && !fetchProc.fetchHandled)
-        root.setError("Refresh failed · cached data kept")
+      desktopProc.exited = true
+      if (exitCode !== 0)
+        root.setError(exitCode === 127 || desktopProc.lastError === ""
+          ? "Install the bunkialo CLI, then run `bunkialo setup`"
+          : desktopProc.lastError.replace(/^bunkialo: /, ""))
     }
+  }
+
+  // The CLI caches the data files for an hour; notifications are the part
+  // that changes, so a refresh every 30 minutes is enough.
+  Timer {
+    interval: 30 * 60 * 1000
+    running: true
+    repeat: true
+    onTriggered: root.refresh(false)
   }
 
   Timer {
@@ -461,9 +316,7 @@ Item {
 
   Component.onCompleted: {
     Local.ServiceBridge.service = root
-    Qt.callLater(function() {
-      root.loadToken()
-    })
+    Qt.callLater(function() { root.refresh(false) })
   }
   Component.onDestruction: {
     if (Local.ServiceBridge.service === root) Local.ServiceBridge.service = null

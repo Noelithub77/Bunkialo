@@ -72,7 +72,7 @@ BarWidget {
       ? "Bunkialo · Offline · Cached" : "Bunkialo · Super+B for full view"
     onPressed: function(buttonId) {
       if (buttonId === Qt.MiddleButton && root.bunkialoService)
-        root.bunkialoService.refresh()
+        root.bunkialoService.refresh(true)
       else if (buttonId === Qt.LeftButton)
         root.togglePanel()
     }

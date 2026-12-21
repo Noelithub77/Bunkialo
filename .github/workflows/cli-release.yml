@@ -8,6 +8,7 @@ on:
       - 'cli/Cargo.toml'
       - 'cli/Cargo.lock'
       - 'cli/build.rs'
+      - 'omarchy-plugin/**'
       - 'cli/login-ui/**'
       - 'cli/install.sh'
       - 'cli/install.ps1'

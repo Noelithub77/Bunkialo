@@ -28,6 +28,7 @@ pub(crate) fn run(command: Option<WifixCommand>) -> CliResult<()> {
             Some(WifixCommand::Daemon) => return daemon::run(),
             Some(WifixCommand::Pause) => return ask_daemon("pause", None),
             Some(WifixCommand::Resume) => return ask_daemon("resume", None),
+            Some(WifixCommand::Check) => return ask_daemon("check", None),
             Some(WifixCommand::Log { count }) => {
                 let now = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -47,7 +48,7 @@ pub(crate) fn run(command: Option<WifixCommand>) -> CliResult<()> {
         }
     }
     #[cfg(not(unix))]
-    if matches!(command, Some(WifixCommand::Daemon | WifixCommand::Pause | WifixCommand::Resume | WifixCommand::Log { .. })) {
+    if matches!(command, Some(WifixCommand::Daemon | WifixCommand::Pause | WifixCommand::Resume | WifixCommand::Check | WifixCommand::Log { .. })) {
         return Err("The WiFix daemon runs on Linux.".into());
     }
     once(command)

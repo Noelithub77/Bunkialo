@@ -16,11 +16,11 @@ Windows PowerShell:
 irm https://raw.githubusercontent.com/Noelithub77/bunkialo2/main/cli/install.ps1 | iex
 ```
 
-The installer downloads the matching binary from the rolling [`cli-latest` release](https://github.com/Noelithub77/bunkialo2/releases/tag/cli-latest), verifies its SHA-256 checksum, and installs it in a user directory. It offers the [academic portals skill](../skills/bunkialo-academic-portals/SKILL.md), then runs `bunkialo login`. The skill uses the [Skills CLI](https://github.com/vercel-labs/skills) to choose your agent and requires Node.js with `npx`; declining or failing skill installation still proceeds to login.
+The installer downloads the matching binary from the rolling [`cli-latest` release](https://github.com/Noelithub77/bunkialo2/releases/tag/cli-latest), verifies its SHA-256 checksum, and installs it in a user directory. It offers the [academic portals skill](../skills/bunkialo-academic-portals/SKILL.md), then runs `bunkialo login`. The skill uses the [Skills CLI](https://github.com/vercel-labs/skills) to choose your agent and requires Node.js with `npx`; declining or failing skill installation still proceeds to login. On Linux it then offers `bunkialo setup`: WiFix keeps the campus portal logged in in the background, and on Omarchy the Bunkialo plugin and its `SUPER+B` shortcut are added.
 
 Supported binaries are x64 and arm64 on each platform:
 
-- Linux: glibc 2.35 or newer, OpenSSL 3, and D-Bus libraries. Persistent credentials require a running, unlocked Secret Service keyring, such as GNOME Keyring or KWallet. Alpine/musl Linux needs a source build.
+- Linux: glibc 2.35 or newer, OpenSSL 3, and D-Bus libraries. Logins are saved in `~/.config/bunkialo/credentials.json`, readable only by you, so a locked keyring never blocks Wi-Fi; a login saved in the keyring by an older version moves there once. Alpine/musl Linux needs a source build.
 - macOS: macOS 14 or newer for Apple Silicon; macOS 15 or newer for Intel. Credentials use macOS Keychain. Release binaries are not notarized.
 - Windows: Windows 10/11 x64 or Windows 11 arm64. Release builds link the C runtime statically. Credentials use Windows Credential Manager.
 
@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/Noelithub77/bunkialo2/main/cli/inst
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Noelithub77/bunkialo2/main/cli/install.ps1))) -SkipSkill -SkipLogin -InstallDir "$env:LOCALAPPDATA\Bunkialo\bin"
 ```
 
-Without an interactive terminal, installers skip skill prompts and browser login. Run `bunkialo login` later. Rerunning the installer updates the binary without clearing saved credentials. A failed download, checksum, or binary smoke check preserves the installed version.
+Without an interactive terminal, installers skip skill prompts and browser login. Run `bunkialo login` later. Rerunning the installer updates the binary without clearing saved credentials. `bunkialo update` does the same, and every command checks once a day in the background, updates itself, and says so on the next run. A failed download, checksum, or binary smoke check preserves the installed version.
 
 ## Install from source
 
@@ -60,14 +60,17 @@ cd ../..
 cargo build --release --locked --manifest-path cli/Cargo.toml
 ```
 
-Run `bunkialo login` to open the local browser sign-in page. Connect LMS first, then the [official attendance portal](https://attendance.iiitkottayam.ac.in/). The page binds to `127.0.0.1` for up to ten minutes; Rust validates both accounts before saving them in the OS keyring. Neither passwords nor session tokens are put in repository files. `bunkialo auth status` reports whether each account is configured. Existing `acads` keyring entries remain readable for migration.
+Run `bunkialo login` to open the local browser sign-in page. Connect LMS first, then the [official attendance portal](https://attendance.iiitkottayam.ac.in/). The page binds to `127.0.0.1` for up to ten minutes; Rust validates both accounts before saving them (Linux: the credentials file above; macOS: Keychain; Windows: Credential Manager). A last step picks your semester, branch, batch and electives for the timetable, prefilled from your roll number. Neither passwords nor session tokens are put in repository files. `bunkialo auth status` reports whether each account is configured. Existing `acads` keyring entries remain readable for migration.
 
 ## Commands
 
 ```text
 bunkialo login
+bunkialo setup                     # Linux: WiFix in the background; Omarchy plugin
+bunkialo update
+bunkialo desktop [--refresh]       # timetable, mess menu and notifications as JSON
 bunkialo auth status|store
-bunkialo wifix [login|status|logout]
+bunkialo wifix [login|status|logout|log|pause|resume|check]
 bunkialo lms courses|recent|deadlines|course|content|assignments|resources|page|assignment|quiz|forum|discussion
 bunkialo lms download URL [--output PATH] [--force]
 bunkialo lms download-assignment ACTIVITY_ID [--output-dir DIR] [--force]
@@ -111,11 +114,11 @@ wifix logout
 
 Connect to campus Wi-Fi or Ethernet first. WiFix lists the connected Ethernet and Wi-Fi links, Ethernet first, with each link's IPv4 address and DNS servers. It prefers DHCP DNS on Linux and macOS; Windows uses each adapter's configured DNS. The portal host `auth.iiitkottayam.ac.in` resolves only through campus DNS, so WiFix uses the first link whose own DNS resolves it, whatever the SSID. It pins the portal's hostname to that address, binds requests to the link's IPv4 address, and bypasses proxy environment settings. Linux and macOS also bind DNS and HTTP sockets to the link's interface, preventing a VPN route from taking over. Windows verifies that the destination route selects that adapter and stops with a split-tunneling message if it does not. It does not change system DNS or disconnect the network.
 
-On Omarchy, `wifix logout` also pauses the Bunkialo plugin's automatic login (through `omarchy-shell -q noel.bunkialo pauseWifix`) so it does not log straight back in; `wifix` resumes it. Elsewhere this step is skipped silently.
+On Linux, `bunkialo setup` runs `bunkialo wifix daemon` as the `bunkialo-wifix` systemd user service. It wakes on NetworkManager events and logs in as soon as a portal appears. It reads the FortiGate countdown from the portal page and calls the keepalive link before it runs out, checks every few seconds around the portal's cutoff (8 h by default) and logs straight back in, and retries failures from 5 seconds up to 2 minutes. A 2-minute check also turns NetworkManager's connectivity check back on if something switched it off. While it runs, `wifix`, `wifix status` and `wifix logout` go through it; a logout pauses automatic login until the next `wifix` or the link drops. `wifix log` shows the last day's logins, keepalives, drops and time offline from `~/.local/state/bunkialo/wifix.log`, which is also in the journal.
 
 Login reuses the saved LMS username/password from `bunkialo login`, or the existing LMS environment variables. If none are available, it prompts without saving them. Logout needs no credentials. Like the Omarchy plugin, certificate validation is bypassed only in the client for `https://auth.iiitkottayam.ac.in:1442`; redirects are disabled and credentials are posted only to that fixed origin. Other CLI clients keep their existing TLS verification.
 
-Connectivity checks try Google, Microsoft, and Mozilla endpoints within a 15-second network budget, with short per-request timeouts and at most three DNS servers. Google/Mozilla must return an empty HTTP 204; Microsoft must return its exact expected text. Checks report underlying connection failures and look for the portal again once if the link changed before sending a portal action. Login succeeds only after one of those endpoints confirms internet access. Logout succeeds only after the endpoint returns the campus captive login page or redirects to the campus portal. Timeouts and unrelated errors are reported as unverified, not successful logout. WiFix performs one requested action; it does not install a background reconnect service or continuously keep the session alive.
+Connectivity checks try Google, Microsoft, and Mozilla endpoints within a 15-second network budget, with short per-request timeouts and at most three DNS servers. Google/Mozilla must return an empty HTTP 204; Microsoft must return its exact expected text. Checks report underlying connection failures and look for the portal again once if the link changed before sending a portal action. Login succeeds only after one of those endpoints confirms internet access. Logout succeeds only after the endpoint returns the campus captive login page or redirects to the campus portal. Timeouts and unrelated errors are reported as unverified, not successful logout.Without the daemon, each `wifix` command performs one action.
 
 Platform discovery uses these existing system tools:
 
