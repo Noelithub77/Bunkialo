@@ -20,7 +20,7 @@ import type {
   DayOfWeek,
 } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import {
   router,
   useFocusEffect,
@@ -216,7 +216,7 @@ export default function TimetableScreen() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptic("action");
     try {
       await fetchAttendance();
       scheduleTimetableRecompute();
@@ -234,7 +234,7 @@ export default function TimetableScreen() {
   }, [setWearLastSyncedAt, setWearTimetableSource]);
 
   const handleOpenConflicts = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptic("selection");
     setShowSlotConflictModal(true);
   }, []);
 

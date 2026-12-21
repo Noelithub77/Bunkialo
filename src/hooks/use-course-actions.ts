@@ -2,7 +2,7 @@ import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useTimetableStore } from "@/stores/timetable-store";
 import type { CourseBunkData, CourseConfig, CustomCourseInput } from "@/types";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import { useCallback } from "react";
 
 export const useCourseActions = () => {
@@ -72,12 +72,12 @@ export const useCourseActions = () => {
 
   const handleOpenCreateCourse = useCallback(() => {
     openModal({ type: "create-course" });
-    Haptics.selectionAsync();
+    haptic("selection");
   }, [openModal]);
 
   const handleToggleEditMode = useCallback(() => {
     toggleEditMode();
-    Haptics.selectionAsync();
+    haptic("selection");
   }, [toggleEditMode]);
 
   return {

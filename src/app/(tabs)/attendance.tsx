@@ -17,7 +17,7 @@ import {
 } from "@/utils/attendance-helpers";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useIsFocused } from "expo-router";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo } from "react";
 import {
@@ -145,7 +145,7 @@ export default function AttendanceScreen() {
   }, [isOffline, lastSyncTime, setOffline]);
 
   const handleTabChange = (tab: "absences" | "courses") => {
-    Haptics.selectionAsync();
+    if (tab !== activeTab) haptic("selection");
     setActiveTab(tab);
   };
 

@@ -164,7 +164,7 @@ settings:
 
 patchedDependencies:
   expo-widgets@58.0.34: 9434ca6709ca76dbc1308f63ee275eaaa78480a81c6e5270f5a05bdc4115c2fc
-  react-native-tab-view@4.2.2: 03a9cd19832d1ec60255698fe3e579fefeb323054e13a8167e0b55ebe6aa7c6f
+  react-native-tab-view@4.2.2: 979dd823b7439dd1e9e99235ef5b350936058ced493e372872a1cf6f25c17e8d
 
 importers:
 
@@ -358,7 +358,7 @@ importers:
         version: 15.16.0(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
       react-native-tab-view:
         specifier: 4.2.2
-        version: 4.2.2(patch_hash=03a9cd19832d1ec60255698fe3e579fefeb323054e13a8167e0b55ebe6aa7c6f)(react-native-pager-view@9.0.7(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+        version: 4.2.2(patch_hash=979dd823b7439dd1e9e99235ef5b350936058ced493e372872a1cf6f25c17e8d)(react-native-pager-view@9.0.7(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
       react-native-web:
         specifier: ~0.21.4
         version: 0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -12838,7 +12838,7 @@ snapshots:
 
   react-native-swipe-gestures@1.0.5: {}
 
-  react-native-tab-view@4.2.2(patch_hash=03a9cd19832d1ec60255698fe3e579fefeb323054e13a8167e0b55ebe6aa7c6f)(react-native-pager-view@9.0.7(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1):
+  react-native-tab-view@4.2.2(patch_hash=979dd823b7439dd1e9e99235ef5b350936058ced493e372872a1cf6f25c17e8d)(react-native-pager-view@9.0.7(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1):
     dependencies:
       react: 19.3.1
       react-native: 0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2)

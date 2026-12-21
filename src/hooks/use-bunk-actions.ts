@@ -5,7 +5,7 @@ import {
   parseTimeSlot,
   recordsReferToSameSession,
 } from "@/utils/attendance-helpers";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import { useCallback } from "react";
 
 export const useBunkActions = () => {
@@ -39,10 +39,7 @@ export const useBunkActions = () => {
     (courseId: string, record: AttendanceRecord) => {
       const existingBunk = findMatchingBunk(courseId, record);
       if (existingBunk) {
-        if (existingBunk.isMarkedPresent) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          return;
-        }
+        if (existingBunk.isMarkedPresent) return;
         markAsPresent(courseId, existingBunk.id, "");
       } else {
         addBunk(courseId, {
@@ -57,7 +54,7 @@ export const useBunkActions = () => {
         });
       }
 
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic("success");
     },
     [addBunk, findMatchingBunk, markAsPresent],
   );
@@ -69,8 +66,8 @@ export const useBunkActions = () => {
       if (existingBunk) {
         if (existingBunk.isMarkedPresent) {
           removePresenceCorrection(courseId, existingBunk.id);
+          haptic("success");
         }
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         return;
       }
       // Only add a bunk if there wasn't one already
@@ -84,7 +81,7 @@ export const useBunkActions = () => {
         isMarkedPresent: false,
         presenceNote: "",
       });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic("success");
     },
     [addBunk, findMatchingBunk, removePresenceCorrection],
   );
@@ -101,7 +98,7 @@ export const useBunkActions = () => {
           removePresenceCorrection(courseId, existingBunk.id);
         }
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic("success");
     },
     [findMatchingBunk, removeBunk, removePresenceCorrection],
   );
@@ -151,7 +148,7 @@ export const useBunkActions = () => {
         });
       }
       closeModal();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic("success");
     },
     [addBunk, closeModal, findMatchingBunk, markAsPresent],
   );
@@ -181,7 +178,7 @@ export const useBunkActions = () => {
         });
       }
       closeModal();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic("success");
     },
     [
       addBunk,

@@ -1,6 +1,6 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import { Pressable, Text, View } from "react-native";
 
 interface MealDaySelectorProps {
@@ -29,7 +29,7 @@ export function MealDaySelector({
   const theme = isDark ? Colors.dark : Colors.light;
 
   const handleSelect = (day: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (day !== selectedDay) haptic("selection");
     onSelect(day);
   };
 

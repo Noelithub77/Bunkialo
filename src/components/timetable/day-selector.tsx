@@ -1,7 +1,7 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { DayOfWeek } from "@/types";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import { Pressable, Text, View } from "react-native";
 
 interface DaySelectorProps {
@@ -24,7 +24,7 @@ export function DaySelector({ today, selectedDay, onSelect }: DaySelectorProps) 
   const theme = isDark ? Colors.dark : Colors.light;
 
   const handleSelect = (day: DayOfWeek) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (day !== selectedDay) haptic("selection");
     onSelect(day);
   };
 

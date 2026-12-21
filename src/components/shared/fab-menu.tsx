@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { Animated, BackHandler, Platform, Pressable, Text, View } from "react-native";
@@ -42,7 +42,7 @@ export function FabMenu({
 
   const toggle = useCallback(
     (next: boolean) => {
-      if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      if (Platform.OS !== "web") haptic(next ? "action" : "selection");
       setOpen(next);
       if (next) setMounted(true);
       Animated.spring(progress, {

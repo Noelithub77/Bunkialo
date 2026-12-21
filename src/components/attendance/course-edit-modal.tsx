@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PopupSheet, SheetIconButton } from "@/components/ui/popup-sheet";
@@ -31,13 +31,13 @@ export function CourseEditModal({ course, onClose, onSave, onCreate, onDelete }:
   const removeLabel = course?.isCustomCourse ? "Delete course" : "Drop course";
 
   function save() {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const details = { alias: alias.trim() || courseName.trim(), credits, color };
     if (course) {
       onSave(course.courseId, { ...details, courseCode: course.config?.courseCode ?? "" });
     } else {
       onCreate({ ...details, courseName: courseName.trim() });
     }
+    haptic("success");
   }
 
   return (

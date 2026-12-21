@@ -11,7 +11,7 @@ import type {
   TimeOverlapSlotConflict,
 } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import { useEffect, useMemo, useState } from "react";
 import {
   LayoutAnimation,
@@ -181,7 +181,7 @@ export function SlotConflictModal({
     keep: "preferred" | "alternative",
   ) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    Haptics.selectionAsync();
+    haptic("selection");
     if (getCurrentSelection(conflictId, resolvedChoice) === keep) {
       onRevertConflict(conflictId);
       setSelectionOverrides((prev) => ({ ...prev, [conflictId]: null }));
@@ -199,7 +199,7 @@ export function SlotConflictModal({
     keep: "keep-outlier" | "ignore-outlier",
   ) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    Haptics.selectionAsync();
+    haptic("selection");
     const current = getCurrentSelection(conflictId, resolvedChoice);
     const isSame =
       (current === "keep" && keep === "keep-outlier") ||
@@ -214,8 +214,8 @@ export function SlotConflictModal({
 
   const keepAllPreferredAndClose = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onResolveAllPreferred();
+    haptic("success");
     onClose();
   };
 
@@ -315,7 +315,7 @@ export function SlotConflictModal({
               <Pressable
                 key={String(key)}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  if (!isSelected) haptic("selection");
                   setDayFilter(key);
                 }}
                 className="flex-row items-center gap-1 rounded-lg px-2 py-1"

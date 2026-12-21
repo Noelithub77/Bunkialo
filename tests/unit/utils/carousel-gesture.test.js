@@ -7,6 +7,7 @@ import { useGestureUiStore } from "../../../src/stores/gesture-ui-store";
 // Run the real hook and both carousels' JSX handlers with native event ordering.
 async function createCarousel(kind = "meal") {
   const focusEffects = [];
+  const feedback = [];
   const jsx = (type, props) => ({ type, props });
   const context = vm.createContext({
     useRef: (current) => ({ current }),
@@ -16,6 +17,7 @@ async function createCarousel(kind = "meal") {
     useMemo: (callback) => callback(),
     useFocusEffect: (callback) => focusEffects.push(callback),
     useGestureUiStore,
+    haptic: (effect) => feedback.push(effect),
     useColorScheme: () => "dark", Colors: { dark: {}, light: {}, status: {} },
     getNearbyMeals: () => ({ meals: [{ type: "breakfast" }], initialIndex: 0 }),
     useBunkStore: (selector) => selector({ courses: [] }),
@@ -41,10 +43,30 @@ async function createCarousel(kind = "meal") {
   const tree = kind === "meal" ? context.MealCarousel({ now }) : context.UpNextCarousel({ slots: [], now });
   const list = tree.props.children.find((child) => child?.type === "FlatList");
   const focusCleanups = focusEffects.map((effect) => effect());
-  return { props: list.props, blur: () => focusCleanups.forEach((cleanup) => cleanup?.()) };
+  return { props: list.props, feedback, blur: () => focusCleanups.forEach((cleanup) => cleanup?.()) };
 }
 
 for (const kind of ["meal", "timetable"]) {
+  test(`${kind} ticks once per manual swipe and stays quiet on automatic movement`, async () => {
+    const c = await createCarousel(kind);
+    const show = (index) => c.props.onViewableItemsChanged({ viewableItems: [{ index }] });
+    show(1);
+    expect(c.feedback).toEqual([]);
+    c.props.onTouchStart();
+    c.props.onScrollBeginDrag();
+    c.props.onTouchEnd();
+    show(2);
+    show(3);
+    c.props.onMomentumScrollEnd();
+    show(0);
+    expect(c.feedback).toEqual(["selection"]);
+    c.props.onTouchStart();
+    c.props.onScrollBeginDrag();
+    c.props.onTouchCancel();
+    show(1);
+    expect(c.feedback).toEqual(["selection"]);
+  });
+
   test(`${kind} carousel releases tab swiping on finger lift even if momentum never ends`, async () => {
     const c = await createCarousel(kind);
     c.props.onTouchStart();

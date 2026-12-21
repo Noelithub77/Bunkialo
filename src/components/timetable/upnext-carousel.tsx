@@ -12,7 +12,6 @@ import {
 } from "@/stores/timetable-store";
 import type { TimetableSlot } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -58,7 +57,7 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
   const theme = isDark ? Colors.dark : Colors.light;
   const bunkCourses = useBunkStore((state) => state.courses);
   const flatListRef = useRef<FlatList>(null);
-  const carouselGesture = useCarouselGesture();
+  const { touchHandlers, beginDrag, finishDrag, cardChanged } = useCarouselGesture();
   const [activeIndex, setActiveIndex] = useState(0);
   const [carouselWidth, setCarouselWidth] = useState(DEFAULT_CAROUSEL_WIDTH);
   const activeIndexRef = useRef(activeIndex);
@@ -103,9 +102,10 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
     clearSnapTimer();
     if (activeIndexRef.current === 0) return;
     snapTimerRef.current = setTimeout(() => {
+      finishDrag();
       flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
     }, 2000);
-  }, [clearSnapTimer]);
+  }, [clearSnapTimer, finishDrag]);
 
   useEffect(() => clearSnapTimer, [clearSnapTimer, nearbySlots[0]?.id]);
 
@@ -116,12 +116,12 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
         if (newIndex !== activeIndexRef.current) {
           activeIndexRef.current = newIndex;
           setActiveIndex(newIndex);
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          cardChanged();
           resetSnapTimer();
         }
       }
     },
-    [resetSnapTimer],
+    [resetSnapTimer, cardChanged],
   );
 
   const handleCarouselLayout = useCallback(
@@ -269,10 +269,16 @@ export function UpNextCarousel({ slots, now }: UpNextCarouselProps) {
           offset: snapInterval * index,
           index,
         })}
-        {...carouselGesture}
-        onScrollBeginDrag={clearSnapTimer}
-        onScrollEndDrag={carouselGesture.onTouchEnd}
-        onMomentumScrollEnd={resetSnapTimer}
+        {...touchHandlers}
+        onScrollBeginDrag={() => {
+          clearSnapTimer();
+          beginDrag();
+        }}
+        onScrollEndDrag={touchHandlers.onTouchEnd}
+        onMomentumScrollEnd={() => {
+          finishDrag();
+          resetSnapTimer();
+        }}
       />
 
       {nearbySlots.length > 1 && (

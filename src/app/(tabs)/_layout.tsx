@@ -6,12 +6,11 @@ import { scheduleIdleTask } from "@/utils/scheduling";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialBottomTabs from "expo-router/js-top-tabs";
 import { startTransition, useEffect, useRef, useState } from "react";
-import * as Haptics from "expo-haptics";
-import { ActivityIndicator, Platform, Text, View } from "react-native";
+import { haptic } from "@/utils/haptics";
+import { ActivityIndicator, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const unstable_settings = { anchor: "index" };
-const SWIPE_LAND_WINDOW_MS = 700;
 const PRIMARY_TAB_WARMUP_PRELOADERS = [
   () => import("./timetable"),
   () => import("./mess"),
@@ -33,7 +32,7 @@ export default function TabLayout() {
   const [lazyPreloadDistance, setLazyPreloadDistance] = useState(0);
   const hasStartedTabWarmup = useRef(false);
   const isSwipingRef = useRef(false);
-  const swipeEndedAtRef = useRef(0);
+  const focusedTab = useRef<string | undefined>(undefined);
   const insets = useSafeAreaInsets();
   const tabLabelStyle = { fontSize: 12, lineHeight: 16 };
   const iconSize = 22;
@@ -144,25 +143,19 @@ export default function TabLayout() {
   return (
     <MaterialBottomTabs
       screenListeners={{
-        tabPress: () => {
-          if (Platform.OS !== "web") void Haptics.selectionAsync();
-        },
         swipeStart: () => {
           isSwipingRef.current = true;
           useGestureUiStore.getState().setTabSwipeActive(true);
         },
         swipeEnd: () => {
           isSwipingRef.current = false;
-          swipeEndedAtRef.current = Date.now();
           useGestureUiStore.getState().setTabSwipeActive(false);
         },
-        // The pager settles after swipeEnd, so a focus shortly after a swipe is the swipe landing.
-        focus: () => {
-          const landedFromSwipe =
-            isSwipingRef.current || Date.now() - swipeEndedAtRef.current < SWIPE_LAND_WINDOW_MS;
-          if (!landedFromSwipe) return;
-          swipeEndedAtRef.current = 0;
-          if (Platform.OS !== "web") void Haptics.selectionAsync();
+        // Both taps and swipes land here. A cancelled swipe keeps the same tab.
+        focus: ({ target }) => {
+          if (!target || target === focusedTab.current) return;
+          if (focusedTab.current) haptic("tab");
+          focusedTab.current = target;
         },
       }}
       backBehavior="initialRoute"

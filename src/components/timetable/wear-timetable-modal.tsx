@@ -1,3 +1,4 @@
+import { haptic } from "@/utils/haptics";
 import { Button } from "@/components/ui/button";
 import { PopupSheet } from "@/components/ui/popup-sheet";
 import { Colors } from "@/constants/theme";
@@ -34,12 +35,15 @@ export function WearTimetableModal({
     try {
       const message = await onSync();
       if (message) {
+        haptic("error");
         setError(message);
         setStatus("error");
       } else {
         setStatus("synced");
+        haptic("success");
       }
     } catch (err) {
+      haptic("error");
       setError(
         err instanceof Error ? err.message : "Could not sync to watch.",
       );

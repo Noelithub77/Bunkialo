@@ -4,7 +4,7 @@ import { getBaseUrl } from "@/services/baseurl";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AttendanceRecord, AttendanceStatus } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import * as Linking from "expo-linking";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -87,17 +87,13 @@ export function SwipeableAttendanceSlot({
   const translateX = useSharedValue(0);
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const triggerHaptic = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  };
-
   const handleLeftAction = () => {
-    triggerHaptic();
+    if (record.status !== "Unknown") haptic("action");
     onMarkPresent();
   };
 
   const handleRightAction = () => {
-    triggerHaptic();
+    haptic("action");
     onMarkDL();
   };
 

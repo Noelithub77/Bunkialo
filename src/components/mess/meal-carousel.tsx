@@ -9,7 +9,7 @@ import {
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCarouselGesture } from "@/hooks/use-carousel-gesture";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Haptics from "expo-haptics";
+import { haptic } from "@/utils/haptics";
 import { MEAL_ICONS, MealItems } from "./meal-card";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -31,7 +31,7 @@ export function MealCarousel({ now }: { now: Date }) {
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const flatListRef = useRef<FlatList>(null);
-  const carouselGesture = useCarouselGesture();
+  const { touchHandlers, beginDrag, finishDrag, cardChanged } = useCarouselGesture();
   const { meals, initialIndex } = getNearbyMeals(now);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [expandedMeal, setExpandedMeal] = useState<MealType | null>(null);
@@ -54,12 +54,13 @@ export function MealCarousel({ now }: { now: Date }) {
   const resetSnapTimer = useCallback(() => {
     if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
     snapTimerRef.current = setTimeout(() => {
+      finishDrag();
       flatListRef.current?.scrollToIndex({
         index: initialIndexRef.current,
         animated: true,
       });
     }, 2000);
-  }, []);
+  }, [finishDrag]);
 
   const clearSnapTimer = useCallback(() => {
     if (snapTimerRef.current) {
@@ -90,14 +91,14 @@ export function MealCarousel({ now }: { now: Date }) {
         if (newIndex !== activeIndexRef.current) {
           activeIndexRef.current = newIndex;
           setActiveIndex(newIndex);
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          cardChanged();
           if (hasInitialScrolledRef.current) {
             resetSnapTimer();
           }
         }
       }
     },
-    [resetSnapTimer, setActiveIndex],
+    [resetSnapTimer, setActiveIndex, cardChanged],
   );
 
   const handleCarouselLayout = useCallback(
@@ -165,7 +166,7 @@ export function MealCarousel({ now }: { now: Date }) {
     const isExpanded = expandedMeal === item.type;
 
     const handlePress = () => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      haptic("selection");
       setExpandedMeal(isExpanded ? null : item.type);
     };
 
@@ -284,10 +285,14 @@ export function MealCarousel({ now }: { now: Date }) {
           offset: snapInterval * index,
           index,
         })}
-        {...carouselGesture}
-        onScrollBeginDrag={clearSnapTimer}
-        onScrollEndDrag={carouselGesture.onTouchEnd}
+        {...touchHandlers}
+        onScrollBeginDrag={() => {
+          clearSnapTimer();
+          beginDrag();
+        }}
+        onScrollEndDrag={touchHandlers.onTouchEnd}
         onMomentumScrollEnd={() => {
+          finishDrag();
           if (!hasInitialScrolledRef.current) {
             hasInitialScrolledRef.current = true;
           } else {
