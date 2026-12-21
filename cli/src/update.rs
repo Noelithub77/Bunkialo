@@ -2,7 +2,7 @@
 //! starts. CI publishes each main build to the rolling `cli-latest` release with
 //! a SHA-256 per binary, so "newer" simply means "a different hash".
 
-use crate::common::{cache_dir, retrying, CliResult, UA};
+use crate::common::{cache_dir, retrying, CliResult};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -34,12 +34,7 @@ pub(crate) fn run(quiet: bool) -> CliResult<()> {
             println!("{text}");
         }
     };
-    let client = reqwest::blocking::Client::builder()
-        .user_agent(UA)
-        .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(180))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = crate::github::client(Duration::from_secs(180))?;
     let get = |name: &str| -> CliResult<Vec<u8>> {
         retrying(3, || fetch(&client, name))
     };

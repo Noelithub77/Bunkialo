@@ -37,7 +37,7 @@ pub(super) fn resolve(network: &Network, host: &str, deadline: Instant) -> CliRe
     ))
 }
 
-fn query(
+pub(crate) fn query(
     local: Ipv4Addr,
     server: SocketAddr,
     interface: Option<&str>,

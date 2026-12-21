@@ -3,7 +3,7 @@ mod connectivity;
 mod daemon;
 #[cfg(unix)]
 mod log;
-mod dns;
+pub(crate) mod dns;
 mod network;
 mod watch;
 

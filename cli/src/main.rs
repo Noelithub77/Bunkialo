@@ -5,6 +5,7 @@ mod cli;
 mod common;
 mod data;
 mod desktop;
+mod github;
 mod lms;
 mod login;
 mod store;

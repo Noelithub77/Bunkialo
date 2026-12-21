@@ -5,7 +5,7 @@
 
 pub(crate) mod literal;
 
-use crate::common::{cache_dir, config_dir, CliResult, UA};
+use crate::common::{cache_dir, config_dir, CliResult};
 use literal::{Module, Value};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as Json};
@@ -46,11 +46,7 @@ fn refresh(name: &str, dir: &PathBuf) -> CliResult<()> {
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let target = dir.join(name);
     let etag_path = dir.join(format!("{name}.etag"));
-    let client = reqwest::blocking::Client::builder()
-        .user_agent(UA)
-        .timeout(Duration::from_secs(10))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = crate::github::client(Duration::from_secs(10))?;
     let mut request = client.get(format!("{RAW}{name}"));
     if target.exists() {
         if let Ok(etag) = fs::read_to_string(&etag_path) {
