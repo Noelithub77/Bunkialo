@@ -1,7 +1,7 @@
 import type { AcademicEvent, AcademicEventCategory, AcademicTermInfo, LiveCard, LivePicture, TimelineEvent, TimetableSlot } from "@/types";
-import type { DayMenu, MealType } from "@/data/mess";
-import { mealSummary } from "./dishes";
-import { dayPicture } from "./pictures";
+import type { DayMenu, Meal, MealType } from "@/data/mess";
+import { dishPhoto, mealHighlights } from "./dishes";
+import { dayPicture, menuPicture } from "./pictures";
 import { CAMPUS_UTC_OFFSET_MINUTES } from "@/widgets/data";
 
 const MINUTE = 60_000;
@@ -63,6 +63,15 @@ export interface LivePlanInput {
   walk: (slot: TimetableSlot, previous: TimetableSlot | null) => { text: string; detail: string; picture: LivePicture } | null;
 }
 
+/** Meals that fit a gap between two classes. They never show before the first class or after the last. */
+function mealsBetween(free: number, start: number, day: number, menus: DayMenu[]): { meal: Meal; opens: number; closes: number }[] {
+  return (menus.find((menu) => menu.day === day)?.meals ?? [])
+    .map((meal) => ({
+      meal, opens: Math.max(free, minuteOf(meal.startTime)), closes: Math.min(start - LEAD_MINUTES, minuteOf(meal.endTime)),
+    }))
+    .filter(({ opens, closes }) => closes - opens >= SHORTEST_MEAL_MINUTES);
+}
+
 function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
   const date = isoDate(midnight);
   if (!input.classDay(date)) return [];
@@ -93,9 +102,11 @@ function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
     const color = input.color(slot);
     const walk = input.walk(slot, previous);
     const shared = { title, color, before: `Starts ${clock(start)}`, during: `Ends ${clock(end)}` };
+    const meals = previous ? mealsBetween(minuteOf(previous.endTime), start, day, input.meals) : [];
     const cards: LiveCard[] = [{
+      // Between classes with a meal, the next class counts down from the start of the break.
       ...shared, id: `class:${date}:${slot.id}`, kind: "class", text: roomName(slot),
-      from: at(start - (walk ? 0 : LEAD_MINUTES)), start: at(start), end: at(end), link: "timetable",
+      from: at(meals[0]?.opens ?? start - (walk ? 0 : LEAD_MINUTES)), start: at(start), end: at(end), link: "timetable",
       photo: input.photo(slot),
     }];
     if (walk) {
@@ -105,18 +116,15 @@ function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
         link: `campus-map?room=${encodeURIComponent(slot.room ?? "")}`, action: "Open map",
       });
     }
-    // Meals show only in a gap between two classes, never before the first or after the last.
-    if (!previous) return cards;
-    const free = minuteOf(previous.endTime);
-    for (const meal of input.meals.find((menu) => menu.day === day)?.meals ?? []) {
-      const opens = Math.max(free, minuteOf(meal.startTime));
-      const closes = Math.min(start - LEAD_MINUTES, minuteOf(meal.endTime));
-      if (closes - opens < SHORTEST_MEAL_MINUTES) continue;
-      const { dish, sides } = mealSummary(meal.items);
+    for (const { meal, opens, closes } of meals) {
+      const { dish, sides } = mealHighlights(meal);
+      const photo = dishPhoto(dish);
       cards.push({
-        id: `meal:${date}:${meal.type}`, kind: "meal", title: dish, text: sides,
+        id: `meal:${date}:${meal.type}`, kind: "meal", title: `${meal.name} menu`, text: [dish, ...sides].join(", "),
         from: at(opens), start: at(opens), end: at(closes), color: input.mealColors[meal.type],
-        before: "", during: `Class ${clock(start)}`, countTo: at(start), link: "mess",
+        before: "", during: `Until ${clock(minuteOf(meal.endTime))}`, link: "mess",
+        // The picture names the dishes, so the line above it stays empty.
+        ...(photo && { picture: menuPicture(dish, sides, photo), detail: "" }),
       });
     }
     return cards;

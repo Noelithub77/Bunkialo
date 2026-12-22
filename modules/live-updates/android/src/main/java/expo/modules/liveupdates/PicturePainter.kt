@@ -1,19 +1,26 @@
 package expo.modules.liveupdates
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import org.json.JSONObject
+import java.io.IOException
 
 private const val PICTURE_WIDTH = 1080
 private const val PHOTO_WIDTH = 192
+private const val BADGE_WIDTH = 96
 
 /** The saved photo beside a card. */
 internal fun cardPhoto(card: LiveCard): Bitmap? {
@@ -29,13 +36,46 @@ internal fun cardPhoto(card: LiveCard): Bitmap? {
   return Bitmap.createBitmap(photo, (photo.width - square) / 2, 0, square, square)
 }
 
-/** Paints a LivePicture (SVG paths and labels) for a notification. */
-internal fun paintPicture(picture: JSONObject): Bitmap {
+/** The right end of a wide picture, where a photo sits, for the closed card. */
+internal fun thumbnail(picture: Bitmap): Bitmap {
+  val side = minOf(picture.width, picture.height)
+  return Bitmap.createBitmap(picture, picture.width - side, 0, side, side)
+}
+
+/** A small round marker that rides on the progress line. */
+internal fun badge(context: Context, glyph: Int, color: Int): IconCompat {
+  val bitmap = createBitmap(BADGE_WIDTH, BADGE_WIDTH)
+  val canvas = Canvas(bitmap)
+  val half = BADGE_WIDTH / 2f
+  canvas.drawCircle(half, half, half, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+  val inset = BADGE_WIDTH / 5
+  ContextCompat.getDrawable(context, glyph)?.mutate()?.apply {
+    // Course colours are light, so their glyph is dark. The resting marker is dark, so its glyph is light.
+    setTint(if (ColorUtils.calculateLuminance(color) > 0.2) Color.BLACK else Color.WHITE)
+    setBounds(inset, inset, BADGE_WIDTH - inset, BADGE_WIDTH - inset)
+    draw(canvas)
+  }
+  return IconCompat.createWithBitmap(bitmap)
+}
+
+private fun shippedPhoto(context: Context, name: String): Bitmap? = try {
+  context.assets.open("meals/$name.webp").use(BitmapFactory::decodeStream)
+} catch (_: IOException) {
+  null
+}
+
+/** Paints a LivePicture (a photo, SVG paths and labels) for a notification. */
+internal fun paintPicture(context: Context, picture: JSONObject): Bitmap {
   val width = picture.getDouble("width").toFloat()
   val scale = PICTURE_WIDTH / width
   val bitmap = createBitmap(PICTURE_WIDTH, (picture.getDouble("height") * scale).toInt())
   val canvas = Canvas(bitmap)
   canvas.drawColor(Color.BLACK)
+  if (picture.has("photo")) {
+    shippedPhoto(context, picture.getString("photo"))?.let {
+      canvas.drawBitmap(it, null, Rect(0, 0, bitmap.width, bitmap.height), Paint(Paint.FILTER_BITMAP_FLAG))
+    }
+  }
   canvas.scale(scale, scale)
   val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     strokeCap = Paint.Cap.ROUND

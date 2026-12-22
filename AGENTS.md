@@ -357,7 +357,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 
 ### Mess Menu
 
-1. Edit meal times and dishes in `src/data/mess.ts`. The CLI reads this file and `src/data/timetable.ts` from GitHub main for laptops (`bunkialo desktop`), with a small parser for their literal style: keep to plain consts, objects, arrays, spreads and simple calls, and run `cargo test --manifest-path cli/Cargo.toml` after a data edit. Wear OS generates its own resource at build time.
+1. To change dishes, meal times or dish photos, follow [`bunkialo-mess-menu`](.agents/skills/bunkialo-mess-menu/SKILL.md). The menu lives in `src/data/mess.ts`. The CLI reads this file and `src/data/timetable.ts` from GitHub main for laptops (`bunkialo desktop`), with a small parser for their literal style: keep to plain consts, objects, arrays, spreads and simple calls, and run `cargo test --manifest-path cli/Cargo.toml` after a data edit. Wear OS generates its own resource at build time.
 2. Helper functions to get current/next meal based on time.
 3. Carousel display for upcoming meals with expandable items.
 4. Daily schedule view with timeline visualization.
@@ -424,9 +424,11 @@ background task uses the same portal check before attempting login.
 - Send the walking map only when a class is outside its usual room. Never send it for the usual room.
 - `src/components/campus-map/walk-picture.ts` draws that map: the stops as one line, then only the floor the walk ends on. The orange room matches the orange tag, so do not name it twice.
 - Check that an assignment is still due before its countdown and drop the card once it is submitted.
+- Lunch shows as two cards, because Android allows no picture on a card with a status bar timer. The next class counts down through the break, and the menu shows its best dish over a photo.
+- Every card uses the Bunkialo logo. A marker on the progress line shows what is happening: walking to class, in class or running out of time.
 - Each card has its own group so Android does not stack them. Swiping a card away keeps it away; "Hide today" clears the day.
 - Never import from `modules/live-updates` in `src`. Use `src/utils/live-updates/native.ts`, which returns null on builds without the module, because updates to older builds carry only `src` and `assets`.
-- Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". A meal card is titled with its best dish, picked in `src/utils/live-updates/dishes.ts`. Meal cards have no picture. Pictures and grouping need expo-notifications 58.1 or later and are ignored before that.
+- Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". Pictures and grouping need expo-notifications 58.1 or later and are ignored before that.
 
 ## Background Tasks & Notifications
 

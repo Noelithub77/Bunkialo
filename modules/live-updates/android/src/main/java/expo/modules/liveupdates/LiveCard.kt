@@ -13,7 +13,6 @@ internal data class LiveCard(
   val from: Long,
   val start: Long,
   val end: Long,
-  val countTo: Long,
   val title: String,
   val text: String,
   val detail: String?,
@@ -28,7 +27,7 @@ internal data class LiveCard(
 ) {
   val isDeadline get() = kind == "deadline"
   /** Pinned cards count down in place. The others are ordinary notifications with a big picture. */
-  val isPinned get() = kind == "class" || kind == "meal" || kind == "deadline"
+  val isPinned get() = kind == "class" || kind == "deadline"
   /** The way to another room is worth a sound. */
   val isAlert get() = kind == "walk"
 }
@@ -69,7 +68,6 @@ internal object LivePlan {
         from = card.getLong("from"),
         start = card.getLong("start"),
         end = card.getLong("end"),
-        countTo = card.optLong("countTo", card.getLong("end")),
         title = card.getString("title"),
         text = card.getString("text"),
         detail = if (card.has("detail")) card.getString("detail") else null,

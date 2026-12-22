@@ -27,9 +27,11 @@ const plan = (input: Partial<LivePlanInput>) => buildLivePlan({
 test("a meal shows only in a gap between classes and leaves time for the next one", () => {
   const cards = plan({ slots: [slot("a", "11:00", "12:20", "AB-211"), slot("b", "14:30", "15:25", "AB-211")] });
   expect(cards.map(({ id }) => id)).toEqual([
-    "morning:2026-12-22", "class:2026-12-22:a", "meal:2026-12-22:lunch", "class:2026-12-22:b",
+    "morning:2026-12-22", "class:2026-12-22:a", "class:2026-12-22:b", "meal:2026-12-22:lunch",
   ]);
-  expect(cards[2]).toMatchObject({ from: at("12:20"), end: at("14:15"), during: "Class 2:30 pm", countTo: at("14:30") });
+  expect(cards[3]).toMatchObject({ from: at("12:20"), end: at("14:15"), during: "Until 2:30 pm" });
+  // The next class counts down through the break, so the status bar keeps its timer beside the menu.
+  expect(cards[2]).toMatchObject({ from: at("12:20"), start: at("14:30") });
   expect(plan({ slots: [slot("a", "11:00", "11:55", "AB-211")] }).map(({ kind }) => kind)).toEqual(["morning", "class"]);
 });
 

@@ -5,6 +5,8 @@ export type LiveCardKind = "morning" | "class" | "walk" | "meal" | "deadline";
 export interface LivePicture {
   width: number;
   height: number;
+  /** A photo shipped with the native module, drawn behind everything. */
+  photo?: string;
   shapes: { d: string; fill?: string; stroke?: string; width?: number; dash?: number }[];
   /** Labels get a dark edge so they read over a drawing, unless they are plain. */
   labels: { x: number; y: number; text: string; size: number; color: string; align?: "left" | "center" | "right"; plain?: boolean }[];
@@ -17,8 +19,6 @@ export interface LiveCard {
   from: number;
   start: number;
   end: number;
-  /** What the countdown runs to after the start, when it is not the end of the card. */
-  countTo?: number;
   title: string;
   text: string;
   /** Replaces the text while the picture is open. */

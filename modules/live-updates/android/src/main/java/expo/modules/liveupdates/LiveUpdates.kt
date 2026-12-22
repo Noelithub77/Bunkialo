@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
@@ -25,6 +26,7 @@ private const val WALK_CHANNEL = "class-walk"
 private const val NOTIFICATION_ID = 5810
 private const val MINUTE = 60_000L
 private const val PROGRESS_STEPS = 100
+private const val BADGE_REST = 0xFF55555F.toInt()
 
 /** Shows the card for this moment from the saved plan, then sleeps until the next change. */
 internal object LiveUpdates {
@@ -81,12 +83,11 @@ internal object LiveUpdates {
     )
   }
 
-  private fun icon(kind: String) = when (kind) {
-    "walk" -> R.drawable.live_walk
-    "morning" -> R.drawable.live_class
-    "meal" -> R.drawable.live_meal
-    "deadline" -> R.drawable.live_deadline
-    else -> R.drawable.live_class
+  /** The app's own notification logo, which expo-notifications names in the manifest. */
+  private fun logo(context: Context): Int {
+    val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+    val logo = info.metaData?.getInt("expo.modules.notifications.default_notification_icon") ?: 0
+    return if (logo != 0) logo else R.drawable.live_class
   }
 
   private fun open(context: Context, card: LiveCard): PendingIntent = PendingIntent.getActivity(
@@ -105,7 +106,7 @@ internal object LiveUpdates {
     val started = now >= card.start
     val color = Color.parseColor(card.color)
     val builder = NotificationCompat.Builder(context, if (card.isAlert) WALK_CHANNEL else LIVE_CHANNEL)
-      .setSmallIcon(icon(card.kind))
+      .setSmallIcon(logo(context))
       .setColor(color)
       .setContentTitle(card.title)
       .setContentText(card.text)
@@ -117,8 +118,8 @@ internal object LiveUpdates {
       // Its own group, or Android folds a countdown and a class into one closed stack.
       .setGroup(card.id)
       // The system counts down to this time by itself, in the card and in the status bar chip.
-      .setShowWhen(card.kind != "morning")
-      .setWhen(if (started) card.countTo else card.start)
+      .setShowWhen(card.kind != "morning" && card.kind != "meal")
+      .setWhen(if (started) card.end else card.start)
       .setTimeoutAfter(card.end - now)
     if (card.action != null) builder.addAction(0, card.action, open(context, card))
     if (!card.isDeadline) builder.addAction(0, "Hide today", tell(context, ACTION_HIDE_TODAY, card))
@@ -126,8 +127,8 @@ internal object LiveUpdates {
     if (!card.isPinned) {
       builder.setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_REMINDER)
       card.picture?.let {
-        val picture = paintPicture(it)
-        builder.setLargeIcon(picture).setStyle(
+        val picture = paintPicture(context, it)
+        builder.setLargeIcon(thumbnail(picture)).setStyle(
           NotificationCompat.BigPictureStyle().bigPicture(picture)
             .bigLargeIcon(null as android.graphics.Bitmap?).setSummaryText(card.detail ?: card.text),
         )
@@ -138,17 +139,18 @@ internal object LiveUpdates {
     cardPhoto(card)?.let(builder::setLargeIcon)
     builder.setOngoing(true).setRequestPromotedOngoing(true).setCategory(NotificationCompat.CATEGORY_PROGRESS)
     if (card.isDeadline) builder.setUsesChronometer(true).setChronometerCountDown(true)
-    if (started) {
-      val progress = ((now - card.start) * PROGRESS_STEPS / (card.end - card.start)).toInt().coerceIn(0, PROGRESS_STEPS)
-      if (Build.VERSION.SDK_INT >= 36) {
-        builder.setStyle(
-          NotificationCompat.ProgressStyle()
-            .addProgressSegment(NotificationCompat.ProgressStyle.Segment(PROGRESS_STEPS).setColor(color))
-            .setProgress(progress),
-        )
-      } else {
-        builder.setProgress(PROGRESS_STEPS, progress, false)
-      }
+    // Before class the line runs through the break toward it. After that it runs through the class.
+    val (from, to) = if (started) card.start to card.end else card.from to card.start
+    val progress = ((now - from) * PROGRESS_STEPS / (to - from).coerceAtLeast(1)).toInt().coerceIn(0, PROGRESS_STEPS)
+    if (Build.VERSION.SDK_INT >= 36) {
+      val style = NotificationCompat.ProgressStyle()
+        .addProgressSegment(NotificationCompat.ProgressStyle.Segment(PROGRESS_STEPS).setColor(color))
+        .setProgress(progress)
+        .setProgressTrackerIcon(badge(context, if (card.isDeadline) R.drawable.live_deadline else if (started) R.drawable.live_class else R.drawable.live_walk, color))
+      if (!started) style.setProgressEndIcon(badge(context, R.drawable.live_class, BADGE_REST))
+      builder.setStyle(style)
+    } else {
+      builder.setProgress(PROGRESS_STEPS, progress, false)
     }
     return builder.build()
   }
@@ -184,7 +186,7 @@ internal object LiveUpdates {
     // Sound and LMS checks must happen on time. A silent card only matters once the phone is awake.
     val wake = cards.flatMap { card -> card.checks + if (card.isAlert) listOf(card.from) else emptyList() }
     val quiet = cards.flatMap { listOf(it.from, it.start, it.end) } +
-      if (showing.any { it.isPinned && it.start <= now }) listOf(now + 5 * MINUTE) else emptyList()
+      if (showing.any { it.isPinned }) listOf(now + 5 * MINUTE) else emptyList()
     setAlarm(context, 5811, AlarmManager.RTC_WAKEUP, wake.filter { it > now }.minOrNull(), now)
     setAlarm(context, 5812, AlarmManager.RTC, quiet.filter { it > now }.minOrNull(), now)
   }
