@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+def backgroundTaskVersion = new groovy.json.JsonSlurper()
+  .parse(new File(rootDir, '../node_modules/expo-background-task/package.json')).version
+
+group = 'com.codialo'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.liveupdates'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  implementation 'androidx.core:core-ktx:1.17.0'
+  implementation 'androidx.work:work-runtime-ktx:2.10.5'
+  // Expo ships this library prebuilt, so it is not a Gradle project. The app already includes it.
+  compileOnly "host.exp.exponent:expo.modules.backgroundtask:$backgroundTaskVersion"
+}

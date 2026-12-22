@@ -1,12 +1,32 @@
+import LiveUpdates from "@/utils/live-updates/native";
 import { COLLEGE_URL } from "@/constants/dashboard";
 import { CampusMapBanner, CampusMapPopupContent } from "@/components/dashboard/popup/campus-map-popup";
+import { LiveUpdatesBanner } from "@/components/dashboard/popup/live-updates-popup";
 import { AllpyqLaunchPopupContent } from "@/components/dashboard/popup/allpyq-launch-popup-content";
 import { ReleasePopupContent } from "@/components/dashboard/popup/release-popup-content";
 import { StarHero } from "@/components/dashboard/popup/star-hero";
 import { Colors } from "@/constants/theme";
 import type { PopupNotice } from "@/types";
 
+// Only builds with the native cards can offer them.
+const liveUpdatesNotice: PopupNotice[] = LiveUpdates
+  ? [{
+      id: "live-updates-2026-12",
+      title: "Your class, always in view",
+      description: "See the room and time left without opening the app. It also counts down the last 30 minutes of anything you haven't submitted.",
+      timestamp: "2026-12-23T12:00:00+05:30",
+      iconColor: Colors.accent,
+      isImportant: true,
+      ctaLabel: "Turn on",
+      ctaAction: "enable-live-updates",
+      ctaTint: true,
+      closeButton: true,
+      banner: LiveUpdatesBanner,
+    }]
+  : [];
+
 export const POPUP_NOTICES: PopupNotice[] = [
+  ...liveUpdatesNotice,
   {
     id: "campus-map-2026-12",
     title: "Find any cabin",

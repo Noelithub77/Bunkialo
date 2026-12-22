@@ -14,6 +14,7 @@ export * from "./widget";
 export * from "./bunk";
 export * from "./calendar";
 export * from "./campus-map";
+export * from "./live-update";
 export * from "./common";
 export * from "./dashboard";
 export * from "./desktop";

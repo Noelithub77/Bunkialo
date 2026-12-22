@@ -14,6 +14,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Toast } from "@/components/shared/ui/molecules/toast";
 import { PillButton } from "@/components/ui/pill-button";
 import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
@@ -171,10 +172,17 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
   const hasCta =
     (current.ctaAction === "open-url" && Boolean(current.ctaUrl)) ||
     current.ctaAction === "open-course-feedback" ||
+    current.ctaAction === "enable-live-updates" ||
     current.ctaAction === "open-campus-map";
   const runCta = () => {
     if (current.ctaAction === "open-course-feedback") router.push("/course-feedback");
     else if (current.ctaAction === "open-campus-map") router.push("/campus-map");
+    else if (current.ctaAction === "enable-live-updates") {
+      void import("@/services/live-updates").then(async ({ setLiveUpdates }) => {
+        if (await setLiveUpdates(true)) Toast.show("Live class bar is on", { type: "success" });
+        else Toast.show("Allow notifications for Bunkialo first", { type: "error" });
+      });
+    }
     else if (current.ctaUrl) void Linking.openURL(current.ctaUrl);
     close("cta");
   };

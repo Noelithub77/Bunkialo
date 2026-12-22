@@ -389,7 +389,8 @@ background task uses the same portal check before attempting login.
 2. Background task: `background/wifix-background.ts` (expo-background-task + task manager).
 3. Service: `services/wifix.ts` handles connectivity detection, login/logout, URL normalization.
 4. Store: `stores/wifix-store.ts` for settings; `stores/wifix-log-store.ts` for logs; `components/wifix/wifix-log-modal.tsx` for viewing logs.
-5. Constants: `constants/wifix.ts` presets and defaults; types in `types/wifix.ts`.
+5. Never show raw errors on the dashboard card. Say what happened in plain words and send the cause to the connection log.
+6. Constants: `constants/wifix.ts` presets and defaults; types in `types/wifix.ts`.
 
 ### Wear OS timetable extension
 
@@ -414,6 +415,18 @@ background task uses the same portal check before attempting login.
 6. The Wear OS mess menu is generated from `src/data/mess.ts` by
    `scripts/generate-wear-mess-menu.ts` during Gradle builds. Do not maintain a
    separate hand-edited Android menu JSON.
+
+## Live bar and notification looks
+
+- The live bar is Android only and off by default. Settings and a one-time invite turn it on. It shows the current or next class, the next meal, a deadline's last 30 minutes and a morning summary.
+- `src/utils/live-updates/plan.ts` turns the timetable, mess menu and deadlines into a plan of cards. `modules/live-updates` saves that plan and posts it from alarms, so cards change while the app is closed. Decide what shows in the plan; keep the native side to drawing and timing.
+- Show cards only on class days. A term's `classes` range in `src/data/acad-cal.ts` marks when classes start and end, and holidays switch the day off. Set `classes` for every new term. Without it the live bar stays silent for the whole term.
+- Send the walking map only when a class is outside its usual room. Never send it for the usual room.
+- `src/components/campus-map/walk-picture.ts` draws that map: the stops as one line, then only the floor the walk ends on. The orange room matches the orange tag, so do not name it twice.
+- Check that an assignment is still due before its countdown and drop the card once it is submitted.
+- Each card has its own group so Android does not stack them. Swiping a card away keeps it away; "Hide today" clears the day.
+- Never import from `modules/live-updates` in `src`. Use `src/utils/live-updates/native.ts`, which returns null on builds without the module, because updates to older builds carry only `src` and `assets`.
+- Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies: "Lunch menu", never "Lunch is open". Pictures and grouping need expo-notifications 58.1 or later and are ignored before that.
 
 ## Background Tasks & Notifications
 

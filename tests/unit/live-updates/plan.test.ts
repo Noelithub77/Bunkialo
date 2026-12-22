@@ -1,0 +1,69 @@
+import { expect, test, vi } from "vitest";
+import type { AcademicEvent, TimelineEvent, TimetableSlot } from "@/types";
+import { ACADEMIC_EVENTS, ACADEMIC_TERMS } from "@/data/acad-cal";
+import { MEAL_COLORS, MESS_MENU } from "@/data/mess";
+import { buildLivePlan, isClassDay, type LivePlanInput } from "@/utils/live-updates/plan";
+
+vi.mock("@/constants/theme", () => ({ Colors: { dark: {}, light: {} } }));
+
+const { createWalks } = await import("@/utils/live-updates/walks");
+
+const at = (time: string) => Date.parse(`2026-12-22T${time}:00+05:30`);
+
+// Tuesday 22 December 2026
+const slot = (id: string, startTime: string, endTime: string, room: string): TimetableSlot => ({
+  id, courseId: id, courseName: id, dayOfWeek: 2, startTime, endTime, room, sessionType: "regular",
+});
+const assignment = (timesort: number, modulename = "assign"): TimelineEvent => ({
+  id: 7, name: "Assignment 3 is due", activityname: "Assignment 3", activitystr: "", modulename, instance: 1,
+  eventtype: "due", timestart: timesort, timesort, overdue: false, url: "", purpose: "",
+  course: { id: 1, fullname: "", shortname: "", viewurl: "" }, action: { name: "", url: "", actionable: true },
+});
+const plan = (input: Partial<LivePlanInput>) => buildLivePlan({
+  now: at("08:00"), slots: [], meals: MESS_MENU, mealColors: MEAL_COLORS, due: [], classDay: (date) => date === "2026-12-22",
+  name: ({ courseName }) => courseName, color: () => "#123456", photo: () => undefined, deadlineLink: () => "", walk: () => null, ...input,
+});
+
+test("a meal shows only in a gap between classes and leaves time for the next one", () => {
+  const cards = plan({ slots: [slot("a", "11:00", "12:20", "AB-211"), slot("b", "14:30", "15:25", "AB-211")] });
+  expect(cards.map(({ id }) => id)).toEqual([
+    "morning:2026-12-22", "class:2026-12-22:a", "meal:2026-12-22:lunch", "class:2026-12-22:b",
+  ]);
+  expect(cards[2]).toMatchObject({ from: at("12:20"), end: at("14:15"), during: "Class 2:30 pm", countTo: at("14:30") });
+  expect(plan({ slots: [slot("a", "11:00", "11:55", "AB-211")] }).map(({ kind }) => kind)).toEqual(["morning", "class"]);
+});
+
+test("class days match the 64 teaching days the college calendar numbers", () => {
+  const days = Array.from({ length: 200 }, (_, index) => new Date(Date.UTC(2026, 11, 1 + index)))
+    .filter((day) => day.getUTCDay() % 6 !== 0)
+    .map((day) => day.toISOString().slice(0, 10))
+    .filter((date) => isClassDay(date, ACADEMIC_TERMS, ACADEMIC_EVENTS));
+  expect(days).toHaveLength(64);
+  // Numbered 23, 45 and 53 in the published calendar, around the festivals and Ramzan.
+  expect([days[22], days[44], days[52]]).toEqual(["2027-01-22", "2027-02-25", "2027-03-11"]);
+});
+
+test("a holiday the student adds stops that day's cards", () => {
+  const off: AcademicEvent = { id: "x", title: "Hartal", category: "holiday", date: "2027-01-06", termId: "even-2026-27" };
+  expect(isClassDay("2027-01-06", ACADEMIC_TERMS, [...ACADEMIC_EVENTS, off])).toBe(false);
+});
+
+test("only assignments get a countdown, and only before they are due", () => {
+  const due = at("23:00");
+  expect(plan({ due: [assignment(due / 1000)] })).toMatchObject([{ kind: "deadline", from: at("22:30"), end: due, during: "Due 11 pm" }]);
+  expect(plan({ due: [assignment(due / 1000, "quiz"), assignment(at("07:59") / 1000)] })).toEqual([]);
+});
+
+test("the way is drawn only to a room away from the usual classroom", () => {
+  const home = [slot("a", "09:00", "09:55", "AB-211"), slot("b", "10:00", "10:55", "AB-211")];
+  const away = slot("c", "11:00", "11:55", "BC-304");
+  const same = slot("d", "12:00", "12:55", "BC-304");
+  const back = slot("e", "14:30", "15:25", "AB-211");
+  const walk = createWalks([...home, away, same, back]);
+  expect(walk(home[1], home[0])).toBeNull();
+  expect(walk(back, same)).toBeNull();
+  expect(walk(same, away)).toBeNull();
+  expect(walk(away, home[1])).toMatchObject({
+    text: "BC 304 · New acad, 3rd floor", detail: "Lift down, then the bridge to new acad",
+  });
+});

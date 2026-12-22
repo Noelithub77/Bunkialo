@@ -65,7 +65,6 @@ const palettes = { dark: buildPalette(true), light: buildPalette(false) };
 export const mapPalette = (dark: boolean): MapPalette => (dark ? palettes.dark : palettes.light);
 
 export const MAP_FONT = "ShantellSansBold";
-export const mapFont = { [MAP_FONT]: require("../../../assets/fonts/ShantellSans-Bold.ttf") };
 
 /** Service rooms stay low so cabins and classrooms stand out. */
 export function roomHeight(kind: CampusRoomKind, full: number) {

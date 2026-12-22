@@ -10,6 +10,7 @@ interface SettingsState extends DashboardSettings {
   addReminder: (minutes: number) => void;
   removeReminder: (minutes: number) => void;
   toggleNotifications: (enabled: boolean) => void;
+  setLiveUpdatesEnabled: (enabled: boolean) => void;
   setDevDashboardSyncEnabled: (enabled: boolean) => void;
   setThemePreference: (preference: ThemePreference) => void;
   toggleTheme: () => void;
@@ -24,6 +25,7 @@ const DEFAULT_SETTINGS: DashboardSettings & {
   refreshIntervalMinutes: 30,
   reminders: [30, 10],
   notificationsEnabled: true,
+  liveUpdatesEnabled: false,
   devDashboardSyncEnabled: false,
   themePreference: "system",
   devModeEnabled: false,
@@ -52,6 +54,8 @@ export const useSettingsStore = create<SettingsState>()(
         })),
 
       toggleNotifications: (enabled) => set({ notificationsEnabled: enabled }),
+
+      setLiveUpdatesEnabled: (enabled) => set({ liveUpdatesEnabled: enabled }),
 
       setDevDashboardSyncEnabled: (enabled) =>
         set({ devDashboardSyncEnabled: enabled }),

@@ -31,6 +31,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { DESKTOP_PAIRING_ROUTE } from "@/services/desktop-pairing";
 import { useTimetableAccount } from "@/hooks/use-timetable-account";
 import { useHomeWidgets } from "@/hooks/use-home-widgets";
+import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { useNotificationTaps } from "@/hooks/use-notification-taps";
 import { useAssignmentShareIntent } from "@/hooks/use-assignment-share-intent";
 import { useAssignmentShareStore } from "@/stores/assignment-share-store";
@@ -86,6 +87,7 @@ export default function RootLayout() {
   useAssignmentShareIntent();
   useTimetableAccount();
   useHomeWidgets();
+  useLiveUpdates();
   const colorScheme = useColorScheme();
   const { isLoggedIn, isCheckingAuth, isOffline, checkAuth } = useAuthStore();
   const dashboardHydrated = useDashboardStore((state) => state.hasHydrated);

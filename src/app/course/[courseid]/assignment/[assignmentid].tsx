@@ -394,6 +394,8 @@ export default function AssignmentDetailScreen() {
       setOnlineText("");
       setHasSeededOnlineText(false);
       setShowUpload(false);
+      // Submitted work leaves the due list, which also ends its countdown.
+      void useDashboardStore.getState().fetchDashboard({ silent: true });
       return;
     }
 

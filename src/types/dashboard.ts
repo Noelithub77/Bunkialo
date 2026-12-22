@@ -71,6 +71,8 @@ export interface DashboardSettings {
   refreshIntervalMinutes: number;
   reminders: number[];
   notificationsEnabled: boolean;
+  /** Pinned class, meal and deadline cards. Off until the student asks for them. */
+  liveUpdatesEnabled: boolean;
   devDashboardSyncEnabled: boolean;
   devModeEnabled: boolean;
 }

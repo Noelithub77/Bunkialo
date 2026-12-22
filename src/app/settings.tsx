@@ -53,6 +53,7 @@ export default function SettingsScreen() {
     setRefreshInterval,
     addReminder,
     removeReminder,
+    liveUpdatesEnabled,
     toggleNotifications,
     devDashboardSyncEnabled,
     setDevDashboardSyncEnabled,
@@ -119,6 +120,11 @@ export default function SettingsScreen() {
 
   const handleResetBunks = () => {
     setShowResetBunksModal(true);
+  };
+
+  const handleToggleLiveUpdates = async (enabled: boolean) => {
+    const { setLiveUpdates } = await import("@/services/live-updates");
+    if (!(await setLiveUpdates(enabled))) setShowNotificationPermissionModal(true);
   };
 
   const handleSetRefreshInterval = () => {
@@ -221,9 +227,11 @@ export default function SettingsScreen() {
           <AccountSettingsSection lmsUsername={username} theme={theme} />
           <DashboardSettingsSection
             isTestingNotification={isTestingNotification}
+            liveUpdatesEnabled={liveUpdatesEnabled}
             notificationsEnabled={notificationsEnabled}
             onPressRefreshInterval={handleSetRefreshInterval}
             onTestNotification={handleTestNotification}
+            onToggleLiveUpdates={handleToggleLiveUpdates}
             onToggleNotifications={toggleNotifications}
             refreshIntervalMinutes={refreshIntervalMinutes}
             theme={theme}

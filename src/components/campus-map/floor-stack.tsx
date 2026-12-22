@@ -1,7 +1,7 @@
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { buildings, floors } from "@/data/campus-map";
 import type { CampusFloor, CampusFloorId, CampusPoint, CampusRoute } from "@/types";
-import { block, roundedLine, type Projection } from "@/utils/campus-map/drawing";
+import { roundedLine, type Projection } from "@/utils/campus-map/drawing";
 import { chipCenter, layoutFloors, placeTags, STACK_WIDTH, tagBox } from "@/utils/campus-map/layout";
 import { campusRooms } from "@/utils/campus-map/places";
 import { buildingFloors } from "@/utils/campus-map/route";
@@ -9,9 +9,8 @@ import { Fragment, memo, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { G, Path } from "react-native-svg";
 import { BuildingRail, FloorSlab, LINK_WIDTH, LinkChip, RouteEnds, type LinkDirection } from "./map-marks";
-import { mapPalette, roomHeight, type BlockColors, type MapPalette } from "./palette";
-
-const ROOM_HEIGHT = 24;
+import { mapPalette, roomHeight, type MapPalette } from "./palette";
+import { ROOM_HEIGHT, roomLayers } from "./room-layers";
 
 function linkDirection(from: CampusFloorId, to: CampusFloorId, rightward: boolean): LinkDirection {
   const { building } = floors[from];
@@ -20,7 +19,7 @@ function linkDirection(from: CampusFloorId, to: CampusFloorId, rightward: boolea
   return order.indexOf(to) < order.indexOf(from) ? "up" : "down";
 }
 
-/** One floor of the stack. Rooms of a colour share a path to keep the drawing light. */
+/** One floor of the stack. */
 export const StackFloor = memo(function StackFloor({ floor, project, starts, goals, palette }: {
   floor: CampusFloor;
   project: Projection;
@@ -28,18 +27,9 @@ export const StackFloor = memo(function StackFloor({ floor, project, starts, goa
   goals: string[];
   palette: MapPalette;
 }) {
-  const layers = useMemo(() => {
-    const groups = new Map<BlockColors, { front: string; side: string; top: string }>();
-    for (const [id, , , kind, x, y, width, height] of floor.rooms) {
-      const colors = goals.includes(id) ? palette.goal : starts.includes(id) ? palette.start : palette.blocks[kind];
-      const raised = roomHeight(kind, ROOM_HEIGHT);
-      if (!raised) continue;
-      const { walls: [left, front, right], top } = block(project, { x, y, width, height }, raised, 3.5, 1);
-      const group = groups.get(colors) ?? { front: "", side: "", top: "" };
-      groups.set(colors, { side: group.side + left + right, front: group.front + front, top: group.top + top });
-    }
-    return [...groups];
-  }, [floor, goals, palette, project, starts]);
+  const layers = useMemo(
+    () => roomLayers(floor, project, starts, goals, palette), [floor, goals, palette, project, starts],
+  );
 
   return (
     <G>

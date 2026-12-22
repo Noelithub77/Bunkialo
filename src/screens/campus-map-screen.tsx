@@ -1,7 +1,7 @@
 import { FloorStack } from "@/components/campus-map/floor-stack";
 import { FloorView } from "@/components/campus-map/floor-view";
 import { NearbeCredit } from "@/components/campus-map/nearbe-credit";
-import { mapFont } from "@/components/campus-map/palette";
+import { mapFont } from "@/components/campus-map/map-font";
 import { PlacePicker } from "@/components/campus-map/place-picker";
 import { RoomBar } from "@/components/campus-map/room-bar";
 import { RouteCard, type RouteEnd } from "@/components/campus-map/route-card";
