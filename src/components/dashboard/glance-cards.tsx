@@ -87,6 +87,31 @@ export function ClassGlance({ slot, active, now, onPress }: {
   );
 }
 
+/** A free hour between classes, and an empty classroom to spend it in. */
+export function FreeGlance({ until, next, room, onPress }: {
+  until: number;
+  next: TimetableSlot;
+  room: string | null;
+  onPress: () => void;
+}) {
+  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
+  const alias = useBunkStore((state) => state.courses.find(({ courseId }) => courseId === next.courseId)?.config?.alias);
+  const name = alias || next.courseName;
+  const time = `Free till ${clockText(until)}`;
+  return (
+    <GlanceCard label={`${time}, then ${name}${room ? `. ${room} is empty` : ""}`} glow={Colors.status.success} onPress={onPress}>
+      <Text className="text-[19px] font-bold leading-[22px]" style={{ color: theme.text, letterSpacing: -0.3 }}>{time}</Text>
+      <Text className="mt-1.5 text-[12.5px] font-medium" numberOfLines={2} style={{ color: theme.textSecondary }}>Then {name}</Text>
+      {room ? (
+        <View className="mt-auto flex-row items-center gap-1.5 pt-2">
+          <Ionicons name="walk" size={16} color={theme.text} />
+          <Text className="flex-1 text-[14px] font-semibold" numberOfLines={1} style={{ color: theme.text }}>{room} is empty</Text>
+        </View>
+      ) : null}
+    </GlanceCard>
+  );
+}
+
 export function MealGlance({ meal, active, onPress }: { meal: Meal | null; active: boolean; onPress: () => void }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   if (!meal) {

@@ -3,12 +3,12 @@ import { useClassDay } from "@/hooks/use-class-day";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useMinute } from "@/hooks/use-minute";
 import { teachingDay } from "@/utils/campus-map/free-now";
+import { TEACHING_HOURS } from "@/utils/class-days";
 import { clockText, nowMinute } from "@/utils/clock";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 
-const DAY_START = 9 * 60;
-const DAY_END = 17.5 * 60;
+const { start: DAY_START, end: DAY_END } = TEACHING_HOURS;
 const share = (minute: number) => `${Math.min(100, Math.max(0, ((minute - DAY_START) / (DAY_END - DAY_START)) * 100))}%` as const;
 
 /** Whether a professor is in class, with their teaching day as one line. Hidden outside working hours. */

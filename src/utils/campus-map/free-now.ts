@@ -41,8 +41,8 @@ export interface FreeRoom {
   until: number | null;
 }
 
-/** Timetabled classrooms with no class for a while, nearest first. Empty outside class hours. */
-export function freeRooms(day: number, minute: number, from: CampusPlace | null): FreeRoom[] {
+/** Timetabled classrooms with no class for a while, nearest first and starting with the one you are in. */
+function emptyRooms(day: number, minute: number, from: CampusPlace | null): FreeRoom[] {
   const today = allPeriods().filter((period) => period.day === day);
   if (!today.some(({ start }) => start <= minute) || !today.some(({ end }) => end > minute)) return [];
   const rooms = new Map<string, CampusPlace>();
@@ -61,9 +61,20 @@ export function freeRooms(day: number, minute: number, from: CampusPlace | null)
   };
   return [...rooms.values()]
     .map((place) => ({ place, until: next.get(place.id) ?? null }))
-    .filter(({ place, until }) => place.id !== from?.id && (until ?? Infinity) - minute >= WORTH_A_WALK_MINUTES)
-    .sort((a, b) => distance(a.place) - distance(b.place) || (b.until ?? Infinity) - (a.until ?? Infinity) ||
+    .filter(({ until }) => (until ?? Infinity) - minute >= WORTH_A_WALK_MINUTES)
+    .sort((a, b) => Number(b.place.id === from?.id) - Number(a.place.id === from?.id) ||
+      distance(a.place) - distance(b.place) || (b.until ?? Infinity) - (a.until ?? Infinity) ||
       a.place.tag.localeCompare(b.place.tag));
+}
+
+/** Other classrooms that are free now, nearest first. Empty outside class hours. */
+export const freeRooms = (day: number, minute: number, from: CampusPlace | null): FreeRoom[] =>
+  emptyRooms(day, minute, from).filter(({ place }) => place.id !== from?.id);
+
+/** Where to sit until a time: the last classroom if it stays empty, else the nearest one that does. */
+export function roomUntil(day: number, minute: number, until: number, lastRoom: string): CampusPlace | null {
+  const rooms = emptyRooms(day, minute, placesFromText(lastRoom)[0] ?? null);
+  return rooms.find((room) => (room.until ?? Infinity) >= until)?.place ?? null;
 }
 
 export type TeachingPeriod = Pick<Period, "start" | "end" | "code" | "room">;

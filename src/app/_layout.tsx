@@ -36,6 +36,7 @@ import { useNotificationTaps } from "@/hooks/use-notification-taps";
 import { useAssignmentShareIntent } from "@/hooks/use-assignment-share-intent";
 import { useAssignmentShareStore } from "@/stores/assignment-share-store";
 import { SHARED_ASSIGNMENT_ROUTE } from "@/utils/assignment-share";
+import { FRIENDS_ROUTE } from "@/utils/free-together";
 import { scheduleIdleTask } from "@/utils/scheduling";
 
 const AttendanceSetupSheet = lazy(() =>
@@ -96,7 +97,7 @@ export default function RootLayout() {
     (state) => state.files.length > 0,
   );
   const pathname = usePathname();
-  const params = useGlobalSearchParams<{ returnTo?: string }>();
+  const params = useGlobalSearchParams<{ returnTo?: string; d?: string }>();
   const isDark = colorScheme === "dark";
   const insets = useSafeAreaInsets();
   const hasNativeEmbeddedIonicons =
@@ -143,11 +144,15 @@ export default function RootLayout() {
           ? SHARED_ASSIGNMENT_ROUTE
           : params.returnTo === DESKTOP_PAIRING_ROUTE
             ? DESKTOP_PAIRING_ROUTE
-            : params.returnTo === "/mess" || params.returnTo === "/timetable"
+            : params.returnTo === "/mess" || params.returnTo === "/timetable" ||
+                params.returnTo?.startsWith(`${FRIENDS_ROUTE}?d=`)
               ? params.returnTo
               : "/(tabs)";
       const publicPath =
-        pathname === "/login" || pathname === DESKTOP_PAIRING_ROUTE;
+        pathname === "/login" ||
+        pathname === DESKTOP_PAIRING_ROUTE ||
+        // A friend's link explains itself before asking anyone to sign in.
+        (pathname === FRIENDS_ROUTE && Boolean(params.d));
       if (isLoggedIn && pathname === "/login") {
         router.replace(returnTo as never);
       } else if (!isLoggedIn && !publicPath) {
@@ -158,7 +163,7 @@ export default function RootLayout() {
         );
       }
     }
-  }, [hasSharedFiles, isCheckingAuth, isLoggedIn, params.returnTo, pathname]);
+  }, [hasSharedFiles, isCheckingAuth, isLoggedIn, params.d, params.returnTo, pathname]);
 
   useEffect(() => {
     if (!fontsReady || isCheckingAuth || !appHydrated) return;
@@ -236,6 +241,24 @@ export default function RootLayout() {
                 />
                 <Stack.Screen
                   name="(fab-group)/more"
+                  options={{
+                    presentation: "modal",
+                    animation: "slide_from_bottom",
+                    gestureEnabled: true,
+                    fullScreenGestureEnabled: true,
+                  }}
+                />
+                <Stack.Screen
+                  name="(fab-group)/friends"
+                  options={{
+                    presentation: "modal",
+                    animation: "slide_from_bottom",
+                    gestureEnabled: true,
+                    fullScreenGestureEnabled: true,
+                  }}
+                />
+                <Stack.Screen
+                  name="(fab-group)/rewind"
                   options={{
                     presentation: "modal",
                     animation: "slide_from_bottom",

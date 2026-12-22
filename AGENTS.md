@@ -48,7 +48,7 @@ app/                    # Expo Router screens
   ├── _layout.tsx      # Root layout, auth routing
   ├── login.tsx        # Login screen
   ├── settings.tsx     # Settings screen
-  ├── (fab-group)/     # FAB modal routes (acad-cal, campus-map, gpa, wifix)
+  ├── (fab-group)/     # Modal routes (acad-cal, campus-map, friends, gpa, more, rewind, wifix)
   ├── faculty/         # Faculty detail page
   │   └── [id].tsx     # Dynamic route for faculty details
   └── (tabs)/
@@ -289,6 +289,7 @@ components/
 
 - Bunk management functionality is part of the `attendance` directory as it's accessed from the Attendance tab
 - Academic Calendar, GPA Calculator, and WiFix are accessed via FAB (Floating Action Button) modal routes
+- Among the tabs, only the dashboard has a floating button. Bunks and Timetable keep their actions behind the options icon in the header. Render `FabMenu` inside its page, never in a `Portal`, so it moves with the page when tabs switch.
 - Modal components are re-exported from the `modals` directory for convenience
 - Theme components (`themed-text.tsx`, `themed-view.tsx`) remain at the root as they're fundamental utilities
 
@@ -354,7 +355,20 @@ Attendance inference remains selectable and is the default for unknown rolls.
 5. The start defaults to the current class, then today's next class, then the most used classroom. Faculty cabins open `/campus-map` with `faculty` and `room` params, and a class's room chip opens it with `room`.
 6. Amber marks only the route and destination. The start is white (dark in light mode). Both ends carry a tag with the name shown in the from/to card, such as "Your classroom" and the professor; plain rings mark only floor changes. A walk between buildings puts new acad behind on the right and old acad in front on the left, as they stand; within a building the higher floor is always drawn higher, whichever way you walk. Arrows on the stairs, lift and bridge chips give the direction. A rail beside each building names it once, with a stop for each floor, and shares its colour with the outlines of that building's floors: mint for new acad, lilac for old acad, blue for Admin. Room colours show the room type. Keep the from/to card and popup button flat, without gradients.
 7. Before a destination is chosen, a row lists classrooms with no class now (`free-now.ts`). It and the "Teaching now" card on faculty pages read every published timetable, so a class or booking outside those is unknown. Both show on class days only.
-8. Run `pnpm exec vitest run tests/unit/utils/campus-map` after a data edit. It checks that every room is reachable and every published classroom is on the map.
+8. In a free hour between classes the dashboard class card says until when you are free and names a classroom that stays empty until then (`roomUntil`). It shows the last classroom when that one is free. The map data loads only then, so it stays out of app start.
+9. Run `pnpm exec vitest run tests/unit/utils/campus-map` after a data edit. It checks that every room is reachable and every published classroom is on the map.
+
+### Free Together
+
+1. `/friends` compares timetables shared by link. `src/utils/free-together.ts` packs the term, a name and class times into the link itself, so there is no server copy. Never add courses, rooms or roll numbers to it.
+2. A link belongs to one term. After a rollover, friends from the old term ask for a new link.
+3. The links open the web app, so `/friends` must stay reachable there without signing in. Deploy the web app before changing the link format.
+
+### Bunkialo Rewind
+
+1. `src/utils/rewind.ts` turns saved attendance into a short story of a semester. Dates decide the term, because the portal's own term ids say nothing about time.
+2. The dashboard offers it for three weeks after classes end, until it is opened. A notice goes out at 6 pm on the last day of classes. More always has it, with "so far" while the semester runs.
+3. Each page holds one idea and is shared as a picture. Keep buttons outside the captured view.
 
 ### Mess Menu
 

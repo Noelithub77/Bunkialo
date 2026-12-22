@@ -4,7 +4,15 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useFeedbackAutofillStore } from "@/stores/feedback-autofill-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
+import { Fragment } from "react";
 import { Pressable, Text, View } from "react-native";
+
+const ROWS = [
+  { route: "/rewind", icon: "play-back-outline", label: "Bunkialo Rewind" },
+  { route: "/friends", icon: "people-outline", label: "Free together" },
+  { route: "/course-feedback", icon: "chatbox-ellipses-outline", label: "Course feedback" },
+  { route: "/acad-cal", icon: "calendar-outline", label: "Academic calendar" },
+] as const;
 
 export default function MoreScreen() {
   const isDark = useColorScheme() === "dark";
@@ -37,47 +45,29 @@ export default function MoreScreen() {
           className="overflow-hidden rounded-2xl border"
           style={{ borderColor: theme.border }}
         >
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/course-feedback")}
-            className="min-h-24 flex-row items-center gap-4 px-5 py-6"
-          >
-            <Ionicons
-              name="chatbox-ellipses-outline"
-              size={26}
-              color={theme.textSecondary}
-            />
-            <Text className="flex-1 text-[18px] font-semibold" style={{ color: theme.text }}>
-              Course feedback
-            </Text>
-            {pendingCount > 0 ? (
-              <View
-                className="flex-row items-center gap-1.5 rounded-full px-2.5 py-1"
-                style={{ backgroundColor: theme.backgroundSecondary }}
+          {ROWS.map(({ route, icon, label }, index) => (
+            <Fragment key={route}>
+              {index > 0 ? <View className="mx-5 h-px" style={{ backgroundColor: theme.border }} /> : null}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push(route)}
+                className="min-h-24 flex-row items-center gap-4 px-5 py-6 active:opacity-70"
               >
-                <View
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: Colors.status.warning }}
-                />
-                <Text className="text-[12px] font-medium" style={{ color: theme.text }}>
-                  {pendingCount} pending
-                </Text>
-              </View>
-            ) : null}
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </Pressable>
-          <View className="mx-5 h-px" style={{ backgroundColor: theme.border }} />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/acad-cal")}
-            className="min-h-24 flex-row items-center gap-4 px-5 py-6"
-          >
-            <Ionicons name="calendar-outline" size={26} color={theme.textSecondary} />
-            <Text className="flex-1 text-[18px] font-semibold" style={{ color: theme.text }}>
-              Academic calendar
-            </Text>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </Pressable>
+                <Ionicons name={icon} size={26} color={theme.textSecondary} />
+                <Text className="flex-1 text-[18px] font-semibold" style={{ color: theme.text }}>{label}</Text>
+                {route === "/course-feedback" && pendingCount > 0 ? (
+                  <View
+                    className="flex-row items-center gap-1.5 rounded-full px-2.5 py-1"
+                    style={{ backgroundColor: theme.backgroundSecondary }}
+                  >
+                    <View className="h-2 w-2 rounded-full" style={{ backgroundColor: Colors.status.warning }} />
+                    <Text className="text-[12px] font-medium" style={{ color: theme.text }}>{pendingCount} pending</Text>
+                  </View>
+                ) : null}
+                <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+              </Pressable>
+            </Fragment>
+          ))}
         </View>
       </View>
     </Container>

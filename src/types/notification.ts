@@ -46,7 +46,7 @@ export interface PortalNotificationPresentation {
   body: string;
 }
 
-export type NotificationGlyph = "absent" | "present" | "deadline" | "task" | "event";
+export type NotificationGlyph = "absent" | "present" | "deadline" | "task" | "event" | "rewind";
 
 /** The small picture beside a notification. Builds before 1.6.0 leave it out. */
 export type NotificationPicture = { color: string } & ({ glyph: NotificationGlyph } | { percent: number });

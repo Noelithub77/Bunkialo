@@ -5,7 +5,7 @@ import { ensureNotificationChannels, sendImmediateNotification } from "@/utils/n
 import { pushPortalNotification } from "@/utils/portal-notification";
 import { Platform } from "react-native";
 
-type NoticeTest = "due" | "submitted" | "present" | "absent" | "shortage" | "dish";
+type NoticeTest = "due" | "submitted" | "present" | "absent" | "shortage" | "dish" | "rewind";
 export type NotificationTest = NoticeTest | LiveSample;
 
 const NOTICES: { value: NoticeTest; label: string }[] = [
@@ -15,6 +15,7 @@ const NOTICES: { value: NoticeTest; label: string }[] = [
   { value: "absent", label: "Marked absent" },
   { value: "shortage", label: "Low attendance" },
   { value: "dish", label: "Favourite dish" },
+  { value: "rewind", label: "Bunkialo Rewind" },
 ];
 const LIVE: { value: LiveSample; label: string }[] = [
   { value: "class", label: "Live bar: in class" },
@@ -25,10 +26,10 @@ const LIVE: { value: LiveSample; label: string }[] = [
   { value: "countdown", label: "Live bar: deadline countdown" },
 ];
 
-/** Only what this phone can show: favourites need Android, and the live bar needs the native cards. */
+/** Only what this phone can show: scheduled notices need Android, and the live bar needs the native cards. */
 export const NOTIFICATION_TESTS: { value: NotificationTest; label: string }[] = [
   ...(LiveUpdates ? LIVE : []),
-  ...NOTICES.filter(({ value }) => value !== "dish" || Platform.OS === "android"),
+  ...NOTICES.filter(({ value }) => (value !== "dish" && value !== "rewind") || Platform.OS === "android"),
 ];
 
 const isLive = (test: NotificationTest): test is LiveSample => LIVE.some(({ value }) => value === test);
@@ -53,6 +54,10 @@ async function notice(test: NoticeTest) {
       return { ...portalNotice("ATTENDANCE_ABSENT", "ICS 221", "You were marked absent in Computer Networks on 2026-12-22."), channelId: "attendance" };
     case "shortage":
       return { ...portalNotice("ATTENDANCE_SHORTAGE", "ICS 221", "Your attendance in Computer Networks is 58%, below the required 65%."), channelId: "attendance" };
+    case "rewind": {
+      const { REWIND_CHANNEL, REWIND_LOOK, rewindText } = await import("./rewind-notice");
+      return { ...rewindText("Odd 2026-27"), channelId: REWIND_CHANNEL.id, ...REWIND_LOOK };
+    }
     case "dish": {
       const { FAVOURITE_LOOK } = await import("./favourite-dishes");
       const { mealPhotoFile } = await import("./meal-photo-files");
@@ -78,6 +83,7 @@ export async function sendTestNotification(test: NotificationTest): Promise<void
     { id: DASHBOARD_NOTIFICATION_CHANNELS.updates, name: "Dashboard updates" },
     { id: "attendance", name: "Attendance" },
     { id: "favourite-dishes", name: "Favourite dishes" },
+    { id: "rewind", name: "Bunkialo Rewind" },
   ]);
   await sendImmediateNotification({ ...content, data: { test: true } });
 }

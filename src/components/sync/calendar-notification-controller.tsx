@@ -36,6 +36,8 @@ export function CalendarNotificationController() {
       });
       const { syncFavouriteDishes } = await import("@/services/favourite-dishes");
       await syncFavouriteDishes();
+      const { syncRewindNotice } = await import("@/services/rewind-notice");
+      await syncRewindNotice();
     };
     const run = () =>
       void sync().catch((error: unknown) =>

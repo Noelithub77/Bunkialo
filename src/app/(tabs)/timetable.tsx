@@ -37,8 +37,8 @@ import {
   Text,
   View,
 } from "react-native";
-import { Portal } from "@/components/ui/portal";
-import { FabMenu } from "@/components/shared/fab-menu";
+import { SelectionModal } from "@/components/modals/selection-modal";
+import { FRIENDS_ROUTE } from "@/utils/free-together";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const colorScheme = useColorScheme();
@@ -67,6 +67,13 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     </Container>
   );
 }
+
+const OPTIONS = [
+  { value: "settings", label: "Batch and sections" },
+  { value: "friends", label: "Free together" },
+  { value: "export", label: "Export to calendar" },
+  { value: "watch", label: "Watch sync" },
+];
 
 function defaultDay(now: Date): DayOfWeek {
   const weekdays = [1, 1, 2, 3, 4, 5, 1] as const;
@@ -139,6 +146,7 @@ export default function TimetableScreen() {
   const needsBatch = published && !timetable.batch;
   const [dismissedAccount, setDismissedAccount] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const batchPrompt = needsBatch && dismissedAccount !== account && params.wear !== "1";
   const pendingChange = changeReviews.find((change) => !even2027.changes?.[change.id]);
   const unresolvedConflictCount = conflicts.filter(
@@ -259,6 +267,13 @@ export default function TimetableScreen() {
     return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
+  const openOption = (option: string | number) => {
+    if (option === "settings") setSettingsOpen(true);
+    else if (option === "friends") router.push(FRIENDS_ROUTE);
+    else if (option === "export") setShowTimetableExport(true);
+    else setShowWearTimetableModal(true);
+  };
+
   const refreshGesture = useDirectionalRefresh(handleRefresh);
 
   return (
@@ -266,7 +281,7 @@ export default function TimetableScreen() {
       <ScrollView
         {...refreshGesture.touchHandlers}
         className="flex-1"
-        contentContainerStyle={{ padding: 16, paddingBottom: 112 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -322,12 +337,12 @@ export default function TimetableScreen() {
             )}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Timetable settings"
-              onPress={() => setSettingsOpen(true)}
+              accessibilityLabel="Timetable options"
+              onPress={() => setOptionsOpen(true)}
               hitSlop={6}
               className="h-11 w-11 items-center justify-center rounded-full active:opacity-60"
             >
-              <Ionicons name="settings-outline" size={21} color={theme.textSecondary} />
+              <Ionicons name="options-outline" size={21} color={theme.textSecondary} />
             </Pressable>
           </View>
         </View>
@@ -407,7 +422,7 @@ export default function TimetableScreen() {
       </ScrollView>
 
       {pendingChange && isFocused && published && !isAttendanceLoading && !refreshing &&
-        !settingsOpen && !batchPrompt && !showSlotConflictModal && !showTimetableExport &&
+        !settingsOpen && !optionsOpen && !batchPrompt && !showSlotConflictModal && !showTimetableExport &&
         !showWearTimetableModal && params.wear !== "1" && (
           <TimetableChangePrompt key={pendingChange.id} change={pendingChange} />
         )}
@@ -428,27 +443,13 @@ export default function TimetableScreen() {
         />
       )}
 
-      {isFocused && (
-        <Portal>
-          <FabMenu
-            icon="menu"
-            items={[
-              {
-                key: "export",
-                label: "Export Timetable (.ics)",
-                icon: "download-outline",
-                onPress: () => setShowTimetableExport(true),
-              },
-              {
-                key: "wear",
-                label: "Watch sync",
-                icon: "watch-outline",
-                onPress: () => setShowWearTimetableModal(true),
-              },
-            ]}
-          />
-        </Portal>
-      )}
+      <SelectionModal
+        visible={optionsOpen}
+        title="Timetable"
+        options={OPTIONS}
+        onClose={() => setOptionsOpen(false)}
+        onSelect={openOption}
+      />
 
       {showTimetableExport && (
         <Suspense fallback={null}>
