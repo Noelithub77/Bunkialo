@@ -33,12 +33,17 @@ const DEFAULT_CAROUSEL_WIDTH = 360;
 const CardSeparator = () => <View style={{ width: CARD_SPACING }} />;
 const currentClassGreen = (isDark: boolean) => (isDark ? "#36D988" : "#14A568");
 
+// A fixed size: an SVG sized in percent keeps its first drawing when the card
+// widens after layout, which leaves a bar beside the glow.
+const GLOW_WIDTH = 184;
+const GLOW_HEIGHT = 144;
+
 function CurrentClassGlow({ isDark }: { isDark: boolean }) {
   const glowId = `class-glow-${useId().replace(/:/g, "")}`;
   const tint = currentClassGreen(isDark);
   return (
-    <View pointerEvents="none" className="absolute right-0 top-0 h-[92%] w-[54%]">
-      <Svg width="100%" height="100%">
+    <View pointerEvents="none" className="absolute right-0 top-0">
+      <Svg width={GLOW_WIDTH} height={GLOW_HEIGHT}>
         <Defs>
           <RadialGradient id={glowId} cx="100%" cy="0%" r="100%">
             <Stop offset="0" stopColor={tint} stopOpacity={isDark ? 0.33 : 0.2} />
@@ -46,7 +51,7 @@ function CurrentClassGlow({ isDark }: { isDark: boolean }) {
             <Stop offset="1" stopColor={tint} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${glowId})`} />
+        <Rect width={GLOW_WIDTH} height={GLOW_HEIGHT} fill={`url(#${glowId})`} />
       </Svg>
     </View>
   );
