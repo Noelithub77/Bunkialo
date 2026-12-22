@@ -195,6 +195,11 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
         })
       : undefined;
 
+  // Announcements sit over the page like other sheets; only a prompt hides it.
+  const backdrop = isAnnouncement(current)
+    ? isDark ? "rgba(0,0,0,0.64)" : "rgba(32,23,14,0.36)"
+    : isDark ? "rgba(0,0,0,0.94)" : "rgba(15,15,15,0.72)";
+
   const card = (
     <View
       testID="announcement-panel"
@@ -319,7 +324,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
           style={{
             position: "absolute",
             inset: 0,
-            backgroundColor: isDark ? "rgba(0,0,0,0.94)" : "rgba(15,15,15,0.72)",
+            backgroundColor: backdrop,
             opacity: progress,
           }}
         >
