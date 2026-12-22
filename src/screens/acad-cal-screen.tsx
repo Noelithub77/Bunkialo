@@ -18,11 +18,10 @@ import type { CalendarEvent, ViewMode } from "@/stores/acad-cal-ui-store";
 import { useAcadCalUIStore } from "@/stores/acad-cal-ui-store";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useIsFocused } from "expo-router";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { useEffect, useMemo } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { Portal } from "@/components/ui/portal";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FabMenu } from "@/components/shared/fab-menu";
 
 const VIEW_MODES: ViewMode[] = ["upnext", "calendar"];
@@ -32,6 +31,7 @@ export default function AcademicCalendarScreen() {
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const isFocused = useIsFocused();
+  const insets = useSafeAreaInsets();
   const today = toISODate(new Date());
 
   const { overrides, customEvents } = useAcademicCalendarStore();
@@ -177,42 +177,39 @@ export default function AcademicCalendarScreen() {
       </ScrollView>
 
       {/* FAB menu */}
-      {isFocused && (
-        <Portal>
-          <FabMenu
-            icon={isEditMode ? "checkmark" : "add"}
-            items={[
-              {
-                key: "export",
-                label: "Export to calendar",
-                icon: "share-outline",
-                onPress: () => openModal({ type: "export" }),
-              },
-              {
-                key: "changes",
-                label: "Changes",
-                icon: "time-outline",
-                onPress: () => openModal({ type: "changes" }),
-              },
-              {
-                key: "edit",
-                label: isEditMode ? "Done editing" : "Edit events",
-                icon: "pencil",
-                tone: isEditMode ? "info" : undefined,
-                onPress: toggleEditMode,
-              },
-              {
-                key: "add",
-                label: "Add event",
-                icon: "add",
-                tone: "success",
-                onPress: () =>
-                  openModal({ type: "event-editor", event: null, mode: "create" }),
-              },
-            ]}
-          />
-        </Portal>
-      )}
+      <FabMenu
+        bottom={insets.bottom + 20}
+        icon={isEditMode ? "checkmark" : "add"}
+        items={[
+          {
+            key: "export",
+            label: "Export to calendar",
+            icon: "share-outline",
+            onPress: () => openModal({ type: "export" }),
+          },
+          {
+            key: "changes",
+            label: "Changes",
+            icon: "time-outline",
+            onPress: () => openModal({ type: "changes" }),
+          },
+          {
+            key: "edit",
+            label: isEditMode ? "Done editing" : "Edit events",
+            icon: "pencil",
+            tone: isEditMode ? "info" : undefined,
+            onPress: toggleEditMode,
+          },
+          {
+            key: "add",
+            label: "Add event",
+            icon: "add",
+            tone: "success",
+            onPress: () =>
+              openModal({ type: "event-editor", event: null, mode: "create" }),
+          },
+        ]}
+      />
 
       {/* modals */}
       <EventEditorModal termId={currentTerm.id} />

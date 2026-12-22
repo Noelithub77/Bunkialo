@@ -5,7 +5,6 @@ import { EventCard } from "@/components/dashboard/event-card";
 import { TimelineSection } from "@/components/dashboard/timeline-section";
 import { UpNextSection } from "@/components/dashboard/up-next-section";
 import { Container } from "@/components/ui/container";
-import { Portal } from "@/components/ui/portal";
 import { WifixQuickAction } from "@/components/wifix/wifix-quick-action";
 import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
@@ -22,7 +21,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { usePortalNotificationStore } from "@/stores/portal-notification-store";
 import { scheduleDeferredTask, scheduleIdleTask } from "@/utils/scheduling";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useFocusEffect, useIsFocused } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import {
   lazy,
   Suspense,
@@ -109,7 +108,6 @@ export default function DashboardScreen() {
   const hasUnreadPortalNotices = usePortalNotificationStore((state) =>
     state.items.some((item) => !item.readAt),
   );
-  const isFocused = useIsFocused();
   const hasAutoRefreshed = useRef(false);
   const hasCompletedInitialRefresh = useRef(false);
   const hasDeferredResourcePrefetch = useRef(false);
@@ -500,11 +498,7 @@ export default function DashboardScreen() {
         </ScrollView>
       </View>
 
-      {isFocused && (
-        <Portal>
-          <FabMenu items={launcherItems} />
-        </Portal>
-      )}
+      <FabMenu items={launcherItems} />
 
       {showDevInfo ? (
         <Suspense fallback={null}>

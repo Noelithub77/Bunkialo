@@ -16,24 +16,29 @@ import {
   formatSyncTime,
 } from "@/utils/attendance-helpers";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useIsFocused } from "expo-router";
 import { haptic } from "@/utils/haptics";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Platform,
   Pressable,
   Text,
   View,
 } from "react-native";
-import { Portal } from "@/components/ui/portal";
-import { FabMenu } from "@/components/shared/fab-menu";
+import { SelectionModal } from "@/components/modals/selection-modal";
+
+const OPTIONS = [
+  { value: "edit", label: "Edit courses" },
+  { value: "add", label: "Add course" },
+  { value: "changes", label: "Changes" },
+  { value: "duty-leave", label: "Export or import duty leave" },
+  { value: "all-bunks", label: "Export or import bunks" },
+];
 
 export default function AttendanceScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
-  const isFocused = useIsFocused();
 
   const {
     courses,
@@ -67,6 +72,19 @@ export default function AttendanceScreen() {
   const attendanceStaleMs = Math.max(5, refreshIntervalMinutes) * 60 * 1000;
 
   const { handleOpenCreateCourse, handleToggleEditMode } = useCourseActions();
+  const [optionsOpen, setOptionsOpen] = useState(false);
+
+  const openOption = (option: string | number) => {
+    if (option === "duty-leave" || option === "all-bunks") {
+      openModal({ type: "bunk-transfer", scope: option });
+      return;
+    }
+    // The rest work on the course list and its sheets.
+    setActiveTab("courses");
+    if (option === "edit") handleToggleEditMode();
+    else if (option === "add") handleOpenCreateCourse();
+    else openModal({ type: "changes" });
+  };
 
   const handleRefresh = useCallback(() => {
     void fetchAttendance();
@@ -250,13 +268,25 @@ export default function AttendanceScreen() {
               )}
             </Pressable>
 
-            <Pressable onPress={() => router.push("/settings")} className="p-2">
-              <Ionicons
-                name="settings-outline"
-                size={20}
-                color={theme.textSecondary}
-              />
-            </Pressable>
+            {isEditMode ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleToggleEditMode}
+                className="rounded-full px-3.5 py-2 active:opacity-70"
+                style={{ backgroundColor: theme.amberSoft }}
+              >
+                <Text className="text-[13px] font-semibold" style={{ color: theme.amberInk }}>Done</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Bunks options"
+                onPress={() => setOptionsOpen(true)}
+                className="p-2"
+              >
+                <Ionicons name="options-outline" size={20} color={theme.textSecondary} />
+              </Pressable>
+            )}
           </View>
         </View>
 
@@ -341,55 +371,13 @@ export default function AttendanceScreen() {
         />
       )}
 
-      {/* FAB - Attendance actions on all subtabs */}
-      {isFocused && (
-        <Portal>
-          <FabMenu
-            icon="menu"
-            items={
-              activeTab === "absences"
-                ? [
-                    {
-                      key: "export-dl",
-                      label: "Export/Import DL",
-                      icon: "swap-horizontal-outline",
-                      onPress: () =>
-                        openModal({ type: "bunk-transfer", scope: "duty-leave" }),
-                    },
-                    {
-                      key: "export-all",
-                      label: "Export/Import all bunks",
-                      icon: "sync-outline",
-                      onPress: () =>
-                        openModal({ type: "bunk-transfer", scope: "all-bunks" }),
-                    },
-                  ]
-                : [
-                    {
-                      key: "changes",
-                      label: "Changes",
-                      icon: "time-outline",
-                      onPress: () => openModal({ type: "changes" }),
-                    },
-                    {
-                      key: "edit",
-                      label: isEditMode ? "Done editing" : "Edit courses",
-                      icon: "pencil",
-                      tone: isEditMode ? "info" : undefined,
-                      onPress: handleToggleEditMode,
-                    },
-                    {
-                      key: "add",
-                      label: "Add course",
-                      icon: "add",
-                      tone: "success",
-                      onPress: handleOpenCreateCourse,
-                    },
-                  ]
-            }
-          />
-        </Portal>
-      )}
+      <SelectionModal
+        visible={optionsOpen}
+        title="Bunks"
+        options={OPTIONS}
+        onClose={() => setOptionsOpen(false)}
+        onSelect={openOption}
+      />
     </Container>
   );
 }

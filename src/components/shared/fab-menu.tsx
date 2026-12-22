@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { haptic } from "@/utils/haptics";
 import { LinearGradient } from "expo-linear-gradient";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { Animated, BackHandler, Platform, Pressable, Text, View } from "react-native";
 import { Colors, Gradients } from "@/constants/theme";
@@ -23,11 +24,11 @@ const ACTION_SIZE = 44;
 
 const lightButton = ["#FFFFFF", "#F0F0F0"] as const;
 
-/** Floating squircle button that fans a labelled list upwards. Rows run top to bottom. */
+/** Floating squircle button that fans a labelled list upwards. Rows run top to bottom. Render it inside its page, so it moves with the page. */
 export function FabMenu({
   items,
   icon = "grid",
-  bottom = 96,
+  bottom = 20,
 }: {
   items: FabMenuItem[];
   icon?: IconName;
@@ -40,9 +41,8 @@ export function FabMenu({
   const [mounted, setMounted] = useState(false);
   const [progress] = useState(() => new Animated.Value(0));
 
-  const toggle = useCallback(
+  const animate = useCallback(
     (next: boolean) => {
-      if (Platform.OS !== "web") haptic(next ? "action" : "selection");
       setOpen(next);
       if (next) setMounted(true);
       Animated.spring(progress, {
@@ -57,6 +57,17 @@ export function FabMenu({
     },
     [progress],
   );
+
+  const toggle = useCallback(
+    (next: boolean) => {
+      if (Platform.OS !== "web") haptic(next ? "action" : "selection");
+      animate(next);
+    },
+    [animate],
+  );
+
+  // The page stays mounted behind other tabs, so an open menu closes when it is left.
+  useFocusEffect(useCallback(() => () => animate(false), [animate]));
 
   useEffect(() => {
     if (!open) return;
