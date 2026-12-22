@@ -56,6 +56,9 @@ export interface Block {
   center: CampusPoint;
 }
 
+export const circle = (x: number, y: number, radius: number) =>
+  `M${x - radius} ${y}a${radius} ${radius} 0 1 0 ${2 * radius} 0a${radius} ${radius} 0 1 0 ${-2 * radius} 0Z`;
+
 type Box = { x: number; y: number; width: number; height: number };
 
 /** A raised room. Zero height gives a flat outline. */

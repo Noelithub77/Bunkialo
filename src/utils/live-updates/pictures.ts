@@ -25,15 +25,3 @@ export function dayPicture(rows: { time: string; name: string; room: string; col
     }),
   };
 }
-
-/** A steaming bowl in the meal's colour. */
-export const mealIcon = (color: string): LivePicture => ({
-  width: 24,
-  height: 24,
-  labels: [],
-  shapes: [
-    { d: "M0 0H24V24H0Z", fill: "#17171B" },
-    { d: "M5 12H19A7 7 0 0 1 5 12Z", stroke: color, width: 1.6 },
-    { d: "M9.500 9q-1-1.500 0-3M14.500 9q-1-1.500 0-3", stroke: color, width: 1.4 },
-  ],
-})

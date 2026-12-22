@@ -426,7 +426,7 @@ background task uses the same portal check before attempting login.
 - Check that an assignment is still due before its countdown and drop the card once it is submitted.
 - Each card has its own group so Android does not stack them. Swiping a card away keeps it away; "Hide today" clears the day.
 - Never import from `modules/live-updates` in `src`. Use `src/utils/live-updates/native.ts`, which returns null on builds without the module, because updates to older builds carry only `src` and `assets`.
-- Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies: "Lunch menu", never "Lunch is open". Pictures and grouping need expo-notifications 58.1 or later and are ignored before that.
+- Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". A meal card is titled with its best dish, picked in `src/utils/live-updates/dishes.ts`. Give a new dish a drawing in `dish-icons.ts`; others fall back to a plain bowl. Pictures and grouping need expo-notifications 58.1 or later and are ignored before that.
 
 ## Background Tasks & Notifications
 

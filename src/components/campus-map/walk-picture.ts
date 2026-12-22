@@ -1,6 +1,6 @@
 import { buildings, floors } from "@/data/campus-map";
 import type { CampusFloorId, CampusLinkKind, CampusPlace, CampusRoute, LivePicture } from "@/types";
-import { bounds, projection, roundedLine, roundedPolygon, STACK_TILT } from "@/utils/campus-map/drawing";
+import { bounds, circle, projection, roundedLine, roundedPolygon, STACK_TILT } from "@/utils/campus-map/drawing";
 import { buildingFloors, findRoute } from "@/utils/campus-map/route";
 import { mapPalette, type MapPalette } from "./palette";
 import { roomLayers } from "./room-layers";
@@ -22,9 +22,6 @@ const pill = (center: number, width: number, height: number) => {
   const straight = width - height;
   return `M${center - straight / 2} ${ROW - radius}h${straight}a${radius} ${radius} 0 0 1 0 ${height}h${-straight}a${radius} ${radius} 0 0 1 0 ${-height}Z`;
 };
-
-const dot = (x: number, y: number, radius: number) =>
-  `M${x - radius} ${y}a${radius} ${radius} 0 1 0 ${2 * radius} 0a${radius} ${radius} 0 1 0 ${-2 * radius} 0Z`;
 
 /** The walk as a line in the colours of its buildings, with a stop for each lift, stairs or bridge. */
 function stopRow({ legs, links }: CampusRoute, from: string, to: string, palette: MapPalette): Pick<LivePicture, "shapes" | "labels"> {
@@ -56,7 +53,7 @@ function stopRow({ legs, links }: CampusRoute, from: string, to: string, palette
       ...legs.map(({ floor }, index) => ({
         d: `M${xs[index]} ${ROW}L${xs[index + 1]} ${ROW}`, stroke: palette.buildings[floors[floor].building], width: 4.5,
       })),
-      { d: dot(left, ROW, 5.5), fill: palette.hollow, stroke: palette.start.top, width: 3 },
+      { d: circle(left, ROW, 5.5), fill: palette.hollow, stroke: palette.start.top, width: 3 },
       ...stops.map(({ x, width }) => ({
         d: pill(x, width, 23), fill: palette.blocks.stairs.top, stroke: palette.hollow, width: 4,
       })),
@@ -128,7 +125,7 @@ export function walkPicture(from: CampusPlace, to: CampusPlace): { text: string;
   ];
 
   // Without a lift or bridge the walk starts at a room on this floor, which is already white.
-  if (route.links.length) shapes.push({ d: dot(...project(...leg.points[0], 2), 5), fill: palette.start.top, stroke: palette.hollow, width: 2 });
+  if (route.links.length) shapes.push({ d: circle(...project(...leg.points[0], 2), 5), fill: palette.start.top, stroke: palette.hollow, width: 2 });
   const row = stopRow(route, from.tag, to.tag, palette);
 
   return {

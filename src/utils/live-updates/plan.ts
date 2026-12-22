@@ -1,6 +1,8 @@
 import type { AcademicEvent, AcademicEventCategory, AcademicTermInfo, LiveCard, LivePicture, TimelineEvent, TimetableSlot } from "@/types";
 import type { DayMenu, MealType } from "@/data/mess";
-import { dayPicture, mealIcon } from "./pictures";
+import { dishIcon } from "./dish-icons";
+import { mealSummary } from "./dishes";
+import { dayPicture } from "./pictures";
 import { CAMPUS_UTC_OFFSET_MINUTES } from "@/widgets/data";
 
 const MINUTE = 60_000;
@@ -111,10 +113,11 @@ function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
       const opens = Math.max(free, minuteOf(meal.startTime));
       const closes = Math.min(start - LEAD_MINUTES, minuteOf(meal.endTime));
       if (closes - opens < SHORTEST_MEAL_MINUTES) continue;
+      const { dish, sides } = mealSummary(meal.items);
       cards.push({
-        id: `meal:${date}:${meal.type}`, kind: "meal", title: `${meal.name} menu`, text: meal.items.slice(0, 4).join(", "),
+        id: `meal:${date}:${meal.type}`, kind: "meal", title: dish, text: sides,
         from: at(opens), start: at(opens), end: at(closes), color: input.mealColors[meal.type],
-        before: "", during: `Class ${clock(start)}`, countTo: at(start), link: "mess", icon: mealIcon(input.mealColors[meal.type]),
+        before: "", during: `Class ${clock(start)}`, countTo: at(start), link: "mess", icon: dishIcon(dish),
       });
     }
     return cards;
