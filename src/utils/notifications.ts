@@ -1,8 +1,14 @@
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
+import { File, Paths } from "expo-file-system";
 import { Platform } from "react-native";
 import { zustandStorage } from "@/stores/storage";
+import type { NotificationLook, NotificationPicture } from "@/types";
+import { drawNotificationPicture } from "./notification-picture";
 import type { NotificationChannelConfig } from "./notifications.types";
+
+export const REMINDER_CATEGORY = "bunkialoReminder";
+export const REMIND_LATER = "remindLater";
 
 const NOTIFICATION_PERMISSIONS_ASKED = "notification_permissions_asked";
 
@@ -65,6 +71,11 @@ export const initializeNotifications = async (): Promise<void> => {
       { id: "default", name: "Default" },
       { id: "attendance", name: "Attendance updates" },
     ]);
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationCategoryAsync(REMINDER_CATEGORY, [
+        { identifier: REMIND_LATER, buttonTitle: "Remind me later", options: { opensAppToForeground: true } },
+      ]);
+    }
 
     const hasAsked = await zustandStorage.getItem(
       NOTIFICATION_PERMISSIONS_ASKED,
@@ -83,7 +94,26 @@ export const initializeNotifications = async (): Promise<void> => {
   return initializeNotificationsPromise;
 };
 
-export const scheduleDateNotification = async (params: {
+const pictureFile = (picture: NotificationPicture): string | undefined => {
+  const subject = "percent" in picture ? `ring${Math.round(picture.percent)}` : picture.glyph;
+  try {
+    const file = new File(Paths.cache, `notification-v1-${subject}-${picture.color.slice(1).toLowerCase()}.png`);
+    if (!file.exists) file.write(drawNotificationPicture(picture));
+    return file.uri;
+  } catch {
+    // The text matters more than its picture.
+    return undefined;
+  }
+};
+
+const lookContent = ({ color, group, picture, snooze }: NotificationLook) => ({
+  color,
+  threadIdentifier: group,
+  image: picture && Platform.OS === "android" ? pictureFile(picture) : undefined,
+  categoryIdentifier: snooze ? REMINDER_CATEGORY : undefined,
+});
+
+export const scheduleDateNotification = async (params: NotificationLook & {
   identifier?: string;
   body: string;
   channelId?: string;
@@ -97,6 +127,7 @@ export const scheduleDateNotification = async (params: {
       title: params.title,
       body: params.body,
       data: params.data,
+      ...lookContent(params),
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -106,7 +137,7 @@ export const scheduleDateNotification = async (params: {
   });
 };
 
-export const sendImmediateNotification = async (params: {
+export const sendImmediateNotification = async (params: NotificationLook & {
   identifier?: string;
   body: string;
   channelId?: string;
@@ -119,6 +150,7 @@ export const sendImmediateNotification = async (params: {
       title: params.title,
       body: params.body,
       data: params.data,
+      ...lookContent(params),
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,

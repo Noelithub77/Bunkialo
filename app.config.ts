@@ -170,6 +170,8 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
         "expo-notifications",
         {
           defaultChannel: "default",
+          icon: "./assets/images/notification-icon.png",
+          color: "#FFB930",
         },
       ],
       [

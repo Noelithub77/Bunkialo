@@ -13,7 +13,9 @@ import {
   DASHBOARD_NOTIFICATION_STORAGE_KEY,
   LEGACY_DASHBOARD_NOTIFICATION_STORAGE_KEY,
 } from "@/constants/dashboard";
-import type { AcademicEvent, TimelineEvent } from "@/types";
+import { resolveDashboardEventRoute } from "@/course/utils/event-route";
+import type { AcademicEvent, NotificationLook, TimelineEvent } from "@/types";
+import { extractCourseName } from "@/utils/course-name";
 import {
   cancelNotificationRequests,
   ensureNotificationChannels,
@@ -48,10 +50,15 @@ type ReminderEvent = {
   data: Record<string, unknown>;
   id: string;
   startAt: number;
-  title: string;
+  title: (minutesBefore: number) => string;
+  look: NotificationLook;
   reminderMinutes?: number[];
   type: "academic-calendar-reminder" | "dashboard-reminder";
 };
+
+const DEADLINE_COLOR = "#FF7A6B";
+const EVENT_COLOR = "#B5A1DB";
+const TASK_COLOR = "#AE9CF0";
 
 const EMPTY_NOTIFICATION_STATE: DashboardNotificationState = {
   seenUpcomingSignatures: [],
@@ -61,27 +68,48 @@ const EMPTY_NOTIFICATION_STATE: DashboardNotificationState = {
 let legacyMigrationPromise: Promise<void> | null = null;
 let notificationSyncQueue: Promise<void> = Promise.resolve();
 
+/** "30 min", "2 hours" or "1 day", whichever says it shortest. */
+export const leadText = (minutes: number): string => {
+  const [size, unit] = minutes % 1440 === 0 ? [1440, "day"] : minutes % 60 === 0 ? [60, "hour"] : [1, "min"];
+  const count = minutes / size;
+  return `${count} ${unit}${unit !== "min" && count !== 1 ? "s" : ""}`;
+};
+
+const dueDay = ({ timesort }: TimelineEvent) =>
+  new Intl.DateTimeFormat("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })
+    .format(new Date(timesort * 1000)).replace(":00", "");
+
+const taskLine = (event: TimelineEvent) =>
+  `${extractCourseName(event.course.fullname || event.course.shortname)} · due ${dueDay(event)}`;
+
+const eventRoute = (event: TimelineEvent): string => {
+  const route = resolveDashboardEventRoute(event);
+  if (route.type === "unresolved") return "/";
+  return `/course/${route.courseId}${route.type === "assignment" ? `/assignment/${route.assignmentId}` : ""}`;
+};
+
 const getReminderSignature = (
   event: ReminderEvent,
   minutesBefore: number,
 ): string =>
-  `${event.type}:${event.id}:${event.startAt}:${minutesBefore}:${notificationIdentifier(JSON.stringify([event.title, event.body(minutesBefore), event.data]))}`;
+  `${event.type}:${event.id}:${event.startAt}:${minutesBefore}:${notificationIdentifier(JSON.stringify([event.title(minutesBefore), event.body(minutesBefore), event.data]))}`;
 
 const toReminderEvents = (
   upcomingEvents: TimelineEvent[],
   academicEvents: AcademicEvent[],
 ): ReminderEvent[] => [
   ...dedupeTimelineEvents(upcomingEvents).map((event) => ({
-    body: (minutesBefore: number) =>
-      `Due in ${minutesBefore} minutes - ${event.course.shortname}`,
+    body: () => extractCourseName(event.course.fullname || event.course.shortname),
     data: {
       eventId: event.id,
+      route: eventRoute(event),
       type: "dashboard-reminder",
       url: event.url,
     },
     id: `${event.id}`,
     startAt: event.timesort * 1000,
-    title: event.activityname,
+    title: (minutesBefore: number) => `${event.activityname} is due in ${leadText(minutesBefore)}`,
+    look: { color: DEADLINE_COLOR, group: "deadlines", picture: { color: DEADLINE_COLOR, glyph: "deadline" }, snooze: true } as const,
     type: "dashboard-reminder" as const,
   })),
   ...academicEvents.flatMap((event) => {
@@ -91,8 +119,13 @@ const toReminderEvents = (
 
     return [
       {
-        body: (minutesBefore: number) =>
-          `${event.deadlineAt ? "Due" : "Starts"} in ${minutesBefore} min${event.location ? ` · ${event.location}` : ""}`,
+        body: (minutesBefore: number) => {
+          // A day without a time has nothing to count down to.
+          const when = event.deadlineAt ? `Due in ${leadText(minutesBefore)}`
+            : event.startAt ? `Starts in ${leadText(minutesBefore)}`
+            : event.category === "holiday" ? "No classes" : "Today";
+          return `${when}${event.location ? ` · ${event.location}` : ""}`;
+        },
         data: {
           calendarUrl: event.calendarUrl,
           route: "/acad-cal",
@@ -101,7 +134,8 @@ const toReminderEvents = (
         },
         id: event.id,
         startAt,
-        title: event.title,
+        title: () => event.title,
+        look: { color: EVENT_COLOR, group: "calendar", picture: { color: EVENT_COLOR, glyph: "event" }, snooze: Boolean(event.deadlineAt ?? event.startAt) } as const,
         reminderMinutes: getCalendarReminderMinutes(event),
         type: "academic-calendar-reminder" as const,
       },
@@ -195,15 +229,12 @@ const buildNewUpcomingNotification = (
   }
 
   if (newUpcomingEvents.length === 1) {
-    return {
-      title: "New upcoming task",
-      body: `${firstEvent.activityname} in ${firstEvent.course.shortname}`,
-    };
+    return { title: `New: ${firstEvent.activityname}`, body: taskLine(firstEvent) };
   }
 
   return {
-    title: `${newUpcomingEvents.length} new upcoming tasks`,
-    body: `Latest: ${firstEvent.activityname} in ${firstEvent.course.shortname}`,
+    title: `${newUpcomingEvents.length} new deadlines`,
+    body: newUpcomingEvents.slice(0, 5).map((event) => `${event.activityname} · ${dueDay(event)}`).join("\n"),
   };
 };
 
@@ -242,9 +273,10 @@ const buildReminderNotifications = async (
       identifier: notificationIdentifier(reminderSignature),
       body: event.body(minutesBefore),
       channelId: DASHBOARD_NOTIFICATION_CHANNELS.reminders,
-      data: { ...event.data, reminderMinutes: minutesBefore },
+      data: { ...event.data, color: event.look.color, dueAt: event.startAt, reminderMinutes: minutesBefore },
       date: scheduledAt,
-      title: event.title,
+      title: event.title(minutesBefore),
+      ...event.look,
     });
     scheduledReminderIds[reminderSignature] = notificationId;
   }
@@ -357,9 +389,13 @@ const runDashboardNotificationsSync = async ({
         channelId: DASHBOARD_NOTIFICATION_CHANNELS.updates,
         data: {
           eventIds: newUpcomingEvents.map((event) => event.id),
+          route: newUpcomingEvents.length === 1 ? eventRoute(newUpcomingEvents[0]) : "/",
           type: "dashboard-update",
         },
         title: summary.title,
+        color: TASK_COLOR,
+        group: "deadlines",
+        picture: { color: TASK_COLOR, glyph: "task" },
       });
     }
   }

@@ -9,7 +9,7 @@ import {
 import type { PortalNotificationPage } from "@/types";
 import { getPortalNotifications } from "./attendance-api";
 import { isNotificationRecent } from "@/utils/notification-inbox";
-import { presentPortalNotification } from "@/utils/portal-notification";
+import { pushPortalNotification } from "@/utils/portal-notification";
 
 let inFlight: Promise<void> | null = null;
 let queue: Promise<void> = Promise.resolve();
@@ -65,7 +65,7 @@ export const syncPortalNotificationsFromPage = (
     for (const item of pending) {
       await sendImmediateNotification({
         identifier: `attendance-portal-${item.id}`,
-        ...presentPortalNotification(
+        ...pushPortalNotification(
           item,
           useAttendanceStore.getState().courses,
         ),

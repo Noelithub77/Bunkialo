@@ -49,7 +49,7 @@ const zlibStored = (raw: Uint8Array): Uint8Array => {
   return new Uint8Array([...blocks, ...uint32(((b << 16) | a) >>> 0)]);
 };
 
-const parseHex = (hex: string): [number, number, number] => {
+export const parseHex = (hex: string): [number, number, number] => {
   const value = /^#[\da-f]{6}$/i.test(hex) ? hex : "#A78BFA";
   const channel = (index: number) => Number.parseInt(value.slice(index, index + 2), 16);
   return [channel(1), channel(3), channel(5)];
@@ -96,6 +96,11 @@ export const encodeWidgetGradient = (
       }
     }
   }
+  return encodeRgbPng(raw, size);
+};
+
+/** Wraps square RGB rows, each led by a zero filter byte, in a PNG file. */
+export const encodeRgbPng = (raw: Uint8Array, size: number): Uint8Array => {
   const header = new Uint8Array([...uint32(size), ...uint32(size), 8, 2, 0, 0, 0]);
   const parts = [
     new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),

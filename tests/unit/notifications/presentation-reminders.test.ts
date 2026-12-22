@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { presentPortalNotification, notificationAppearance } from "@/utils/portal-notification";
+import { classesToRecover, presentPortalNotification, pushPortalNotification, notificationAppearance } from "@/utils/portal-notification";
 import { getCalendarReminderMinutes, getCalendarReminderTime, mergeCalendarReminders } from "@/utils/calendar-reminders";
 import type { AcademicEvent, PortalNotification } from "@/types";
 const notification = (kind: string, title: string, body: string): PortalNotification => ({id:"test",kind,title,body,link:null,createdAt:new Date().toISOString(),readAt:null});
@@ -12,4 +12,12 @@ describe("notification presentation and reminder semantics", () => {
  test("calendar honors explicit deadline and reminders, defaults to 30 minutes", () => {expect(getCalendarReminderTime({...event,deadlineAt:"2026-10-05T13:00:00Z"})).toBe(Date.parse("2026-10-05T13:00:00Z"));expect(getCalendarReminderMinutes(event)).toEqual([30]);expect(getCalendarReminderMinutes({...event,reminderMinutes:[10,60,10,-1,NaN]})).toEqual([60,10]);expect(getCalendarReminderMinutes({...event,reminderMinutes:[]})).toEqual([]);});
  test("hidden and private entries cannot schedule reminders; overrides replace time", () => {expect(mergeCalendarReminders([event,{...event,id:"private",visibility:"private"}],{event:{startAt:"2026-10-06T11:00:00Z"}})).toEqual([{...event,startAt:"2026-10-06T11:00:00Z"}]);expect(mergeCalendarReminders([event],{event:{hidden:true}})).toEqual([]);});
  test("date-only events use campus timezone and tentative/invalid dates stay silent", () => {expect(getCalendarReminderTime({...event,startAt:undefined})).toBe(Date.parse("2026-10-05T09:00:00+05:30"));expect(getCalendarReminderTime({...event,isTentative:true})).toBeNull();expect(getCalendarReminderTime({...event,startAt:"bad"})).toBeNull();});
+});
+test("low attendance says how many classes in a row bring it back", () => {
+  const item = notification("ATTENDANCE_SHORTAGE", "Low attendance \u2014 IHS311 (57.14%)", "Your attendance in Human Resource Management is 57.14%, below the required 65%. Please attend classes to stay exam-eligible.");
+  const course = { courseCode: "IHS311", courseName: "Human Resource Management", attended: 4, totalSessions: 7 };
+  // 4 of 7, then 6 of 9 is the first time it reaches 65%.
+  expect(pushPortalNotification(item, [course])).toMatchObject({ title: "Human Resource Management is at 57%", body: "Attend the next 2 classes to get back to 65%", picture: { percent: 57.14 } });
+  expect(pushPortalNotification(item).body).toBe("You need 65%");
+  expect(classesToRecover(65, 100)).toBeNull();
 });

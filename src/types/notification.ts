@@ -45,3 +45,18 @@ export interface PortalNotificationPresentation {
   title: string;
   body: string;
 }
+
+export type NotificationGlyph = "absent" | "present" | "deadline" | "task" | "event";
+
+/** The small picture beside a notification. Builds before 1.6.0 leave it out. */
+export type NotificationPicture = { color: string } & ({ glyph: NotificationGlyph } | { percent: number });
+
+/** How a notification looks and what it stacks with. */
+export interface NotificationLook {
+  color?: string;
+  picture?: NotificationPicture;
+  /** Notifications with the same group fold into one stack. */
+  group?: string;
+  /** Offers "Remind me later". */
+  snooze?: boolean;
+}

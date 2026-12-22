@@ -1,4 +1,5 @@
 import { webNotificationIdentifier } from "./portal-notification";
+import type { NotificationLook } from "@/types";
 import type { NotificationChannelConfig } from "./notifications.types";
 
 const parsePublicKey = (value: unknown): string => {
@@ -107,7 +108,7 @@ export const initializeNotifications = async (): Promise<void> => {
   }
 };
 
-export const scheduleDateNotification = async (params: {
+export const scheduleDateNotification = async (params: NotificationLook & {
   identifier?: string;
   body: string;
   channelId?: string;
@@ -127,7 +128,7 @@ export const scheduleDateNotification = async (params: {
   return id;
 };
 
-export const sendImmediateNotification = async (params: {
+export const sendImmediateNotification = async (params: NotificationLook & {
   identifier?: string;
   body: string;
   channelId?: string;

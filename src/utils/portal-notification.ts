@@ -4,6 +4,9 @@ import type {
   PortalNotificationPresentation,
 } from "../types";
 import { extractCourseName } from "./course-name";
+import type { NotificationLook } from "../types";
+
+const REQUIRED_PERCENT = 65;
 
 const dateLabel = (date: string): string => {
   const parsed = new Date(`${date}T12:00:00+05:30`);
@@ -56,6 +59,37 @@ export const presentPortalNotification = (
     title: subject ? `${label}: ${subject}` : label,
     body: date ? dateLabel(date) : (percentage ?? ""),
   };
+};
+
+/** How many classes in a row bring attendance back, or null when that is unknown or already met. */
+export const classesToRecover = (attended: number, total: number, required = REQUIRED_PERCENT): number | null => {
+  const missing = required * total - 100 * attended;
+  return total > 0 && missing > 0 ? Math.ceil(missing / (100 - required)) : null;
+};
+
+/** The phone's version of a portal notice: the same facts with the next step, a colour and a picture. */
+export const pushPortalNotification = (
+  item: PortalNotification,
+  courses: Pick<CourseAttendance, "courseCode" | "courseName" | "attended" | "totalSessions">[] = [],
+): PortalNotificationPresentation & NotificationLook => {
+  const shown = presentPortalNotification(item, courses);
+  const { color } = notificationAppearance(item.kind);
+  const look: NotificationLook = { color, group: "attendance" };
+  const percent = Number.parseFloat(/(\d+(?:\.\d+)?)\s*%/.exec(item.body)?.[1] ?? "");
+  if (/SHORTAGE/i.test(item.kind) && Number.isFinite(percent)) {
+    const subject = shown.title.split(": ")[1];
+    const course = courses.find(({ courseName }) => extractCourseName(courseName) === subject);
+    const required = Number.parseFloat(/required (\d+(?:\.\d+)?)\s*%/i.exec(item.body)?.[1] ?? "") || REQUIRED_PERCENT;
+    const next = course ? classesToRecover(course.attended, course.totalSessions, required) : null;
+    return {
+      title: subject ? `${subject} is at ${Math.round(percent)}%` : shown.title,
+      body: next ? `Attend the next ${next === 1 ? "class" : `${next} classes`} to get back to ${required}%` : `You need ${required}%`,
+      ...look, picture: { color, percent },
+    };
+  }
+  if (/ABSENT|REJECT/i.test(item.kind)) return { ...shown, ...look, picture: { color, glyph: "absent" } };
+  if (/PRESENT|EXCUSED|CORRECT|LEAVE.*APPROVED/i.test(item.kind)) return { ...shown, ...look, picture: { color, glyph: "present" } };
+  return { ...shown, ...look, picture: { color, glyph: "event" } };
 };
 
 export const notificationAppearance = (kind: string) => {
