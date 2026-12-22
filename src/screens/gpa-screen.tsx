@@ -18,6 +18,7 @@ import type {
   SemesterGpaEntry,
 } from "@/types";
 import { extractCourseCode, extractCourseName } from "@/utils/course-name";
+import { getCurrentTermId } from "@/utils/current-term";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -186,10 +187,14 @@ export default function GpaCalculatorScreen() {
   const { height, fontScale } = useWindowDimensions();
   const pinSummary = height > 560 * fontScale;
 
-  const courses = useMemo(
-    () => buildCourseItems(attendanceCourses, bunkCourses, courseGrades),
-    [attendanceCourses, bunkCourses, courseGrades],
-  );
+  const courses = useMemo(() => {
+    const termId = getCurrentTermId(attendanceCourses);
+    return buildCourseItems(
+      attendanceCourses.filter((course) => course.termId === termId),
+      bunkCourses,
+      courseGrades,
+    );
+  }, [attendanceCourses, bunkCourses, courseGrades]);
 
   const courseIds = useMemo(
     () => courses.map((course) => course.courseId),

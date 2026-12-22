@@ -102,15 +102,21 @@ export const syncAttendanceFromPayload = (
     terms.find((term) => term.isCurrent) ?? terms.at(0) ?? null;
   const portalCourses = attendance.courses.map((course) => ({
     ...course,
+    // Without the term list, a known course keeps the term it was saved under.
     termId:
-      course.termId === "current" && currentTerm
-        ? currentTerm.id
+      course.termId === "current"
+        ? currentTerm?.id ??
+          previousCourses.find(
+            (saved) => saved.attendanceCourseId === course.courseId,
+          )?.termId ??
+          course.termId
         : course.termId,
   }));
   const linkState = useCourseLinkStore.getState();
   const identities = matchCourses(portalCourses, payload.lmsCourses);
   linkState.setIdentities(identities);
 
+  const syncedAt = Date.now();
   const summaries = portalCourses.map((course): CourseAttendance => {
     const identity = identities.find(
       (item) => item.attendanceCourseId === course.courseId,
@@ -135,13 +141,14 @@ export const syncAttendanceFromPayload = (
       dlOverflow: course.dlOverflow,
       percentage: course.percentage,
       records: previous?.records ?? [],
-      lastUpdated: Date.now(),
+      lastUpdated: syncedAt,
     };
   });
 
   const currentTermIds = new Set(summaries.map((course) => course.termId));
   const retained = previousCourses.filter(
-    (course) => !currentTermIds.has(course.termId),
+    (course) =>
+      !currentTermIds.has(course.termId) && course.termId !== "current",
   );
   onSummaries?.([...retained, ...summaries]);
 

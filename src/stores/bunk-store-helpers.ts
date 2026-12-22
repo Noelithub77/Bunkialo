@@ -20,7 +20,7 @@ import {
   applyDutyLeaveDays,
   getBunkDay,
 } from "@/utils/duty-leave-days";
-import { evaluateCoursesAgainstCurrentSemester } from "@/utils/semester-course-filter";
+import { getCurrentTermId } from "@/utils/current-term";
 
 export const generateBunkId = (): string =>
   `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -129,14 +129,12 @@ export const buildSyncedBunkState = (
     "courses" | "hiddenCourses" | "autoDropOptOutBySemester"
   >,
 ): Pick<BunkState, "courses" | "hiddenCourses" | "lastSyncTime"> => {
-  const { semesterWindow, byCourseId } =
-    evaluateCoursesAgainstCurrentSemester(attendanceCourses);
+  const currentTermId = getCurrentTermId(attendanceCourses);
   const autoDroppedIds = new Set<string>();
   for (const course of attendanceCourses) {
     const optedOut =
-      state.autoDropOptOutBySemester[course.courseId] ===
-      semesterWindow.semesterKey;
-    if (byCourseId[course.courseId]?.shouldAutoDrop && !optedOut) {
+      state.autoDropOptOutBySemester[course.courseId] === currentTermId;
+    if (course.termId !== currentTermId && !optedOut) {
       autoDroppedIds.add(course.courseId);
     }
   }
@@ -191,7 +189,7 @@ export const buildSyncedBunkState = (
   for (const [courseId, hidden] of Object.entries(hiddenCourses)) {
     if (
       hidden.reason === "auto-semester" &&
-      (hidden.semesterKey !== semesterWindow.semesterKey ||
+      (hidden.semesterKey !== currentTermId ||
         !autoDroppedIds.has(courseId))
     ) {
       delete hiddenCourses[courseId];
@@ -206,7 +204,7 @@ export const buildSyncedBunkState = (
       courseName: course.courseName,
       reason: "auto-semester",
       hiddenAt: Date.now(),
-      semesterKey: semesterWindow.semesterKey,
+      semesterKey: currentTermId,
     };
   }
 

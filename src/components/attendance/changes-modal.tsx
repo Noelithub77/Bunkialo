@@ -13,7 +13,6 @@ import type {
   CourseBunkData,
   HiddenCourseMeta,
 } from "@/types";
-import { getCurrentSemesterWindow } from "@/utils/semester-course-filter";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
@@ -148,7 +147,7 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
   const handleRestoreCourse = (hiddenCourse: HiddenCourseMeta) => {
     const keepVisibleForSemesterKey =
       hiddenCourse.reason === "auto-semester"
-        ? hiddenCourse.semesterKey ?? getCurrentSemesterWindow().semesterKey
+        ? hiddenCourse.semesterKey ?? undefined
         : undefined;
     restoreCourse(hiddenCourse.courseId, { keepVisibleForSemesterKey });
     haptic("success");

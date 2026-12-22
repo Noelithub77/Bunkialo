@@ -120,15 +120,16 @@ export const useBunkStore = create<BunkStoreState & BunkActions>()(
         );
       },
       resetToLms: () =>
-        set((state) => ({
-          courses: buildResetBunkCourses(
-            useAttendanceStore.getState().courses,
-            state.courses,
-          ),
-          hiddenCourses: {},
-          autoDropOptOutBySemester: {},
-          lastSyncTime: Date.now(),
-        })),
+        set((state) => {
+          const attendanceCourses = useAttendanceStore.getState().courses;
+          const cleared = {
+            courses: buildResetBunkCourses(attendanceCourses, state.courses),
+            hiddenCourses: {},
+            autoDropOptOutBySemester: {},
+          };
+          // Sync right away so earlier terms stay hidden after a reset.
+          return { ...cleared, ...buildSyncedBunkState(attendanceCourses, cleared) };
+        }),
       clearBunks: () =>
         set({
           courses: [],

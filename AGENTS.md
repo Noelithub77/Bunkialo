@@ -307,6 +307,7 @@ components/
 1. Fetch enrolled courses via `core_course_get_enrolled_courses_by_timeline_classification: inprogress`.
 2. Scrape `/mod/attendance/view.php?id={id}&view=5` for user report.
 3. Parse metrics: Total Sessions, Attended, Percentage.
+4. The attendance portal decides the current term (`src/utils/current-term.ts`), never calendar dates. Courses from earlier terms stay saved but hidden in Bunks and left out of GPA; they can be restored from Changes.
 
 ### LMS Resources Tree + Authenticated Downloads
 
