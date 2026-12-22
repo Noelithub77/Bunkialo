@@ -1,7 +1,6 @@
 import { DishPlate } from "@/components/mess/dish-plate";
 import { RiseCard } from "@/components/ui/card-rise";
 import { Colors } from "@/constants/theme";
-import { MEAL_PHOTOS } from "@/data/meal-photos";
 import { MEAL_COLORS, type Meal } from "@/data/mess";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useBunkStore } from "@/stores/bunk-store";
@@ -97,7 +96,7 @@ export function MealGlance({ meal, active, onPress }: { meal: Meal | null; activ
   const photo = dishPhoto(dish);
   const when = active ? `until ${clockText(minuteOf(meal.endTime))}` : clockText(minuteOf(meal.startTime));
   return (
-    <GlanceCard label={`${meal.name}, ${when}, ${dish}`} glow={photo ? MEAL_PHOTOS[photo].glow : MEAL_COLORS[meal.type]} onPress={onPress}>
+    <GlanceCard label={`${meal.name}, ${when}, ${dish}`} glow={MEAL_COLORS[meal.type]} onPress={onPress}>
       {photo ? <DishPlate photo={photo} size={PLATE} style={{ position: "absolute", right: -18, bottom: -38 }} /> : null}
       <Text className="text-[12.5px] font-medium" numberOfLines={1} style={{ color: theme.textSecondary }}>
         {meal.name}, {when}

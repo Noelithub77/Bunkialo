@@ -14,7 +14,6 @@ import {
   getWidgetTimelineDates,
 } from "./data";
 import { encodeWidgetGradient, type WidgetGradient } from "./gradient-png";
-import { MEAL_PHOTOS } from "@/data/meal-photos";
 import { mealPhotoFile } from "@/services/meal-photo-files";
 import { dishPhoto } from "@/utils/dishes";
 import type { ScheduleWidgetProps } from "@/types";
@@ -45,7 +44,7 @@ const withGradients = (props: ScheduleWidgetProps, style: WidgetGradient): Sched
   };
 };
 
-/** Gives each meal its dish's plate and lets the dish colour the glow behind it. */
+/** Gives each meal its dish's plate. */
 const withPlates = async (props: ScheduleWidgetProps): Promise<ScheduleWidgetProps> => {
   if (!widgetsDirectory) return props;
   const directory = new Directory(widgetsDirectory);
@@ -54,7 +53,7 @@ const withPlates = async (props: ScheduleWidgetProps): Promise<ScheduleWidgetPro
     cards: await Promise.all(props.cards.map(async (card) => {
       const photo = dishPhoto(card.dish ?? "");
       if (!photo) return card;
-      return { ...card, color: MEAL_PHOTOS[photo].glow, plateImage: await mealPhotoFile(photo, "plate", directory) };
+      return { ...card, plateImage: await mealPhotoFile(photo, "plate", directory) };
     })),
   };
 };

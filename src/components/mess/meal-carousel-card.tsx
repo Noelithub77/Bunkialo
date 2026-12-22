@@ -1,6 +1,5 @@
 import { RiseCard } from "@/components/ui/card-rise";
 import { Colors } from "@/constants/theme";
-import { MEAL_PHOTOS } from "@/data/meal-photos";
 import { MEAL_COLORS, type Meal } from "@/data/mess";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useFavouriteDishes } from "@/hooks/use-favourite-dish";
@@ -42,7 +41,7 @@ export function MealCarouselCard({ meal, minute, focused, expanded, onPress }: {
       style={!focused && { opacity: over ? 0.5 : 0.7, transform: [{ scale: 0.95 }] }}
     >
       <RiseCard
-        color={photo ? MEAL_PHOTOS[photo].glow : MEAL_COLORS[meal.type]}
+        color={MEAL_COLORS[meal.type]}
         outline={serving ? Colors.status.success : undefined}
         className="min-h-[174px] p-4"
       >

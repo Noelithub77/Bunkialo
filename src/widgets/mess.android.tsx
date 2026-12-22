@@ -43,7 +43,7 @@ export const WidgetLayout = (
   const short = widgetHeight < 130;
   const inset = compact ? 12 : 16;
   const dark = environment.colorScheme === "dark";
-  // Black or white, with the dish's glow drawn over it from the corner where the plate sits.
+  // Black or white, with the meal's glow drawn over it from the corner where the plate sits.
   const surface = dark ? "#000000" : "#FFFFFF";
   const ink = dark ? "#FAFAFA" : "#171717";
   const muted = dark ? "#A3A3A3" : "#525252";

@@ -3,7 +3,7 @@
 `src/assets/meals/<name>.webp` holds every dish photo, 720 by 450. The dashboard, Mess tab and widget show the food as a round plate. The live lunch card and favourite dish reminders use the whole photo and draw their own fade.
 
 - `PHOTOS` in `src/utils/dishes.ts` maps dish names to files, first match first. Similar dishes share a photo, so check for a fitting one before adding another.
-- `MEAL_PHOTOS` in `src/data/meal-photos.ts` gives each file its plate circle `[x, y, radius]` in photo pixels, and the glow colour behind it.
+- `MEAL_PHOTOS` in `src/data/meal-photos.ts` gives each file its plate circle `[x, y, radius]` in photo pixels. The glow behind it is the meal's colour, `MEAL_COLORS` in `src/data/mess.ts`.
 
 ## Add one
 
@@ -21,7 +21,7 @@
    magick name.webp \( -size 720x450 xc:black -fill white -draw "circle $X,$Y $X,$((Y - R))" \) -alpha off -compose CopyOpacity -composite plate.png
    ```
 
-5. Add the name to `PHOTOS`, its circle and glow to `MEAL_PHOTOS`, and a row to the table below. Take the glow from the food itself, dark enough for white text.
+5. Add the name to `PHOTOS`, its circle to `MEAL_PHOTOS`, and a row to the table below.
 6. Run `pnpm exec vitest run tests/unit/utils/dishes.test.ts`. It checks that every lead dish has a photo and that the file exists.
 
 When you replace a photo or move its circle, raise `PHOTO_SET`, or phones keep the copy they saved. New photos reach phones over the air.
