@@ -1,9 +1,10 @@
-import { DayBar } from "@/components/friends/day-bar";
+import { DayBar, HourMarks } from "@/components/friends/day-bar";
+import { FreeCard } from "@/components/friends/free-card";
+import { FriendLink } from "@/components/friends/friend-link";
 import { NameSheet } from "@/components/friends/name-sheet";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { DaySelector } from "@/components/timetable/day-selector";
-import { RiseCard } from "@/components/ui/card-rise";
 import { Container } from "@/components/ui/container";
 import { PillButton } from "@/components/ui/pill-button";
 import { SheetIconButton } from "@/components/ui/popup-sheet";
@@ -16,43 +17,15 @@ import { useBunkStore } from "@/stores/bunk-store";
 import { useFriendsStore } from "@/stores/friends-store";
 import { useTimetableStore } from "@/stores/timetable-store";
 import type { DayOfWeek } from "@/types";
-import { TEACHING_HOURS } from "@/utils/class-days";
-import { clockText, nowMinute } from "@/utils/clock";
 import {
-  busyTimes, FRIENDS_ROUTE, freeTogether, readShared, readSharedText, shareLink, type SharedTimetable, type Span,
+  busyTimes, freeTogether, openingDay, readShared, readSharedText, shareLink, type SharedTimetable,
 } from "@/utils/free-together";
 import { haptic } from "@/utils/haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Clipboard from "expo-clipboard";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Linking, Platform, ScrollView, Share, Text, View } from "react-native";
-
-const spanText = ([start, end]: Span) => `${clockText(start)} to ${clockText(end)}`;
-/** Today, or the next class day once today's classes are over. */
-const openingDay = (now: Date): DayOfWeek =>
-  ([1, 1, 2, 3, 4, 5, 1] as const)[(now.getDay() + (nowMinute(now) >= TEACHING_HOURS.end ? 1 : 0)) % 7];
-
-/** A link opened in a browser by someone who is not signed in there. */
-function OpenElsewhere({ shared, data }: { shared: SharedTimetable; data: string }) {
-  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
-  const path = `${FRIENDS_ROUTE}?d=${encodeURIComponent(data)}`;
-  const android = Platform.OS === "web" && /Android/i.test(navigator.userAgent);
-  return (
-    <Container>
-      <View className="mx-auto w-full max-w-sm flex-1 justify-center gap-3 px-6">
-        <Text className="mb-4 text-center text-[24px] font-bold leading-[30px]" style={{ color: theme.text }}>
-          See when you and {shared.name} are both free
-        </Text>
-        {android ? <PillButton label="Open Bunkialo" onPress={() => void Linking.openURL(`bunkialo:/${path}`)} /> : null}
-        <PillButton
-          label="Sign in here" variant={android ? "soft" : "accent"}
-          onPress={() => router.replace(`/login?returnTo=${encodeURIComponent(path)}`)}
-        />
-      </View>
-    </Container>
-  );
-}
+import { Platform, ScrollView, Share, Text, View } from "react-native";
 
 export default function FriendsScreen() {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
@@ -80,6 +53,8 @@ export default function FriendsScreen() {
       return;
     }
     save(friend);
+    // The link shows the two of you. Others can be ticked back in.
+    setLeft(useFriendsStore.getState().friends.map(({ name }) => name).filter((name) => name !== friend.name));
     haptic("success");
     Toast.show(`${friend.name} added`, { type: "success" });
   }, [save]);
@@ -95,17 +70,14 @@ export default function FriendsScreen() {
     else return useFriendsStore.persist.onFinishHydration(run);
   }, [add, data, signedIn]);
 
-  if (!signedIn) return shared && data ? <OpenElsewhere shared={shared} data={data} /> : null;
+  if (!signedIn) return shared && data ? <FriendLink shared={shared} data={data} /> : data ? <Redirect href="/login" /> : null;
 
   const current = friends.filter((friend) => friend.term === term.id && !left.includes(friend.name));
   const free = current.length ? freeTogether([mine, ...current.map(({ busy }) => busy)], day) : [];
-  const today = day === now.getDay();
-  const coming = today ? free.filter(([, end]) => end > nowMinute(now)) : free;
-  const [next, ...later] = coming;
   const names = current.length === 1 ? `You and ${current[0].name}` : `You and ${current.length} friends`;
 
   const share = (name: string) => {
-    void Share.share({ message: `Add me on Bunkialo to see when we are both free: ${shareLink({ term: term.id, name, busy: mine })}` })
+    void Share.share({ message: `See when we are both free: ${shareLink({ term: term.id, name, busy: mine })}` })
       .catch(() => Toast.show("Could not share your link", { type: "error" }));
   };
   const paste = () => {
@@ -126,29 +98,13 @@ export default function FriendsScreen() {
           <View className="flex-1 items-center justify-center gap-3 px-6">
             <Ionicons name="people-outline" size={44} color={theme.textSecondary} />
             <Text className="text-center text-[17px] font-semibold" style={{ color: theme.text }}>See when you and a friend are both free</Text>
-            <Text className="text-center text-sm leading-5" style={{ color: theme.textSecondary }}>Send your link, then open theirs or copy it and tap Add.</Text>
+            <Text className="text-center text-sm leading-5" style={{ color: theme.textSecondary }}>Send your link. When they send theirs, just tap it.</Text>
           </View>
         ) : (
           <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerClassName="gap-5 pb-4 pt-2">
             <DaySelector today={now.getDay()} selectedDay={day} onSelect={setDay} />
             {current.length > 0 ? (
-              <View className="min-h-[120px]">
-                <RiseCard color={next ? Colors.status.success : null} className="p-4">
-                  <Text className="text-[13px] font-medium" style={{ color: theme.textSecondary }}>{names}</Text>
-                  <Text className="mt-1.5 text-[26px] font-bold leading-[31px]" style={{ color: theme.text, letterSpacing: -0.5 }}>
-                    {!next ? (free.length ? "Nothing left today" : "No free time together") : today && next[0] <= nowMinute(now) ? `Free now, till ${clockText(next[1])}` : spanText(next)}
-                  </Text>
-                  {later.length > 0 ? (
-                    <View className="mt-3 flex-row flex-wrap gap-2">
-                      {later.map((span) => (
-                        <View key={span[0]} className="rounded-full border px-3 py-1.5" style={{ borderColor: theme.border, backgroundColor: theme.background }}>
-                          <Text className="text-[13px] font-medium" style={{ color: theme.text }}>{spanText(span)}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : null}
-                </RiseCard>
-              </View>
+              <FreeCard label={names} free={free} day={day} now={now} none="No free time together" />
             ) : null}
             <View className="gap-4">
               <DayBar name="You" busy={mine} day={day} free={free} />
@@ -163,19 +119,16 @@ export default function FriendsScreen() {
                   onRemove={() => setRemoving(friend.name)}
                 />
               ))}
-              <View className="mr-10 flex-row justify-between">
-                {["9 am", "1 pm", "5:30 pm"].map((time) => (
-                  <Text key={time} className="text-[12px]" style={{ color: theme.textSecondary }}>{time}</Text>
-                ))}
-              </View>
+              <HourMarks />
             </View>
           </ScrollView>
         )}
 
         <View className="flex-row gap-2.5 pt-3">
-          <PillButton label="Add" icon="clipboard-outline" variant="soft" className="flex-1" onPress={paste} />
+          {/* Links open in the browser, which an installed web app cannot see. */}
+          {Platform.OS === "web" ? <PillButton label="Paste link" icon="clipboard-outline" variant="soft" className="flex-1" onPress={paste} /> : null}
           <PillButton
-            label="Share mine" icon="share-social-outline" className="flex-1"
+            label="Share my link" icon="share-social-outline" className="flex-1"
             onPress={() => {
               if (mine.length === 0) Toast.show("Your timetable is empty", { type: "error" });
               else if (myName) share(myName);

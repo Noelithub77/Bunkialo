@@ -59,6 +59,15 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
         foregroundImage: "./assets/images/android-icon-foreground.png",
         monochromeImage: "./assets/images/android-icon-monochrome.png",
       },
+      // Friends' links open in the app. public/.well-known/assetlinks.json proves the domain is ours.
+      intentFilters: [
+        {
+          action: "VIEW",
+          autoVerify: true,
+          data: [{ scheme: "https", host: "bunkialo.allpyq.in", pathPrefix: "/friends" }],
+          category: ["BROWSABLE", "DEFAULT"],
+        },
+      ],
       predictiveBackGestureEnabled: false,
       package: "com.codialo.Bunkialo2",
     },

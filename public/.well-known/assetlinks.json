@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.codialo.Bunkialo2",
+      "sha256_cert_fingerprints": [
+        "4F:D3:C6:51:4A:3D:7E:CC:D3:24:B2:9C:DD:8F:32:65:E7:02:36:6D:1F:46:C8:59:1A:16:64:7A:F1:C3:80:32"
+      ]
+    }
+  }
+]

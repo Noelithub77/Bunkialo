@@ -1,7 +1,7 @@
-import { WEB_APP_URL } from "@/constants/links";
-import type { ClassTime } from "@/types";
+import { ANDROID_PACKAGE, WEB_APP_URL } from "@/constants/links";
+import type { ClassTime, DayOfWeek } from "@/types";
 import { TEACHING_HOURS } from "./class-days";
-import { minuteOf } from "./clock";
+import { minuteOf, nowMinute } from "./clock";
 
 export const FRIENDS_ROUTE = "/friends";
 
@@ -59,6 +59,14 @@ export function readShared(data: string): SharedTimetable | null {
   return { term, name, busy };
 }
 
+/**
+ * Opens a link's data in the installed app from an Android browser. Without the
+ * app, the browser goes to `fallback`, or to the Play Store when there is none.
+ */
+export const androidAppLink = (data: string, fallback?: string) =>
+  `intent:/${FRIENDS_ROUTE}?d=${encodeURIComponent(data)}#Intent;scheme=bunkialo;package=${ANDROID_PACKAGE};${
+    fallback ? `S.browser_fallback_url=${encodeURIComponent(fallback)};` : ""}end`;
+
 /** Finds a timetable link inside a pasted message. */
 export function readSharedText(text: string): SharedTimetable | null {
   const data = /\/friends\?d=([^\s&#]+)/.exec(text)?.[1];
@@ -81,3 +89,7 @@ export function freeTogether(people: Busy[][], day: number): Span[] {
   if (TEACHING_HOURS.end - from >= SHORTEST_BREAK_MINUTES) free.push([from, TEACHING_HOURS.end]);
   return free;
 }
+
+/** Today, or the next class day once today's classes are over. */
+export const openingDay = (now: Date): DayOfWeek =>
+  ([1, 1, 2, 3, 4, 5, 1] as const)[(now.getDay() + (nowMinute(now) >= TEACHING_HOURS.end ? 1 : 0)) % 7];

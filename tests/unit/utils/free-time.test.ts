@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { DayOfWeek, TimetableSlot } from "@/types";
 import { freeGap } from "@/utils/free-gap";
-import { freeTogether, readShared, readSharedText, shareLink, type Busy } from "@/utils/free-together";
+import { androidAppLink, freeTogether, openingDay, readShared, readSharedText, shareLink, type Busy } from "@/utils/free-together";
 
 const slot = (dayOfWeek: DayOfWeek, startTime: string, endTime: string, room = "AC-306"): TimetableSlot => ({
   id: startTime, courseId: "1", courseName: "Networks", sessionType: "regular", dayOfWeek, startTime, endTime, room,
@@ -41,4 +41,18 @@ test("common free time skips short breaks, overlaps and other days", () => {
   // Ten minutes at noon is too short, so only the afternoon is left.
   expect(freeTogether([me, friend], 1)).toEqual([[840, 1050]]);
   expect(freeTogether([me, friend], 2)).toEqual([]);
+});
+
+test("an app link keeps a name with separators inside the address", () => {
+  const data = "even-2027~10f00gj~A;end#b";
+  const [address, intent] = androidAppLink(data, "https://x.in/friends?d=a;b").split("#Intent;");
+  expect(new URL(address).searchParams.get("d")).toBe(data);
+  expect(intent.split(";")).toHaveLength(4);
+});
+
+test("opening after classes shows the next class day", () => {
+  expect(openingDay(at("17:29"))).toBe(2);
+  expect(openingDay(at("17:30"))).toBe(3);
+  expect(openingDay(new Date("2026-12-25T18:00:00"))).toBe(1);
+  expect(openingDay(new Date("2026-12-27T18:00:00"))).toBe(1);
 });
