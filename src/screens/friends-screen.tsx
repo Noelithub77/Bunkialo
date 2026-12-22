@@ -16,6 +16,7 @@ import { useBunkStore } from "@/stores/bunk-store";
 import { useFriendsStore } from "@/stores/friends-store";
 import { useTimetableStore } from "@/stores/timetable-store";
 import type { DayOfWeek } from "@/types";
+import { TEACHING_HOURS } from "@/utils/class-days";
 import { clockText, nowMinute } from "@/utils/clock";
 import {
   busyTimes, FRIENDS_ROUTE, freeTogether, readShared, readSharedText, shareLink, type SharedTimetable, type Span,
@@ -28,7 +29,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Linking, Platform, ScrollView, Share, Text, View } from "react-native";
 
 const spanText = ([start, end]: Span) => `${clockText(start)} to ${clockText(end)}`;
-const weekday = (day: number): DayOfWeek => ([1, 1, 2, 3, 4, 5, 1] as const)[day];
+/** Today, or the next class day once today's classes are over. */
+const openingDay = (now: Date): DayOfWeek =>
+  ([1, 1, 2, 3, 4, 5, 1] as const)[(now.getDay() + (nowMinute(now) >= TEACHING_HOURS.end ? 1 : 0)) % 7];
 
 /** A link opened in a browser by someone who is not signed in there. */
 function OpenElsewhere({ shared, data }: { shared: SharedTimetable; data: string }) {
@@ -59,7 +62,7 @@ export default function FriendsScreen() {
   const hidden = useBunkStore((state) => state.hiddenCourses);
   const { friends, myName, setMyName, save, remove } = useFriendsStore();
   const [now] = useMinute();
-  const [day, setDay] = useState<DayOfWeek>(() => weekday(new Date().getDay()));
+  const [day, setDay] = useState<DayOfWeek>(() => openingDay(new Date()));
   const [left, setLeft] = useState<string[]>([]);
   const [naming, setNaming] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -133,7 +136,7 @@ export default function FriendsScreen() {
                 <RiseCard color={next ? Colors.status.success : null} className="p-4">
                   <Text className="text-[13px] font-medium" style={{ color: theme.textSecondary }}>{names}</Text>
                   <Text className="mt-1.5 text-[26px] font-bold leading-[31px]" style={{ color: theme.text, letterSpacing: -0.5 }}>
-                    {!next ? "No free time together" : today && next[0] <= nowMinute(now) ? `Free now, till ${clockText(next[1])}` : spanText(next)}
+                    {!next ? (free.length ? "Nothing left today" : "No free time together") : today && next[0] <= nowMinute(now) ? `Free now, till ${clockText(next[1])}` : spanText(next)}
                   </Text>
                   {later.length > 0 ? (
                     <View className="mt-3 flex-row flex-wrap gap-2">

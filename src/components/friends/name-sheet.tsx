@@ -5,7 +5,7 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { NAME_LENGTH } from "@/utils/free-together";
 import { useState } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 /** Asks what friends should call you, the first time you share. */
@@ -17,15 +17,17 @@ export function NameSheet({ onSave, onClose }: { onSave: (name: string) => void;
   };
   return (
     <PopupSheet title="Your name" onClose={onClose}>
-      <KeyboardAwareScrollView keyboardShouldPersistTaps="handled" bottomOffset={96} contentContainerClassName="gap-4">
-        <Input
-          autoFocus accessibilityLabel="Your name" placeholder="What friends call you" maxLength={NAME_LENGTH} value={name}
-          onChangeText={setName} returnKeyType="done" onSubmitEditing={save}
-        />
-        <Text className="text-[13px] leading-5" style={{ color: theme.textSecondary }}>
-          Friends see when you have class, not which class.
-        </Text>
-        <PillButton label="Share" icon="share-social-outline" onPress={save} />
+      <KeyboardAwareScrollView keyboardShouldPersistTaps="handled" bottomOffset={96}>
+        <View className="gap-4 pb-2">
+          <Input
+            autoFocus accessibilityLabel="Your name" placeholder="What friends call you" maxLength={NAME_LENGTH} value={name}
+            onChangeText={setName} returnKeyType="done" onSubmitEditing={save}
+          />
+          <Text className="text-[13px] leading-5" style={{ color: theme.textSecondary }}>
+            Friends see when you have class, not which class.
+          </Text>
+          <PillButton label="Share" icon="share-social-outline" onPress={save} />
+        </View>
       </KeyboardAwareScrollView>
     </PopupSheet>
   );

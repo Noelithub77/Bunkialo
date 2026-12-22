@@ -39,7 +39,10 @@ export function RewindPage({ page, rewind }: { page: RewindPageInfo; rewind: Rew
       <Text className="text-[14px] font-semibold" style={{ color: theme.textSecondary }}>
         {rewind.term.shortTitle}{rewind.finished ? "" : " so far"}
       </Text>
-      <Animated.View key={page.key} entering={FadeInUp.duration(350)} accessible accessibilityLabel={page.label} className="flex-1 justify-center">
+      <Animated.View
+        key={page.key} entering={FadeInUp.duration(350)} accessible accessibilityLabel={page.label}
+        style={{ flex: 1, justifyContent: "center" }}
+      >
         <Story page={page} rewind={rewind} />
       </Animated.View>
       <Text className="text-[14px] font-bold" style={{ color: theme.text }}>Bunkialo Rewind</Text>
