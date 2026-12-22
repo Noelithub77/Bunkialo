@@ -1,5 +1,5 @@
 import { Colors } from "@/constants/theme";
-import type { CampusRoomKind } from "@/types";
+import type { CampusBuildingId, CampusRoomKind } from "@/types";
 
 export type BlockColors = { top: string; left: string; front: string; right: string; edge: string; ink: string };
 
@@ -35,9 +35,13 @@ function buildPalette(dark: boolean) {
     cabin: paint(HUES.cabin), class: paint(HUES.class), lab: paint(HUES.lab), office: paint(HUES.office),
     food: paint(HUES.food), washroom: quiet, stairs: quiet, lift: quiet, water: quiet, exit: quiet, pond: quiet, open: quiet,
   };
+  const buildings: Record<CampusBuildingId, string> = dark
+    ? { new: "#8FE3B8", old: "#B9A8FF", admin: "#8CC8F0" }
+    : { new: "#1F8A5B", old: "#6B55C9", admin: "#2C7DB0" };
   const theme = dark ? Colors.dark : Colors.light;
   return {
     blocks,
+    buildings,
     accent: dark ? "#FFB930" : "#F29A00",
     accentInk: theme.amberInk,
     goal: { top: "#FFB930", front: "#C4850F", left: "#94620A", right: "#94620A", edge: "#FFD98A", ink: "#1A1100" },

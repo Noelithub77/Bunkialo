@@ -1,6 +1,6 @@
 import type { CampusFloor, CampusLinkKind, CampusPoint } from "@/types";
 import { boxCorners, roundedPolygon, type Projection } from "@/utils/campus-map/drawing";
-import { TAG_FONT, type PlacedTag } from "@/utils/campus-map/layout";
+import { TAG_FONT, type PlacedTag, type Rail } from "@/utils/campus-map/layout";
 import { Circle, G, Path, Rect, Text as SvgText } from "react-native-svg";
 import { MAP_FONT, type BlockColors, type MapPalette } from "./palette";
 
@@ -74,6 +74,41 @@ export function LinkChip({ kind, direction, at: [x, y], palette }: {
   );
 }
 
+/** Names a building once, with a stop and a name for each floor. */
+export function BuildingRail({ rail: { building, side, x, top, bottom }, name, stops, palette }: {
+  rail: Rail;
+  name: string;
+  stops: { id: string; y: number; level: string }[];
+  palette: MapPalette;
+}) {
+  const left = side === "left";
+  const color = palette.buildings[building];
+  const middle = (top + bottom) / 2;
+  const nameX = left ? x - 7 : x + 19;
+  return (
+    <G>
+      <Path d={`M${x} ${top}V${bottom}`} stroke={color} strokeOpacity={0.8} strokeWidth={2.2} strokeLinecap="round" />
+      <SvgText
+        x={nameX} y={middle} transform={`rotate(-90 ${nameX} ${middle})`}
+        textAnchor="middle" fontFamily={MAP_FONT} fontSize={17} fill={color}
+      >
+        {name}
+      </SvgText>
+      {stops.map(({ id, y, level }) => (
+        <G key={id}>
+          <Circle cx={x} cy={y} r={4.5} fill={color} stroke={palette.hollow} strokeWidth={2} />
+          <SvgText
+            x={left ? x + 12 : x - 12} y={y + 4.8} textAnchor={left ? "start" : "end"}
+            fontSize={13.5} fontWeight="700" fill={palette.text}
+          >
+            {level}
+          </SvgText>
+        </G>
+      ))}
+    </G>
+  );
+}
+
 /** Where the walk changes floors. */
 export function MapDot({ at: [x, y], radius, palette }: { at: CampusPoint; radius: number; palette: MapPalette }) {
   return (
@@ -81,12 +116,13 @@ export function MapDot({ at: [x, y], radius, palette }: { at: CampusPoint; radiu
   );
 }
 
-/** The floor plate and its gardens. */
-export function FloorSlab({ floor, project, thickness, radius, palette }: {
+/** The floor plate and its gardens, outlined in its building's colour when asked. */
+export function FloorSlab({ floor, project, thickness, radius, outlined = false, palette }: {
   floor: CampusFloor;
   project: Projection;
   thickness: number;
   radius: number;
+  outlined?: boolean;
   palette: MapPalette;
 }) {
   return (
@@ -94,7 +130,8 @@ export function FloorSlab({ floor, project, thickness, radius, palette }: {
       <Path d={roundedPolygon(floor.walls.map(([x, y]) => project(x, y, -thickness)), radius)} fill={palette.slabSide} />
       <Path
         d={roundedPolygon(floor.walls.map(([x, y]) => project(x, y)), radius)}
-        fill={palette.slab} stroke={palette.slabEdge} strokeWidth={1}
+        fill={palette.slab}
+        stroke={outlined ? palette.buildings[floor.building] : palette.slabEdge} strokeWidth={outlined ? 1.5 : 1}
       />
       {floor.yards.map((yard) => (
         <Path

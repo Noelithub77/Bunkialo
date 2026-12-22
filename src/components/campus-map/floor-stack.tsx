@@ -2,14 +2,14 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { buildings, floors } from "@/data/campus-map";
 import type { CampusFloor, CampusFloorId, CampusPoint, CampusRoute } from "@/types";
 import { block, roundedLine, type Projection } from "@/utils/campus-map/drawing";
-import { chipCenter, layoutFloors, placeTags, STACK_WIDTH } from "@/utils/campus-map/layout";
+import { chipCenter, layoutFloors, placeTags, STACK_WIDTH, tagBox } from "@/utils/campus-map/layout";
 import { campusRooms } from "@/utils/campus-map/places";
 import { buildingFloors } from "@/utils/campus-map/route";
-import { memo, useMemo, useState } from "react";
+import { Fragment, memo, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import Svg, { G, Path, Text as SvgText } from "react-native-svg";
-import { FloorSlab, LINK_WIDTH, LinkChip, RouteEnds, type LinkDirection } from "./map-marks";
-import { MAP_FONT, mapPalette, roomHeight, type BlockColors, type MapPalette } from "./palette";
+import Svg, { G, Path } from "react-native-svg";
+import { BuildingRail, FloorSlab, LINK_WIDTH, LinkChip, RouteEnds, type LinkDirection } from "./map-marks";
+import { mapPalette, roomHeight, type BlockColors, type MapPalette } from "./palette";
 
 const ROOM_HEIGHT = 24;
 
@@ -43,7 +43,7 @@ export const StackFloor = memo(function StackFloor({ floor, project, starts, goa
 
   return (
     <G>
-      <FloorSlab floor={floor} project={project} thickness={24} radius={6} palette={palette} />
+      <FloorSlab floor={floor} project={project} thickness={24} radius={6} outlined palette={palette} />
       {layers.map(([colors, { side, front }]) => (
         <G key={colors.top}>
           <Path d={side} fill={colors.left} />
@@ -68,7 +68,7 @@ export function FloorStack({ ids, route, starts, goals, startName, goalName, onO
 }) {
   const palette = mapPalette(useColorScheme() === "dark");
   const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
-  const { placed, height } = useMemo(() => layoutFloors(ids), [ids]);
+  const { placed, rails, height } = useMemo(() => layoutFloors(ids), [ids]);
 
   const walk = useMemo(() => {
     const project = (id: CampusFloorId) => placed.find((item) => item.floor.id === id)?.project;
@@ -94,11 +94,20 @@ export function FloorStack({ ids, route, starts, goals, startName, goalName, onO
   };
   const goal = roomTop(goals);
   const start = roomTop(starts) ?? walk[0]?.[0] ?? null;
-  const slabLeft = (id?: string) => placed.find(({ floor }) => floor.id === campusRooms.get(id ?? "")?.floor)?.left;
+  const limits = (id?: string) => {
+    const item = placed.find(({ floor }) => floor.id === campusRooms.get(id ?? "")?.floor);
+    if (!item) return {};
+    const { left, labelBox } = item;
+    return labelBox.left > left ? { maxX: labelBox.left - 2 } : { minX: left };
+  };
   const tags = placeTags(
-    start && { name: startName, at: start, minX: slabLeft(starts[0]) },
-    goal && { name: goalName, at: goal, minX: slabLeft(goals[0]) }, 1, STACK_WIDTH,
+    start && { name: startName, at: start, ...limits(starts[0]) },
+    goal && { name: goalName, at: goal, ...limits(goals[0]) }, 1, STACK_WIDTH,
   );
+  const names = [
+    ...placed.map(({ labelBox }) => labelBox),
+    ...[tags.start, tags.end].flatMap((tag) => (tag ? [tagBox(tag)] : [])),
+  ];
 
   const ratio = viewport ? viewport.width / STACK_WIDTH : 1;
   const fit = viewport ? Math.min(ratio, 1.35, Math.max(viewport.height / height, 0.86 * ratio)) : 1;
@@ -136,31 +145,40 @@ export function FloorStack({ ids, route, starts, goals, startName, goalName, onO
               {crossings.map(({ key, kind, direction, from, to }) => (
                 <LinkChip
                   key={key} kind={kind} direction={direction}
-                  at={chipCenter(from, to, direction === "left" || direction === "right", LINK_WIDTH[kind], [tags.start, tags.end])}
+                  at={chipCenter(from, to, direction === "left" || direction === "right", LINK_WIDTH[kind], names)}
                   palette={palette}
                 />
               ))}
               <RouteEnds {...tags} palette={palette} />
-              {placed.map(({ floor, label: { x, y } }) => (
-                <G key={floor.id}>
-                  <SvgText x={x} y={y} fontFamily={MAP_FONT} fontSize={19} fill={palette.text}>{floor.code}</SvgText>
-                  <SvgText x={x} y={y + 15} fontSize={10.5} fill={palette.muted}>{buildings[floor.building]}</SvgText>
-                  <SvgText x={x} y={y + 28} fontSize={10.5} fill={palette.muted}>{floor.level}</SvgText>
-                </G>
+              {rails.map((rail) => (
+                <BuildingRail
+                  key={rail.building} rail={rail} name={buildings[rail.building]} palette={palette}
+                  stops={placed.flatMap(({ floor, stopY }) =>
+                    floor.building === rail.building ? [{ id: floor.id, y: stopY, level: floor.level }] : [])}
+                />
               ))}
             </Svg>
-            {placed.map(({ floor, left, top, width, height: band, label }) => (
-              <Pressable
-                key={floor.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${floor.code}, ${buildings[floor.building]}, ${floor.level}`}
-                onPress={() => onOpen(floor.id)}
-                className="absolute"
-                style={{
-                  left: Math.min(left, label.x) * fit, top: top * fit,
-                  width: (left + width - Math.min(left, label.x)) * fit, height: band * fit,
-                }}
-              />
+            {placed.map(({ floor, left, top, width, height: band, labelBox }) => (
+              <Fragment key={floor.id}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${floor.code}, ${buildings[floor.building]}, ${floor.level}`}
+                  onPress={() => onOpen(floor.id)}
+                  className="absolute"
+                  style={{ left: left * fit, top: top * fit, width: width * fit, height: band * fit }}
+                />
+                {/* The floor's name opens it too. Screen readers already have the button above. */}
+                <Pressable
+                  accessible={false}
+                  hitSlop={8}
+                  onPress={() => onOpen(floor.id)}
+                  className="absolute"
+                  style={{
+                    left: labelBox.left * fit, top: labelBox.top * fit,
+                    width: (labelBox.right - labelBox.left) * fit, height: (labelBox.bottom - labelBox.top) * fit,
+                  }}
+                />
+              </Fragment>
             ))}
           </View>
         </ScrollView>
