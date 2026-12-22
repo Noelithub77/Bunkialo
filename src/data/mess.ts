@@ -15,7 +15,7 @@ export interface DayMenu {
 }
 
 export const MEAL_COLORS: Record<MealType, string> = {
-  breakfast: "#62df15", // green
+  breakfast: "#F2645A", // sunrise coral
   lunch: "#1be7a3", // emerald
   snacks: "#b16d07", // orange
   dinner: "#6d20b0", // purple

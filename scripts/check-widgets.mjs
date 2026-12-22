@@ -177,7 +177,7 @@ try {
     };
     for (const name of ["BunkialoMess", "BunkialoTimetable"]) {
       load(name);
-      for (const color of ["#62df15", "#1be7a3", "#b16d07", "#6d20b0", "#F87171", "#A78BFA", "#000000", "#FFFFFF"]) {
+      for (const color of ["#F2645A", "#1be7a3", "#b16d07", "#6d20b0", "#F87171", "#A78BFA", "#000000", "#FFFFFF"]) {
         const props = { ...classes, cards: classes.cards.map((card) => ({ ...card, color })) };
         for (const scheme of ["light", "dark"]) {
           const tree = render(props, scheme);
