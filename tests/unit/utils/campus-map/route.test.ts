@@ -32,11 +32,11 @@ test("a route to the room you are already in is empty", () => {
   expect(route("BC 304", "BC 304")).toBeNull();
 });
 
-test("the stack always puts the destination on top and the start at the bottom", () => {
-  const down = route("BD 402", "AA 116");
-  const up = route("AA 116", "BD 402");
-  expect(down && stackFloors(down)).toEqual(["AA", "BC", "BD"]);
-  expect(up && stackFloors(up)).toEqual(["BD", "BC", "AA"]);
+test("a higher floor is drawn above a lower one in its building, whichever way you walk", () => {
+  for (const [from, to] of [["AB 211", "BD 408"], ["BD 408", "AB 211"]]) {
+    const walk = route(from, to);
+    expect(walk && stackFloors(walk)).toEqual(["BD", "BC", "AB", "AA"]);
+  }
 });
 
 test("the timetable's AC 302 is the new acad hall and keeps all of its doors", () => {

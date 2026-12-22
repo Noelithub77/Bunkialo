@@ -1,23 +1,24 @@
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { buildings, floors } from "@/data/campus-map";
-import type { CampusFloor, CampusFloorId, CampusLinkKind, CampusPoint, CampusRoute } from "@/types";
-import { block, bounds, projection, roundedLine, STACK_TILT, type Projection } from "@/utils/campus-map/drawing";
+import type { CampusFloor, CampusFloorId, CampusPoint, CampusRoute } from "@/types";
+import { block, roundedLine, type Projection } from "@/utils/campus-map/drawing";
+import { chipCenter, layoutFloors, STACK_WIDTH } from "@/utils/campus-map/layout";
 import { campusRooms } from "@/utils/campus-map/places";
+import { buildingFloors } from "@/utils/campus-map/route";
 import { memo, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { G, Path, Text as SvgText } from "react-native-svg";
-import { FloorSlab, RouteEnds } from "./map-marks";
+import { FloorSlab, LINK_WIDTH, LinkChip, RouteEnds, type LinkDirection } from "./map-marks";
 import { MAP_FONT, mapPalette, roomHeight, type BlockColors, type MapPalette } from "./palette";
 
-const WIDTH = 360;
-const SPACING = 134;
-const SCALE = 0.26;
 const ROOM_HEIGHT = 24;
-const LABEL_ROOM = 48;
-// Space on the right for the stairs and bridge between floors.
-const LINK_ROOM = 22;
 
-const LINK_LABEL: Record<CampusLinkKind, string> = { stairs: "stairs", lift: "lift", bridge: "bridge", outside: "outside" };
+function linkDirection(from: CampusFloorId, to: CampusFloorId, rightward: boolean): LinkDirection {
+  const { building } = floors[from];
+  if (building !== floors[to].building) return rightward ? "right" : "left";
+  const order = buildingFloors(building);
+  return order.indexOf(to) < order.indexOf(from) ? "up" : "down";
+}
 
 /** One floor of the stack. Rooms of a colour share a path to keep the drawing light. */
 export const StackFloor = memo(function StackFloor({ floor, project, starts, goals, palette }: {
@@ -56,23 +57,6 @@ export const StackFloor = memo(function StackFloor({ floor, project, starts, goa
   );
 });
 
-function place(ids: CampusFloorId[]) {
-  let top = 14;
-  const placed = ids.map((id) => {
-    const floor = floors[id];
-    const flat = bounds(floor.walls.map(([x, y]) => projection(STACK_TILT, 1, 0, 0)(x, y)));
-    const scale = Math.min(SCALE, (WIDTH - LABEL_ROOM - LINK_ROOM) / flat.width);
-    const project = projection(
-      STACK_TILT, scale, WIDTH - LINK_ROOM - (flat.left + flat.width) * scale, top - flat.top * scale,
-    );
-    const height = Math.max(SPACING, flat.height * scale - 14);
-    const item = { floor, project, top, height };
-    top += height;
-    return { ...item, bottom: item.top + flat.height * scale };
-  });
-  return { placed, height: Math.max(...placed.map((item) => item.bottom)) + 16 };
-}
-
 export function FloorStack({ ids, route, starts, goals, onOpen }: {
   ids: CampusFloorId[];
   route: CampusRoute | null;
@@ -82,7 +66,7 @@ export function FloorStack({ ids, route, starts, goals, onOpen }: {
 }) {
   const palette = mapPalette(useColorScheme() === "dark");
   const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
-  const { placed, height } = useMemo(() => place(ids), [ids]);
+  const { placed, height } = useMemo(() => layoutFloors(ids), [ids]);
 
   const walk = useMemo(() => {
     const project = (id: CampusFloorId) => placed.find((item) => item.floor.id === id)?.project;
@@ -91,6 +75,14 @@ export function FloorStack({ ids, route, starts, goals, onOpen }: {
       return to ? points.map(([x, y]) => to(x, y, 2)) : [];
     }) ?? [];
   }, [placed, route]);
+
+  const crossings = route?.links.flatMap((kind, index) => {
+    const from = walk[index]?.at(-1);
+    const to = walk[index + 1]?.[0];
+    if (!from || !to) return [];
+    const direction = linkDirection(route.legs[index].floor, route.legs[index + 1].floor, to[0] > from[0]);
+    return [{ key: `${index}-${kind}`, kind, direction, from, to }];
+  }) ?? [];
 
   const roomTop = (ids_: string[]): CampusPoint | null => {
     const room = campusRooms.get(ids_[0] ?? "");
@@ -101,7 +93,7 @@ export function FloorStack({ ids, route, starts, goals, onOpen }: {
   const goal = roomTop(goals);
   const start = roomTop(starts) ?? walk[0]?.[0] ?? null;
 
-  const ratio = viewport ? viewport.width / WIDTH : 1;
+  const ratio = viewport ? viewport.width / STACK_WIDTH : 1;
   const fit = viewport ? Math.min(ratio, 1.35, Math.max(viewport.height / height, 0.86 * ratio)) : 1;
 
   return (
@@ -111,8 +103,8 @@ export function FloorStack({ ids, route, starts, goals, onOpen }: {
           contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center" }}
           showsVerticalScrollIndicator={false}
         >
-          <View style={{ width: WIDTH * fit, height: height * fit }}>
-            <Svg width={WIDTH * fit} height={height * fit} viewBox={`0 0 ${WIDTH} ${height}`}>
+          <View style={{ width: STACK_WIDTH * fit, height: height * fit }}>
+            <Svg width={STACK_WIDTH * fit} height={height * fit} viewBox={`0 0 ${STACK_WIDTH} ${height}`}>
               {placed.map(({ floor, project }) => (
                 <StackFloor
                   key={floor.id} floor={floor} project={project} starts={starts} goals={goals} palette={palette}
@@ -124,44 +116,43 @@ export function FloorStack({ ids, route, starts, goals, onOpen }: {
                   stroke={palette.accent} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none"
                 />
               ))}
-              {walk.slice(1).map((next, index) => {
-                const from = walk[index][walk[index].length - 1];
-                const [to] = next;
+              {crossings.map(({ key, from, to }) => {
                 const down = to[1] > from[1] ? 1 : -1;
-                const bend = 14;
-                const label = LINK_LABEL[route?.links[index] ?? "stairs"];
-                const text = {
-                  x: Math.min(WIDTH - 2, Math.max(from[0], to[0]) + 62), y: (from[1] + to[1]) / 2 + 4, textAnchor: "end" as const, fontFamily: MAP_FONT, fontSize: 12.5,
-                };
                 return (
-                  <G key={`link-${route?.legs[index].floor}`}>
-                    <Path
-                      d={`M${from[0]} ${from[1]}C${from[0] + bend} ${from[1] + 26 * down} ${to[0] + bend} ${to[1] - 30 * down} ${to[0]} ${to[1]}`}
-                      stroke={palette.accent} strokeWidth={2.4} strokeDasharray="0.1 6" strokeLinecap="round" fill="none"
-                    />
-                    {/* The outline keeps the word clear of the floor behind it. */}
-                    <SvgText {...text} fill={palette.hollow} stroke={palette.hollow} strokeWidth={5} strokeLinejoin="round">{label}</SvgText>
-                    <SvgText {...text} fill={palette.text}>{label}</SvgText>
-                  </G>
+                  <Path
+                    key={key}
+                    d={`M${from[0]} ${from[1]}C${from[0] + 10} ${from[1] + 22 * down} ${to[0] + 10} ${to[1] - 22 * down} ${to[0]} ${to[1]}`}
+                    stroke={palette.accent} strokeWidth={2.4} strokeDasharray="0.1 6" strokeLinecap="round" fill="none"
+                  />
                 );
               })}
+              {crossings.map(({ key, kind, direction, from, to }) => (
+                <LinkChip
+                  key={key} kind={kind} direction={direction}
+                  at={chipCenter(from, to, direction === "left" || direction === "right", LINK_WIDTH[kind], [start, goal])}
+                  palette={palette}
+                />
+              ))}
               <RouteEnds start={start} end={goal} palette={palette} />
-              {placed.map(({ floor, top }) => (
+              {placed.map(({ floor, label: { x, y } }) => (
                 <G key={floor.id}>
-                  <SvgText x={2} y={top + 20} fontFamily={MAP_FONT} fontSize={19} fill={palette.text}>{floor.code}</SvgText>
-                  <SvgText x={2} y={top + 35} fontSize={10.5} fill={palette.muted}>{buildings[floor.building]}</SvgText>
-                  <SvgText x={2} y={top + 48} fontSize={10.5} fill={palette.muted}>{floor.level}</SvgText>
+                  <SvgText x={x} y={y} fontFamily={MAP_FONT} fontSize={19} fill={palette.text}>{floor.code}</SvgText>
+                  <SvgText x={x} y={y + 15} fontSize={10.5} fill={palette.muted}>{buildings[floor.building]}</SvgText>
+                  <SvgText x={x} y={y + 28} fontSize={10.5} fill={palette.muted}>{floor.level}</SvgText>
                 </G>
               ))}
             </Svg>
-            {placed.map(({ floor, top, height: band }) => (
+            {placed.map(({ floor, left, top, width, height: band, label }) => (
               <Pressable
                 key={floor.id}
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${floor.code}, ${buildings[floor.building]}, ${floor.level}`}
                 onPress={() => onOpen(floor.id)}
-                className="absolute inset-x-0"
-                style={{ top: top * fit, height: band * fit }}
+                className="absolute"
+                style={{
+                  left: Math.min(left, label.x) * fit, top: top * fit,
+                  width: (left + width - Math.min(left, label.x)) * fit, height: band * fit,
+                }}
               />
             ))}
           </View>

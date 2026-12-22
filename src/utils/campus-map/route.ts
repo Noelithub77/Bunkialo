@@ -131,9 +131,14 @@ export function findRoute(fromIds: string[], toIds: string[]): CampusRoute | nul
   return { legs, links: crossed, fromRoom: fromRoom.id, toRoom: toRoom.id };
 }
 
-/** Floors of a walk from top to bottom: the destination above, the start at the bottom. */
-export const stackFloors = (route: CampusRoute): CampusFloorId[] =>
-  [...new Set(route.legs.map(({ floor }) => floor))].reverse();
-
 export const buildingFloors = (building: CampusBuildingId): CampusFloorId[] =>
   Object.values(floors).filter((floor) => floor.building === building).map((floor) => floor.id).reverse();
+
+// New acad stands behind old acad, across the bridge.
+const BACK_TO_FRONT = ["new", "admin", "old"] as const satisfies readonly CampusBuildingId[];
+
+/** Floors of a walk: the building behind first, highest floor first, whichever way you walk. */
+export function stackFloors(route: CampusRoute): CampusFloorId[] {
+  const visited = new Set(route.legs.map(({ floor }) => floor));
+  return BACK_TO_FRONT.flatMap(buildingFloors).filter((id) => visited.has(id));
+}

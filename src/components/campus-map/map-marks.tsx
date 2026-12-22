@@ -1,8 +1,7 @@
-import type { CampusPoint } from "@/types";
+import type { CampusFloor, CampusLinkKind, CampusPoint } from "@/types";
 import { boxCorners, roundedPolygon, type Projection } from "@/utils/campus-map/drawing";
-import { Circle, G, Path, Text as SvgText } from "react-native-svg";
-import type { CampusFloor } from "@/types";
-import type { MapPalette } from "./palette";
+import { Circle, G, Path, Rect, Text as SvgText } from "react-native-svg";
+import { MAP_FONT, type MapPalette } from "./palette";
 
 const TAGS = { start: { word: "Start", width: 44 }, end: { word: "End", width: 36 } };
 
@@ -48,6 +47,40 @@ export function RouteEnds({ start, end, scale = 1, palette }: {
       {start ? <EndTag end="start" at={start} lean={startLean} scale={scale} palette={palette} /> : null}
       {end ? <EndTag end="end" at={end} lean={endLean} scale={scale} palette={palette} /> : null}
     </>
+  );
+}
+
+const ARROWS = {
+  up: "M0 6V-6M-4.5-1.5L0-6L4.5-1.5",
+  down: "M0-6V6M-4.5 1.5L0 6L4.5 1.5",
+  left: "M6 0H-6M-1.5-4.5L-6 0L-1.5 4.5",
+  right: "M-6 0H6M1.5-4.5L6 0L1.5 4.5",
+};
+export type LinkDirection = keyof typeof ARROWS;
+
+export const LINK_WIDTH: Record<CampusLinkKind, number> = { stairs: 72, lift: 56, bridge: 74, outside: 80 };
+
+/** Names the way between two floors and shows which way it goes. */
+export function LinkChip({ kind, direction, at: [x, y], palette }: {
+  kind: CampusLinkKind;
+  direction: LinkDirection;
+  at: CampusPoint;
+  palette: MapPalette;
+}) {
+  const width = LINK_WIDTH[kind];
+  return (
+    <G transform={`translate(${x - width / 2} ${y})`}>
+      <Rect
+        x={0} y={-12} width={width} height={24} rx={12}
+        fill={palette.hollow} stroke={palette.accent} strokeOpacity={0.6} strokeWidth={1}
+      />
+      <G transform="translate(15 0)">
+        <Path
+          d={ARROWS[direction]} stroke={palette.accent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none"
+        />
+      </G>
+      <SvgText x={26} y={4.3} fontFamily={MAP_FONT} fontSize={12.5} fill={palette.text}>{kind}</SvgText>
+    </G>
   );
 }
 
