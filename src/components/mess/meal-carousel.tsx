@@ -180,6 +180,8 @@ export function MealCarousel({ now }: { now: Date }) {
         snapToInterval={snapInterval}
         decelerationRate="fast"
         initialNumToRender={meals.length}
+        // Android detaches cards that are off screen, and a dish photo may not come back with them.
+        removeClippedSubviews={false}
         contentContainerStyle={{ paddingHorizontal: sideSpacing }}
         ItemSeparatorComponent={CardSeparator}
         onViewableItemsChanged={onViewableItemsChanged}
