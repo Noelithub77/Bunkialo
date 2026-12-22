@@ -122,7 +122,11 @@ fn omarchy_plugin(exe: &Path) -> CliResult<()> {
 
 fn keybindings() -> CliResult<()> {
     let path = config_home().join("hypr/bindings.lua");
-    let current = fs::read_to_string(&path).unwrap_or_default();
+    let current = match fs::read_to_string(&path) {
+        Ok(current) => current,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(format!("Could not read {}; it was left unchanged: {e}", path.display())),
+    };
     if current.contains("shell toggle noel.bunkialo") && current.contains("noel.bunkialo showWifix") {
         return Ok(());
     }

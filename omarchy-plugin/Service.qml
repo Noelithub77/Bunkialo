@@ -151,8 +151,9 @@ Item {
     }
     var errors = parsed.errors || {}
     var next = Api.parseSnapshot(JSON.stringify(parsed))
-    // A failed notification fetch keeps the ones already shown.
+    // A failed fetch keeps what is already shown.
     if (errors.notifications) next.notifications = root.snapshot.notifications
+    if (errors.timetable && next.timetable.length === 0) next.timetable = root.snapshot.timetable
     var previousIds = Cache.notificationIds(root.snapshot.notifications)
     var hadIds = Object.keys(previousIds).length > 0
     next.notifications.forEach(function(row) {
