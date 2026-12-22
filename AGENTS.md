@@ -353,7 +353,8 @@ Attendance inference remains selectable and is the default for unknown rolls.
 4. `places.ts` turns printed codes such as `AC-306` or `AA 113/AB 216` into rooms. The timetable's AC 302 is BC 302 in new acad. Add later corrections to `roomAliases`.
 5. The start defaults to the current class, then today's next class, then the most used classroom. Faculty cabins open `/campus-map` with `faculty` and `room` params, and a class's room chip opens it with `room`.
 6. Amber marks only the route and destination. The start is white (dark in light mode). Both ends carry a tag with the name shown in the from/to card, such as "Your classroom" and the professor; plain rings mark only floor changes. A walk between buildings puts new acad behind on the right and old acad in front on the left, as they stand; within a building the higher floor is always drawn higher, whichever way you walk. Arrows on the stairs, lift and bridge chips give the direction. A rail beside each building names it once, with a stop for each floor, and shares its colour with the outlines of that building's floors: mint for new acad, lilac for old acad, blue for Admin. Room colours show the room type. Keep the from/to card and popup button flat, without gradients.
-7. Run `pnpm exec vitest run tests/unit/utils/campus-map` after a data edit. It checks that every room is reachable and every published classroom is on the map.
+7. Before a destination is chosen, a row lists classrooms with no class now (`free-now.ts`). It and the "Teaching now" card on faculty pages read every published timetable, so a class or booking outside those is unknown. Both show on class days only.
+8. Run `pnpm exec vitest run tests/unit/utils/campus-map` after a data edit. It checks that every room is reachable and every published classroom is on the map.
 
 ### Mess Menu
 
@@ -361,6 +362,8 @@ Attendance inference remains selectable and is the default for unknown rolls.
 2. Helper functions to get current/next meal based on time.
 3. Carousel display for upcoming meals with expandable items.
 4. Daily schedule view with timeline visualization.
+5. Dish photos live once in `src/assets/meals`. `src/utils/dishes.ts` picks the best dish and its photo, and `src/data/meal-photos.ts` holds the plate circle and glow. The dashboard, Mess tab, widget and live lunch card all use them. See [`photos.md`](.agents/skills/bunkialo-mess-menu/photos.md).
+6. Tapping a dish makes it a favourite (Android only). `src/services/favourite-dishes.ts` keeps the next 10 days of reminders scheduled: an hour before the meal, or 9 pm the evening before breakfast. Term dates in `src/data/acad-cal.ts` stop them between terms.
 
 ### Academic Calendar
 
@@ -390,7 +393,8 @@ background task uses the same portal check before attempting login.
 3. Service: `services/wifix.ts` handles connectivity detection, login/logout, URL normalization.
 4. Store: `stores/wifix-store.ts` for settings; `stores/wifix-log-store.ts` for logs; `components/wifix/wifix-log-modal.tsx` for viewing logs.
 5. Never show raw errors on the dashboard card. Say what happened in plain words and send the cause to the connection log.
-6. Constants: `constants/wifix.ts` presets and defaults; types in `types/wifix.ts`.
+6. The quick settings tile (`WifixTileService` in `modules/wifix-network`) shows whether WiFi works and opens `bunkialo://wifix?connect=<time>`, which signs in at once.
+7. Constants: `constants/wifix.ts` presets and defaults; types in `types/wifix.ts`.
 
 ### Wear OS timetable extension
 
@@ -425,9 +429,12 @@ background task uses the same portal check before attempting login.
 - `src/components/campus-map/walk-picture.ts` draws that map: the stops as one line, then only the floor the walk ends on. The orange room matches the orange tag, so do not name it twice.
 - Check that an assignment is still due before its countdown and drop the card once it is submitted.
 - Lunch shows as two cards, because Android allows no picture on a card with a status bar timer. The next class counts down through the break, and the menu shows its best dish over a photo.
+- During a class the progress line is the whole day, each class in its colour and long gaps in grey, and the ring shows bunks left. Once attendance is in, from the course records or a portal notice, the card turns green with a tick and the new percentage (`marked.ts`). It never asks the LMS for this.
+- Notifications and widgets cannot read bundled images while the app is closed, so `savePhoto` in the native module writes each dish photo to a file once. Raise `PHOTO_SET` when a photo changes.
 - Every card uses the Bunkialo logo. A marker on the progress line shows what is happening: walking to class, in class or running out of time.
 - Each card has its own group so Android does not stack them. Swiping a card away keeps it away; "Hide today" clears the day.
 - Never import from `modules/live-updates` in `src`. Use `src/utils/live-updates/native.ts`, which returns null on builds without the module, because updates to older builds carry only `src` and `assets`.
+- After a background sync, an assignment that left the list before its due time is checked once on the LMS. If it was submitted, a green tick notice says so (`submitted-notice.ts`).
 - Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". Pictures and grouping need expo-notifications 58.1 or later and are ignored before that.
 
 ## Background Tasks & Notifications

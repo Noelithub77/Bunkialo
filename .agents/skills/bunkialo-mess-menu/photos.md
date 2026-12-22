@@ -1,25 +1,30 @@
 # Dish photos
 
-The live lunch card draws `modules/live-updates/android/src/main/assets/meals/<name>.webp` behind the dish name. `PHOTOS` in `src/utils/live-updates/dishes.ts` maps dish names to files, first match first. Similar dishes share a photo, so check for a fitting one before adding another.
+`src/assets/meals/<name>.webp` holds every dish photo, 720 by 450. The dashboard, Mess tab and widget show the food as a round plate. The live lunch card and favourite dish reminders use the whole photo and draw their own fade.
 
-Lunch is the only meal that fits between two published classes, so breakfast and snacks need no photos.
+- `PHOTOS` in `src/utils/dishes.ts` maps dish names to files, first match first. Similar dishes share a photo, so check for a fitting one before adding another.
+- `MEAL_PHOTOS` in `src/data/meal-photos.ts` gives each file its plate circle `[x, y, radius]` in photo pixels, and the glow colour behind it.
 
 ## Add one
 
 1. Find a photo with a licence that allows use in an app, such as Pexels or Unsplash. A Pinterest pin is a lead, not a source: follow it to a page with such a licence.
-2. Pick a bowl or plate on a dark table that still reads at 150 px wide.
-3. Crop around the dish, slightly right of centre, then fade its left side into black for the text. `CROP` is `WxH+X+Y` in the source, close to 19:12.
+2. Pick a bowl or plate seen from above or close to it, with the food filling the dish. It must read at 100 px wide.
+3. Crop to 16:10 around the dish. `CROP` is `WxH+X+Y` in the source.
 
    ```sh
-   magick source.jpg -crop "$CROP" +repage -resize 760x480^ -gravity center -extent 760x480 -modulate 94,105 \
-     \( -size 480x760 gradient:white-black -rotate 90 -level 0%,55% \) -alpha off -compose CopyOpacity -composite fade.png
-   magick -size 1080x480 xc:black fade.png -gravity east -compose over -composite -quality 78 -define webp:method=6 name.webp
+   magick source.jpg -crop "$CROP" +repage -resize 720x450^ -gravity center -extent 720x450 -strip -quality 80 -define webp:method=6 name.webp
    ```
 
-4. Open the result. The dish must be recognisable and the left third black. Keep it under about 60 KB.
-5. Add the name to `PHOTOS` and a row to the table below, then run `pnpm exec vitest run tests/unit/live-updates`. It checks that every weekday lunch has a photo and that the file exists.
+4. Choose the largest circle that holds only the dish, then look at it. The food must be recognisable, with no table corners inside.
 
-A new file reaches phones only with a Play build. Until then the older build shows the names on plain black.
+   ```sh
+   magick name.webp \( -size 720x450 xc:black -fill white -draw "circle $X,$Y $X,$((Y - R))" \) -alpha off -compose CopyOpacity -composite plate.png
+   ```
+
+5. Add the name to `PHOTOS`, its circle and glow to `MEAL_PHOTOS`, and a row to the table below. Take the glow from the food itself, dark enough for white text.
+6. Run `pnpm exec vitest run tests/unit/utils/dishes.test.ts`. It checks that every lead dish but sweetcorn has a photo and that the file exists.
+
+When you replace a photo or move its circle, raise `PHOTO_SET`, or phones keep the copy they saved. New photos reach phones over the air.
 
 ## Sources
 
@@ -27,8 +32,17 @@ All from Pexels, whose licence allows use in apps without credit.
 
 | File | Source |
 |---|---|
-| `chicken-curry` | <https://www.pexels.com/photo/delicious-traditional-indian-chicken-curry-dish-35532821/> |
-| `chicken-roast` | <https://www.pexels.com/photo/delicious-tandoori-chicken-with-green-chutney-30749027/> |
 | `biryani` | <https://www.pexels.com/photo/delicious-indian-chicken-biryani-with-spicy-curry-28674660/> |
-| `dal` | <https://www.pexels.com/photo/aromatic-indian-dal-in-a-copper-pot-28674710/> |
-| `curry` | <https://www.pexels.com/photo/meal-in-pot-with-bowls-of-spices-and-salad-around-20408435/> |
+| `bun` | <https://www.pexels.com/photo/38019475/> |
+| `chaat` | <https://www.pexels.com/photo/street-food-delight-captured-in-puri-india-35113190/> |
+| `chicken-curry` | <https://www.pexels.com/photo/10445627/> |
+| `chicken-roast` | <https://www.pexels.com/photo/delicious-tandoori-chicken-with-green-chutney-30749027/> |
+| `curry`, `dal` | <https://www.pexels.com/photo/10508207/> |
+| `dosa` | <https://www.pexels.com/photo/35351659/> |
+| `fried-rice` | <https://www.pexels.com/photo/5409019/> |
+| `idli` | <https://www.pexels.com/photo/14831540/> |
+| `naan` | <https://www.pexels.com/photo/20446390/> |
+| `pav-bhaji` | <https://www.pexels.com/photo/7625089/> |
+| `pazhampuri` | <https://www.pexels.com/photo/banana-fritters-on-ceramic-bowl-5410407/> |
+| `samosa` | <https://www.pexels.com/photo/36170557/> |
+| `vada-pav` | <https://www.pexels.com/photo/delicious-indian-snack-vada-pav-with-spicy-chili-34682732/> |

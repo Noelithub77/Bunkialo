@@ -9,8 +9,8 @@ description: Update Bunkialo's weekly mess menu, meal times or dish photos. Use 
 
 | Reader | When a change reaches people |
 |---|---|
-| Phone app: Mess tab, dashboard, widgets | next over-the-air update |
-| Live lunch card on the phone | same update; a new photo file needs a Play build |
+| Phone app: Mess tab, dashboard, widget | next over-the-air update |
+| Live lunch card and favourite dish reminders | same update, photos included |
 | Laptops (`bunkialo desktop`) | once the change is on GitHub `main` |
 | Wear OS app | next watch build, which generates its own copy |
 
@@ -21,14 +21,15 @@ description: Update Bunkialo's weekly mess menu, meal times or dish photos. Use 
 3. **Check the lead dish.** List what each lunch card will say:
 
    ```sh
-   pnpm exec tsx -e 'import { MESS_MENU } from "./src/data/mess"; import { dishPhoto, mealHighlights } from "./src/utils/live-updates/dishes"; for (const { day, meals } of MESS_MENU) for (const meal of meals) if (meal.type === "lunch") { const { dish, sides } = mealHighlights(meal); console.log(day, dish, "|", sides.join(", "), "|", dishPhoto(dish)); }'
+   pnpm exec tsx -e 'import { MESS_MENU } from "./src/data/mess"; import { dishPhoto, mealHighlights } from "./src/utils/dishes"; for (const { day, meals } of MESS_MENU) for (const meal of meals) if (meal.type === "lunch") { const { dish, sides } = mealHighlights(meal); console.log(day, dish, "|", sides.join(", "), "|", dishPhoto(dish)); }'
    ```
 
-   Each line must lead with the dish people would look forward to: biryani, then chicken, then the main curry, then dal. Fix a wrong lead in `src/utils/live-updates/dishes.ts`, never by reordering the menu. A lunch with no photo falls back to text; to give it one, read [`photos.md`](photos.md).
+   Each line must lead with the dish people would look forward to: biryani, then chicken, then the main curry, then dal. Fix a wrong lead in `src/utils/dishes.ts`, never by reordering the menu. A meal with no photo falls back to text; to give it one, read [`photos.md`](photos.md). Favourites are saved by dish name, so keep an unchanged dish spelled the same.
 4. **Test.**
 
    ```sh
-   pnpm exec vitest run tests/unit/live-updates
+   pnpm exec vitest run tests/unit/live-updates tests/unit/utils/dishes.test.ts
+   pnpm run test:widgets
    pnpm run typecheck
    cargo test --manifest-path cli/Cargo.toml
    ```
