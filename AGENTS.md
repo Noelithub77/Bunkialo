@@ -351,7 +351,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 3. The bridge joins old acad's ground floor (AA) to new acad's 3rd floor (BC). Floor names follow the first digit of the room numbers.
 4. `places.ts` turns printed codes such as `AC-306` or `AA 113/AB 216` into rooms. The timetable's AC 302 is BC 302 in new acad. Add later corrections to `roomAliases`.
 5. The start defaults to the current class, then today's next class, then the most used classroom. Faculty cabins open `/campus-map` with `faculty` and `room` params.
-6. Amber marks only the route and destination. The start is white (dark in light mode). Both ends carry a "Start" or "End" tag; plain rings mark only floor changes. Room colours show the room type. Keep the from/to card and popup button flat, without gradients.
+6. Amber marks only the route and destination. The start is white (dark in light mode). Both ends carry a "Start" or "End" tag; plain rings mark only floor changes. The stack puts the start's floor at the bottom and the destination's on top. Room colours show the room type. Keep the from/to card and popup button flat, without gradients.
 7. Run `pnpm exec vitest run tests/unit/utils/campus-map` after a data edit. It checks that every room is reachable and every published classroom is on the map.
 
 ### Mess Menu

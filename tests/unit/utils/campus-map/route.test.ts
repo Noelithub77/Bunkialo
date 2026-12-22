@@ -32,10 +32,10 @@ test("a route to the room you are already in is empty", () => {
   expect(route("BC 304", "BC 304")).toBeNull();
 });
 
-test("the floors joined by the bridge sit next to each other in the stack", () => {
+test("the stack always puts the destination on top and the start at the bottom", () => {
   const down = route("BD 402", "AA 116");
   const up = route("AA 116", "BD 402");
-  expect(down && stackFloors(down)).toEqual(["BD", "BC", "AA"]);
+  expect(down && stackFloors(down)).toEqual(["AA", "BC", "BD"]);
   expect(up && stackFloors(up)).toEqual(["BD", "BC", "AA"]);
 });
 

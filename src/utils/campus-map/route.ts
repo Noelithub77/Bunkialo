@@ -131,24 +131,9 @@ export function findRoute(fromIds: string[], toIds: string[]): CampusRoute | nul
   return { legs, links: crossed, fromRoom: fromRoom.id, toRoom: toRoom.id };
 }
 
-/** Floors of a route from top to bottom, with the bridge side of each building facing the other. */
-export function stackFloors(route: CampusRoute): CampusFloorId[] {
-  const order = Object.values(floors).map((floor) => floor.id);
-  const used = route.legs.map((leg) => leg.floor);
-  const groups = new Map<CampusBuildingId, CampusFloorId[]>();
-  for (const id of order.reverse()) {
-    if (!used.includes(id)) continue;
-    const { building } = floors[id];
-    groups.set(building, [...(groups.get(building) ?? []), id]);
-  }
-  const start = groups.get(floors[used[0]].building) ?? [];
-  const rest = [...groups.values()].filter((group) => group !== start).flat();
-  const options = [[...start, ...rest], [...rest, ...start]];
-  const travel = (stack: CampusFloorId[]) => used.slice(1).reduce(
-    (sum, id, index) => sum + Math.abs(stack.indexOf(id) - stack.indexOf(used[index])), 0,
-  );
-  return travel(options[1]) < travel(options[0]) ? options[1] : options[0];
-}
+/** Floors of a walk from top to bottom: the destination above, the start at the bottom. */
+export const stackFloors = (route: CampusRoute): CampusFloorId[] =>
+  [...new Set(route.legs.map(({ floor }) => floor))].reverse();
 
 export const buildingFloors = (building: CampusBuildingId): CampusFloorId[] =>
   Object.values(floors).filter((floor) => floor.building === building).map((floor) => floor.id).reverse();
