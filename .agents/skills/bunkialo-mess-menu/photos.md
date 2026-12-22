@@ -22,7 +22,7 @@
    ```
 
 5. Add the name to `PHOTOS`, its circle and glow to `MEAL_PHOTOS`, and a row to the table below. Take the glow from the food itself, dark enough for white text.
-6. Run `pnpm exec vitest run tests/unit/utils/dishes.test.ts`. It checks that every lead dish but sweetcorn has a photo and that the file exists.
+6. Run `pnpm exec vitest run tests/unit/utils/dishes.test.ts`. It checks that every lead dish has a photo and that the file exists.
 
 When you replace a photo or move its circle, raise `PHOTO_SET`, or phones keep the copy they saved. New photos reach phones over the air.
 
@@ -45,4 +45,5 @@ All from Pexels, whose licence allows use in apps without credit.
 | `pav-bhaji` | <https://www.pexels.com/photo/7625089/> |
 | `pazhampuri` | <https://www.pexels.com/photo/banana-fritters-on-ceramic-bowl-5410407/> |
 | `samosa` | <https://www.pexels.com/photo/36170557/> |
+| `sweetcorn` | <https://www.pexels.com/photo/corn-kernels-on-strainer-1359315/> |
 | `vada-pav` | <https://www.pexels.com/photo/delicious-indian-snack-vada-pav-with-spicy-chili-34682732/> |

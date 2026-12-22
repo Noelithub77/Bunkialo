@@ -14,7 +14,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
-const PLATE = 108;
+const PLATE = 92;
 const COUNTDOWN_MINUTES = 60;
 
 function GlanceCard({ label, glow, onPress, children }: {
@@ -24,7 +24,7 @@ function GlanceCard({ label, glow, onPress, children }: {
   children: ReactNode;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-[166px] flex-1 active:opacity-80">
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="min-h-[132px] flex-1 active:opacity-80">
       <RiseCard color={glow} className="p-3.5">{children}</RiseCard>
     </Pressable>
   );
@@ -75,10 +75,10 @@ export function ClassGlance({ slot, active, now, onPress }: {
           <Text className="text-[12.5px] font-medium" style={{ color: theme.textSecondary }}>{getDayName(slot.dayOfWeek)}</Text>
         )}
       </View>
-      <Text className="mt-2 text-[19px] font-bold leading-[22px]" numberOfLines={3} style={{ color: theme.text, letterSpacing: -0.3 }}>
+      <Text className="mt-1.5 text-[19px] font-bold leading-[22px]" numberOfLines={3} style={{ color: theme.text, letterSpacing: -0.3 }}>
         {name}
       </Text>
-      <View className="mt-auto flex-row items-baseline gap-1">
+      <View className="mt-auto flex-row items-baseline gap-1 pt-2">
         <Text className="text-[22px] font-semibold leading-[26px]" style={{ color: theme.text, letterSpacing: -0.4, fontVariant: ["tabular-nums"] }}>
           {value}
         </Text>
@@ -98,13 +98,13 @@ export function MealGlance({ meal, active, onPress }: { meal: Meal | null; activ
   const when = active ? `until ${clockText(minuteOf(meal.endTime))}` : clockText(minuteOf(meal.startTime));
   return (
     <GlanceCard label={`${meal.name}, ${when}, ${dish}`} glow={photo ? MEAL_PHOTOS[photo].glow : MEAL_COLORS[meal.type]} onPress={onPress}>
+      {photo ? <DishPlate photo={photo} size={PLATE} style={{ position: "absolute", right: -18, bottom: -38 }} /> : null}
       <Text className="text-[12.5px] font-medium" numberOfLines={1} style={{ color: theme.textSecondary }}>
         {meal.name}, {when}
       </Text>
-      <Text className="mt-2 text-[19px] font-bold leading-[22px]" numberOfLines={2} style={{ color: theme.text, letterSpacing: -0.3 }}>
+      <Text className="mt-1.5 text-[19px] font-bold leading-[22px]" numberOfLines={2} style={{ color: theme.text, letterSpacing: -0.3 }}>
         {dish}
       </Text>
-      {photo ? <DishPlate photo={photo} size={PLATE} style={{ position: "absolute", right: -20, bottom: -34 }} /> : null}
     </GlanceCard>
   );
 }

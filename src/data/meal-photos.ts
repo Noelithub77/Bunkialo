@@ -30,5 +30,6 @@ export const MEAL_PHOTOS: Record<DishPhoto, MealPhoto> = {
   "pav-bhaji": { image: require("../assets/meals/pav-bhaji.webp"), plate: [350, 235, 200], glow: "#C23B1E" },
   pazhampuri: { image: require("../assets/meals/pazhampuri.webp"), plate: [380, 225, 215], glow: "#AE8A22" },
   samosa: { image: require("../assets/meals/samosa.webp"), plate: [410, 225, 215], glow: "#B87726" },
+  sweetcorn: { image: require("../assets/meals/sweetcorn.webp"), plate: [356, 222, 180], glow: "#B8860B" },
   "vada-pav": { image: require("../assets/meals/vada-pav.webp"), plate: [320, 225, 205], glow: "#B58432" },
 };

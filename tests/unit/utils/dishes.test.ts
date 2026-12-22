@@ -19,10 +19,9 @@ test("a snack that shares words with a curry keeps its own photo", () => {
   expect(["Masala Puri Chaat", "Pazhampuri", "Masala Idli", "Vada Pav"].map(dishPhoto)).toEqual(["chaat", "pazhampuri", "idli", "vada-pav"]);
 });
 
-test("every lead dish except sweetcorn has a photo that is shipped", () => {
+test("every lead dish has a photo that is shipped", () => {
   for (const meal of MESS_MENU.flatMap(({ meals }) => meals)) {
     const { dish } = mealHighlights(meal);
-    if (dish === "Sweetcorn") continue;
     const photo = dishPhoto(dish);
     expect(photo, dish).toBeDefined();
     expect(existsSync(`src/assets/meals/${photo}.webp`), dish).toBe(true);

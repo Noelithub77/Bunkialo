@@ -44,6 +44,7 @@ const PHOTOS = [
   [/\bbun\b/i, "bun"],
   [/naan/i, "naan"],
   [/fried rice/i, "fried-rice"],
+  [/sweet ?corn/i, "sweetcorn"],
   [/\bdal\b|pappu|sambar/i, "dal"],
   [/curry|gravy|masala|rajma|soya|paneer|matar/i, "curry"],
 ] as const satisfies readonly (readonly [RegExp, string])[];
