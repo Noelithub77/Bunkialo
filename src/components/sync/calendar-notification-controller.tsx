@@ -34,6 +34,8 @@ export function CalendarNotificationController() {
         source: "foreground",
         upcomingEvents: upcoming,
       });
+      const { syncFavouriteDishes } = await import("@/services/favourite-dishes");
+      await syncFavouriteDishes();
     };
     const run = () =>
       void sync().catch((error: unknown) =>

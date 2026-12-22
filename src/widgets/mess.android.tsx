@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-import { Box, Column, Image, Text } from "@expo/ui/jetpack-compose";
+import { Box, Column, Image, Row, Text } from "@expo/ui/jetpack-compose";
 import {
   background,
   cornerRadius,
@@ -8,6 +8,7 @@ import {
   height,
   padding,
   paddingAll,
+  size,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 import type { ScheduleWidgetProps } from "@/types";
@@ -39,30 +40,23 @@ export const WidgetLayout = (
   const widgetWidth = environment.width ?? 180;
   const widgetHeight = environment.height ?? 180;
   const compact = widgetWidth < 220 || widgetHeight < 180;
-  const expanded = widgetWidth >= 260 && widgetHeight >= 260;
+  const short = widgetHeight < 130;
   const inset = compact ? 12 : 16;
   const dark = environment.colorScheme === "dark";
-  const rawColor = selected?.card.color ?? "#F59E0B";
-  const seed = /^#[\da-f]{6}$/i.test(rawColor) ? rawColor : "#F59E0B";
-  const channels = [1, 3, 5].map((index) => Number.parseInt(seed.slice(index, index + 2), 16));
-  // Bunkialo card colours; the generated gradient image draws over them when present.
-  const surface = dark ? "#0A0A0A" : "#FFFFFF";
-  const gradient = dark ? selected?.card.darkBackgroundImage : selected?.card.lightBackgroundImage;
-  const linear = channels.map((channel) => {
-    const value = channel / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance = linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
-  const chip = seed;
-  const muted = (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? "#000000" : "#FFFFFF";
+  // Black or white, with the dish's glow drawn over it from the corner where the plate sits.
+  const surface = dark ? "#000000" : "#FFFFFF";
   const ink = dark ? "#FAFAFA" : "#171717";
-  const minRowHeight = compact ? 18 : expanded ? 22 : 21;
-  const availableHeight = Math.max(minRowHeight, widgetHeight - inset * 2 - (compact ? 76 : 92));
-  const capacity = Math.max(1, Math.floor(availableHeight / minRowHeight));
-  const items = selected?.card.items.slice(0, capacity) ?? [];
-  const rowHeight = Math.min(36, Math.max(minRowHeight, availableHeight / Math.max(1, items.length)));
+  const muted = dark ? "#A3A3A3" : "#525252";
+  const gradient = dark ? selected?.card.darkBackgroundImage : selected?.card.lightBackgroundImage;
+  const plate = selected?.card.plateImage;
+  const plateSize = Math.round(Math.min(widgetWidth * 0.46, widgetHeight * 0.56));
+  const dishSize = short ? 18 : compact ? 20 : 25;
+  const dishLines = short ? 1 : 2;
+  const rowHeight = compact ? 18 : 21;
+  const freeHeight = widgetHeight - inset * 2 - 20 - dishSize * 1.3 * dishLines - 8;
+  const items = selected?.card.items.slice(0, Math.max(0, Math.floor(freeHeight / rowHeight))) ?? [];
   return (
-    <Box modifiers={[fillMaxSize(), cornerRadius(24), background(surface)]}>
+    <Box contentAlignment="bottomEnd" modifiers={[fillMaxSize(), cornerRadius(24), background(surface)]}>
       {gradient ? (
         <Image
           source={{ uri: gradient }}
@@ -71,33 +65,43 @@ export const WidgetLayout = (
           modifiers={[fillMaxSize()]}
         />
       ) : null}
-      <Column
-        modifiers={[fillMaxSize(), paddingAll(inset)]}
-        verticalArrangement="center"
-        horizontalAlignment="center"
-      >
+      {plate ? (
+        <Box modifiers={[padding(0, 0, 8, 8)]}>
+          <Image
+            source={{ uri: plate }}
+            contentScale="fit"
+            contentDescription={null}
+            modifiers={[size(plateSize, plateSize)]}
+          />
+        </Box>
+      ) : null}
+      <Column modifiers={[fillMaxSize(), paddingAll(inset)]}>
+        <Row>
+          <Text color={ink} style={{ fontSize: compact ? 12 : 14, fontWeight: "500" }} maxLines={1}>
+            {selected?.card.name ?? "Mess menu"}
+          </Text>
+          {selected ? (
+            <Text color={muted} style={{ fontSize: compact ? 12 : 14 }} maxLines={1} modifiers={[padding(8, 0, 0, 0)]}>
+              {selected.card.time}
+            </Text>
+          ) : null}
+        </Row>
         <Text
           color={ink}
-          style={{ fontSize: compact ? 24 : expanded ? 34 : 30, fontWeight: "700", textAlign: "center" }}
-          maxLines={1}
+          style={{ fontSize: dishSize, fontWeight: "700" }}
+          maxLines={dishLines}
           overflow="ellipsis"
-          modifiers={[fillMaxWidth(), padding(0, 0, 0, compact ? 6 : 10)]}
+          modifiers={[fillMaxWidth(), padding(0, 4, 0, 4)]}
         >
-          {selected?.card.name ?? "Mess menu"}
+          {selected?.card.dish ?? ""}
         </Text>
-        <Column modifiers={[background(chip), cornerRadius(16), padding(12, 5, 12, 5)]}>
-          <Text color={muted} style={{ fontSize: compact ? 12 : 14, fontWeight: "500", textAlign: "center" }}>
-            {selected?.card.time ?? "Open menu"}
-          </Text>
-        </Column>
-        <Column modifiers={[height(compact ? 10 : 16)]} />
         {Array.from({ length: Math.ceil(items.length / 8) }, (_, group) => (
-          <Column key={group} horizontalAlignment="center">
+          <Column key={group} modifiers={[fillMaxWidth(), padding(0, 0, plate ? Math.round(plateSize * 0.9) : 0, 0)]}>
             {items.slice(group * 8, group * 8 + 8).map((item, index) => (
               <Text
                 key={`${group}-${index}`}
-                color={ink}
-                style={{ fontSize: compact ? 12 : expanded ? 16 : 14, textAlign: "center" }}
+                color={muted}
+                style={{ fontSize: compact ? 12 : 14 }}
                 maxLines={1}
                 overflow="ellipsis"
                 modifiers={[fillMaxWidth(), height(rowHeight)]}

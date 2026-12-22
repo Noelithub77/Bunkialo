@@ -5,18 +5,32 @@ import { faculties } from "@/data/faculty";
 import { MEAL_COLORS, MESS_MENU } from "@/data/mess";
 import { facultyProfileIds } from "@/data/timetable";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
+import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAuthStore } from "@/stores/auth-store";
-import { useBunkStore } from "@/stores/bunk-store";
+import { filterPastBunks, selectCourseStats, useBunkStore } from "@/stores/bunk-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useFacultyPhotoCacheStore } from "@/stores/faculty-photo-cache-store";
+import { usePortalNotificationStore } from "@/stores/portal-notification-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useTimetableStore } from "@/stores/timetable-store";
 import { mergeCalendarReminders } from "@/utils/calendar-reminders";
+import type { LiveCard } from "@/types";
 import { timetableColor } from "@/utils/course-color";
-import { buildLivePlan, isClassDay } from "@/utils/live-updates/plan";
+import { markedPercent } from "@/utils/live-updates/marked";
+import { isClassDay } from "@/utils/class-days";
+import { buildLivePlan } from "@/utils/live-updates/plan";
+import { isDishPhoto, mealPhotoFile } from "./meal-photo-files";
 import { hasNotificationPermissions, requestNotificationPermissions } from "@/utils/notifications";
 
-const LIVE_STORES = [useSettingsStore, useTimetableStore, useBunkStore, useDashboardStore, useAcademicCalendarStore];
+const LIVE_STORES = [useSettingsStore, useTimetableStore, useBunkStore, useDashboardStore, useAcademicCalendarStore, useAttendanceStore, usePortalNotificationStore];
+
+/** Swaps each dish's name for its saved photo. A photo that could not be saved leaves the words on black. */
+const withPhotoFiles = (cards: LiveCard[]): Promise<LiveCard[]> => Promise.all(cards.map(async (card) => {
+  if (card.kind !== "meal" || !card.picture) return card;
+  const { photo, ...picture } = card.picture;
+  const file = photo && isDishPhoto(photo) ? await mealPhotoFile(photo, "whole") : undefined;
+  return { ...card, picture: { ...picture, ...(file && { photo: file }) } };
+}));
 
 /** Hands the phone the next days of cards. Safe to call in the background. */
 export async function syncLiveUpdates(): Promise<void> {
@@ -30,12 +44,16 @@ export async function syncLiveUpdates(): Promise<void> {
   const slots = useTimetableStore.getState().slots.filter((slot) => !hiddenCourses[slot.courseId]);
   const calendar = useAcademicCalendarStore.getState();
   const events = mergeCalendarReminders([...ACADEMIC_EVENTS, ...calendar.customEvents], calendar.overrides);
-  const configOf = (courseId: string) => courses.find((course) => course.courseId === courseId)?.config;
+  const courseOf = (courseId: string) => courses.find((course) => course.courseId === courseId);
+  const configOf = (courseId: string) => courseOf(courseId)?.config;
+  const attendance = useAttendanceStore.getState().courses;
+  const notices = usePortalNotificationStore.getState().items;
+  const now = Date.now();
   // The floor plans are large, so they load only for someone who turned this on.
   const { createWalks } = await import("@/utils/live-updates/walks");
 
   const cards = buildLivePlan({
-    now: Date.now(),
+    now,
     slots,
     meals: MESS_MENU,
     mealColors: MEAL_COLORS,
@@ -48,6 +66,18 @@ export async function syncLiveUpdates(): Promise<void> {
       const url = id ? faculties.find((person) => person.id === id)?.imageUrl : null;
       return url ? useFacultyPhotoCacheStore.getState().photos[url] : undefined;
     },
+    bunks: ({ courseId }) => {
+      const course = courseOf(courseId);
+      if (!course?.config) return undefined;
+      const { bunksLeft, totalBunks } = selectCourseStats(course);
+      return { left: bunksLeft, allowed: totalBunks };
+    },
+    marked: ({ courseId, startTime }, date) => {
+      const course = attendance.find((item) => item.courseId === courseId);
+      return course && markedPercent({
+        course, bunks: filterPastBunks(courseOf(courseId)?.bunks ?? []), notices, date, startTime, now,
+      });
+    },
     deadlineLink: (event) => {
       const route = resolveDashboardEventRoute(event);
       if (route.type === "unresolved") return "";
@@ -55,7 +85,7 @@ export async function syncLiveUpdates(): Promise<void> {
     },
     walk: createWalks(slots),
   });
-  await LiveUpdates.setPlan(JSON.stringify(cards));
+  await LiveUpdates.setPlan(JSON.stringify(await withPhotoFiles(cards)));
 }
 
 /** Turns the live bar on or off. Returns false when notifications are blocked. */

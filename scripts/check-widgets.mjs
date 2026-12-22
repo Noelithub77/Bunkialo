@@ -127,24 +127,26 @@ try {
     load("BunkialoMess");
     const meals = registry.BunkialoMess.initialProps;
     timestamp = Date.parse("2026-10-01T03:00:00Z");
+    assert.ok(texts(render(meals)).includes("Breakfast"), "Show the meal being served until it ends");
+    timestamp = Date.parse("2026-10-01T04:15:00Z");
     const nextMeal = texts(render(meals));
     assert.ok(nextMeal.includes("Lunch"));
-    assert.ok(!nextMeal.includes("Breakfast"), "An ongoing meal must not replace the next meal");
     checks++;
     assert.ok(nextMeal.some((text) => meals.cards.some((card) => card.items.includes(text))));
     checks++;
     assert.equal(nodes(render(meals)).filter((node) => node.props?.target).length, 0);
     assert.deepEqual(texts(render({ ...meals, page: 20, anchor: 123 })), nextMeal);
     checks++;
-    timestamp = Date.parse("2026-10-01T04:15:00Z");
-    assert.ok(texts(render(meals)).includes("Lunch"));
-    checks++;
-    timestamp = Date.parse("2026-10-01T06:30:00Z");
-    assert.ok(texts(render(meals)).includes("Snacks"), "Advance when the next meal begins");
+    timestamp = Date.parse("2026-10-01T09:30:00Z");
+    assert.ok(texts(render(meals)).includes("Snacks"), "Advance when a meal ends");
     checks++;
     timestamp = Date.parse("2026-10-01T15:30:00Z");
     const tomorrowMeal = texts(render(meals));
     assert.ok(tomorrowMeal.includes("Breakfast") && tomorrowMeal.every((text) => !text.includes("Tomorrow")));
+    checks++;
+    const plated = { ...meals, cards: meals.cards.map((item) => ({ ...item, plateImage: "file:///widgets/plate.png" })) };
+    const plates = nodes(render(plated)).filter((node) => node.type === "ImageView");
+    assert.deepEqual(plates.map((node) => node.props.source.uri), ["file:///widgets/plate.png"]);
     checks++;
     const expandedMeals = texts(context.__expoWidgetRender(meals, { ...environment(), width: 300, height: 280 }));
     assert.ok(expandedMeals.filter((text) => meals.cards.some((card) => card.items.includes(text))).length > 3);
@@ -181,10 +183,8 @@ try {
           const tree = render(props, scheme);
           const time = nodes(tree).find((node) => node.type === "TextView" && node.props.text === "9am–10am");
           assert.ok(time);
-          const background = name === "BunkialoMess" ? color : scheme === "dark" ? props.cards[0].darkBackground : props.cards[0].lightBackground;
-          if (name === "BunkialoMess") {
-            assert.ok(JSON.stringify(tree).includes(color), "Use the selected meal colour");
-          } else {
+          const background = name === "BunkialoMess" ? (scheme === "dark" ? "#000000" : "#FFFFFF") : scheme === "dark" ? props.cards[0].darkBackground : props.cards[0].lightBackground;
+          if (name === "BunkialoTimetable") {
             assert.ok(!texts(tree).includes("▦"), "Course cards do not need a decorative grid icon");
             const timeContainer = nodes(tree).find((node) => [node.props?.children].flat(Infinity).includes(time));
             assert.ok(!JSON.stringify(timeContainer?.props?.modifiers ?? []).includes(color), "Keep the time plain instead of a solid course-colour pill");

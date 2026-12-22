@@ -1,7 +1,5 @@
-import { CardGlow } from "@/components/ui/card-glow";
 import { Colors } from "@/constants/theme";
 import {
-  MEAL_COLORS,
   getNearbyMeals,
   type Meal,
   type MealType,
@@ -10,11 +8,11 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCarouselGesture } from "@/hooks/use-carousel-gesture";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { haptic } from "@/utils/haptics";
-import { MEAL_ICONS, MealItems } from "./meal-card";
+import { nowMinute } from "@/utils/clock";
+import { MealCarouselCard } from "./meal-carousel-card";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type LayoutChangeEvent,
-  Pressable,
   Text,
   View,
 } from "react-native";
@@ -46,7 +44,6 @@ export function MealCarousel({ now }: { now: Date }) {
   const activeIndexRef = useRef(activeIndex);
   const hasInitialScrolledRef = useRef(false);
   const initialIndexRef = useRef(initialIndex);
-  const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
 
   // snap back after 2s inactivity
   const snapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -149,113 +146,20 @@ export function MealCarousel({ now }: { now: Date }) {
     );
   }
 
-  const formatTime = (time: string) => {
-    const [h, m] = time.split(":").map(Number);
-    const period = h >= 12 ? "PM" : "AM";
-    const hour = h % 12 || 12;
-    return `${hour}:${m.toString().padStart(2, "0")} ${period}`;
-  };
-
-  const nextMealIndex = meals.findIndex((meal) => currentTime < meal.startTime);
-
-  const renderCard = ({ item, index }: { item: Meal; index: number }) => {
-    const isCurrentlyActive =
-      currentTime >= item.startTime && currentTime < item.endTime;
-    const isFinished = currentTime >= item.endTime;
-    const isActive = index === activeIndex;
-    const isExpanded = expandedMeal === item.type;
-
-    const handlePress = () => {
-      haptic("selection");
-      setExpandedMeal(isExpanded ? null : item.type);
-    };
-
-    const isNextMeal = index === nextMealIndex && !isCurrentlyActive;
-
-    const mealColor = MEAL_COLORS[item.type];
-    const statusColor = isCurrentlyActive ? Colors.status.success
-      : isNextMeal ? mealColor : theme.textSecondary;
-    const statusText = isCurrentlyActive ? "Now" : isNextMeal ? "Next"
-      : isFinished ? "Done" : "Later";
-
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: isExpanded }}
-        onPress={handlePress}
-        className="py-2"
-        style={{ width: cardWidth }}
-      >
-        <View
-          style={[
-            {
-              backgroundColor: isDark ? Colors.black : theme.backgroundSecondary,
-              borderColor: isCurrentlyActive ? Colors.status.success + "99" : theme.border,
-            },
-            !isActive && { opacity: 0.7, transform: [{ scale: 0.95 }] },
-            isFinished && !isActive && { opacity: 0.5 },
-          ]}
-          className="min-h-[160px] overflow-hidden rounded-[22px] border p-5 gap-2"
-        >
-          {isDark && <CardGlow color={mealColor} muted={isFinished} />}
-          {/* status row */}
-          <View className="flex-row items-center gap-1">
-            <View
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: statusColor }}
-            />
-            <Text className="text-[11px] font-semibold" style={{ color: isDark && isCurrentlyActive ? statusColor : theme.textSecondary }}>
-              {statusText}
-            </Text>
-            <View className="flex-1" />
-            <Ionicons
-              name={isExpanded ? "chevron-up" : "chevron-down"}
-              size={16}
-              color={theme.textSecondary}
-            />
-          </View>
-
-          {/* meal name */}
-          <View className="flex-row items-center gap-2">
-            <Ionicons
-              name={MEAL_ICONS[item.type]}
-              size={24}
-              color={isDark ? Colors.gray[300] : theme.text}
-            />
-            <Text className="text-xl font-bold" style={{ color: isDark ? Colors.gray[200] : theme.text }}>
-              {item.name}
-            </Text>
-          </View>
-
-          {/* time */}
-          <View className="flex-row items-center gap-1">
-            <Ionicons
-              name="time-outline"
-              size={14}
-              color={theme.textSecondary}
-            />
-            <Text className="text-[13px] font-medium" style={{ color: isDark ? Colors.gray[300] : theme.text }}>
-              {formatTime(item.startTime)} - {formatTime(item.endTime)}
-            </Text>
-          </View>
-
-          {/* items - preview or full */}
-          {isExpanded ? (
-            <MealItems items={item.items} past={isFinished} />
-          ) : (
-            <Text
-              className="text-xs leading-[18px]"
-              style={{ color: theme.textSecondary }}
-              numberOfLines={2}
-              ellipsizeMode="tail"
-            >
-              {item.items.join(", ")}
-            </Text>
-          )}
-        </View>
-      </Pressable>
-    );
-  };
+  const renderCard = ({ item, index }: { item: Meal; index: number }) => (
+    <View className="py-2" style={{ width: cardWidth }}>
+      <MealCarouselCard
+        meal={item}
+        minute={nowMinute(now)}
+        focused={index === activeIndex}
+        expanded={expandedMeal === item.type}
+        onPress={() => {
+          haptic("selection");
+          setExpandedMeal(expandedMeal === item.type ? null : item.type);
+        }}
+      />
+    </View>
+  );
 
   return (
     <View

@@ -1,7 +1,9 @@
 import LiveUpdates from "@/utils/live-updates/native";
+import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
+import { usePortalNotificationStore } from "@/stores/portal-notification-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useTimetableStore } from "@/stores/timetable-store";
 import { scheduleIdleTask } from "@/utils/scheduling";
@@ -34,6 +36,12 @@ export function useLiveUpdates() {
       }),
       useDashboardStore.subscribe((state, previous) => {
         if (state.upcomingEvents !== previous.upcomingEvents) refresh();
+      }),
+      useAttendanceStore.subscribe((state, previous) => {
+        if (state.courses !== previous.courses) refresh();
+      }),
+      usePortalNotificationStore.subscribe((state, previous) => {
+        if (state.items !== previous.items) refresh();
       }),
       useSettingsStore.subscribe((state, previous) => {
         if (state.notificationsEnabled !== previous.notificationsEnabled) refresh();

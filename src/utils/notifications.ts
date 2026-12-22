@@ -106,10 +106,10 @@ const pictureFile = (picture: NotificationPicture): string | undefined => {
   }
 };
 
-const lookContent = ({ color, group, picture, snooze }: NotificationLook) => ({
+const lookContent = ({ color, group, image, picture, snooze }: NotificationLook) => ({
   color,
   threadIdentifier: group,
-  image: picture && Platform.OS === "android" ? pictureFile(picture) : undefined,
+  image: Platform.OS === "android" ? image ?? (picture && pictureFile(picture)) : undefined,
   categoryIdentifier: snooze ? REMINDER_CATEGORY : undefined,
 });
 

@@ -25,6 +25,10 @@ class LiveUpdatesModule : Module() {
       LiveUpdates.refresh(context)
     }
 
+    AsyncFunction("savePhoto") { source: String, target: String, plate: List<Double>? ->
+      savePhoto(context, source, target, plate?.map(Double::toFloat))
+    }
+
     Function("isPromotionAllowed") {
       Build.VERSION.SDK_INT < 36 || NotificationManagerCompat.from(context).canPostPromotedNotifications()
     }

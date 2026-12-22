@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
 import { MESS_MENU } from "@/data/mess";
-import { dishPhoto, mealHighlights } from "@/utils/live-updates/dishes";
+import { dishPhoto, mealHighlights } from "@/utils/dishes";
 
 const lunch = (...items: string[]) => mealHighlights({ type: "lunch", items });
 
@@ -15,12 +15,16 @@ test("biryani leads over its own gravy", () => {
   expect(lunch("Chicken Gravy", "Paneer Biryani", "Chicken Biryani", "Papad").dish).toBe("Chicken Biryani");
 });
 
-test("every weekday lunch has a photo, and every photo is shipped", () => {
-  const photos = MESS_MENU.filter(({ day }) => day % 6 !== 0)
-    .flatMap(({ meals }) => meals.filter(({ type }) => type === "lunch"))
-    .map((meal) => dishPhoto(mealHighlights(meal).dish));
-  for (const photo of photos) {
-    expect(photo).toBeDefined();
-    expect(existsSync(`modules/live-updates/android/src/main/assets/meals/${photo}.webp`)).toBe(true);
+test("a snack that shares words with a curry keeps its own photo", () => {
+  expect(["Masala Puri Chaat", "Pazhampuri", "Masala Idli", "Vada Pav"].map(dishPhoto)).toEqual(["chaat", "pazhampuri", "idli", "vada-pav"]);
+});
+
+test("every lead dish except sweetcorn has a photo that is shipped", () => {
+  for (const meal of MESS_MENU.flatMap(({ meals }) => meals)) {
+    const { dish } = mealHighlights(meal);
+    if (dish === "Sweetcorn") continue;
+    const photo = dishPhoto(dish);
+    expect(photo, dish).toBeDefined();
+    expect(existsSync(`src/assets/meals/${photo}.webp`), dish).toBe(true);
   }
 });

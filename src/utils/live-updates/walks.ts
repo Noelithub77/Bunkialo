@@ -1,16 +1,12 @@
 import { walkPicture } from "@/components/campus-map/walk-picture";
 import type { CampusPlace, TimetableSlot } from "@/types";
+import { minuteOf } from "@/utils/clock";
 import { placesFromText } from "@/utils/campus-map/places";
 import type { LivePlanInput } from "./plan";
 
 const STILL_THERE_MINUTES = 30;
 
 const placeOf = (slot: TimetableSlot | null): CampusPlace | undefined => placesFromText(slot?.room ?? "")[0];
-
-const minuteOf = (time: string) => {
-  const [hour, minute] = time.split(":").map(Number);
-  return hour * 60 + minute;
-};
 
 /** Draws the way to classes held away from the usual classroom, once per pair of rooms. */
 export function createWalks(slots: TimetableSlot[]): LivePlanInput["walk"] {

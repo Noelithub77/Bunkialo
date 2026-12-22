@@ -8,4 +8,6 @@ export default requireOptionalNativeModule<{
   /** False only when this phone has a separate live update switch and it is off. */
   isPromotionAllowed(): boolean;
   openPromotionSettings(): void;
+  /** Saves a bundled image as a file, whole or as the round plate [x, y, radius]. False when it cannot be read. */
+  savePhoto(source: string, target: string, plate: number[] | null): Promise<boolean>;
 }>("LiveUpdates");

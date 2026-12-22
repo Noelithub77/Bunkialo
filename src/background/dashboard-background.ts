@@ -111,6 +111,7 @@ const runDashboardBackgroundSync =
       lastError: null,
     });
 
+    const before = dashboardStore.upcomingEvents;
     const result = await dashboardStore.fetchDashboard({
       silent: true,
       source: "background",
@@ -119,6 +120,8 @@ const runDashboardBackgroundSync =
     if (result.ok) {
       await Promise.allSettled([
         syncLiveUpdates(),
+        import("@/services/submitted-notice").then(({ announceSubmitted }) =>
+          announceSubmitted(before, useDashboardStore.getState().upcomingEvents)),
         useAttendanceStore
           .getState()
           .fetchAttendance({ background: true, silent: true }),

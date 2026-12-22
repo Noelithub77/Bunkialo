@@ -5,7 +5,7 @@ export type LiveCardKind = "morning" | "class" | "walk" | "meal" | "deadline";
 export interface LivePicture {
   width: number;
   height: number;
-  /** A photo shipped with the native module, drawn behind everything. */
+  /** A dish photo behind everything: its name in the plan, its saved file once it reaches the phone. */
   photo?: string;
   shapes: { d: string; fill?: string; stroke?: string; width?: number; dash?: number }[];
   /** Labels get a dark edge so they read over a drawing, unless they are plain. */
@@ -30,8 +30,14 @@ export interface LiveCard {
   link: string;
   action?: string;
   picture?: LivePicture;
-  /** A saved photo beside the text. */
+  /** A saved photo beside the text, until the card starts. */
   photo?: string;
+  /** A small ring beside the text, once the card starts. */
+  ring?: { text: string; share: number; color: string };
+  /** The whole day as one line: its start, then each class or gap in order. */
+  day?: { start: number; parts: { minutes: number; color: string }[] };
+  /** Attendance is in, so the marker becomes a tick. */
+  marked?: boolean;
   /** Moments to ask the LMS again whether the work is still due. */
   checks?: number[];
 }

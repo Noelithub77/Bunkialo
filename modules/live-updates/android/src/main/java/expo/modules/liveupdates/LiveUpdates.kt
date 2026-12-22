@@ -127,7 +127,7 @@ internal object LiveUpdates {
     if (!card.isPinned) {
       builder.setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_REMINDER)
       card.picture?.let {
-        val picture = paintPicture(context, it)
+        val picture = paintPicture(it)
         builder.setLargeIcon(thumbnail(picture)).setStyle(
           NotificationCompat.BigPictureStyle().bigPicture(picture)
             .bigLargeIcon(null as android.graphics.Bitmap?).setSummaryText(card.detail ?: card.text),
@@ -136,17 +136,31 @@ internal object LiveUpdates {
       return builder.build()
     }
 
-    cardPhoto(card)?.let(builder::setLargeIcon)
+    val ring = card.ring.takeIf { started || card.marked }
+    (ring?.let(::paintRing) ?: cardPhoto(card))?.let(builder::setLargeIcon)
     builder.setOngoing(true).setRequestPromotedOngoing(true).setCategory(NotificationCompat.CATEGORY_PROGRESS)
     if (card.isDeadline) builder.setUsesChronometer(true).setChronometerCountDown(true)
     // Before class the line runs through the break toward it. After that it runs through the class.
     val (from, to) = if (started) card.start to card.end else card.from to card.start
     val progress = ((now - from) * PROGRESS_STEPS / (to - from).coerceAtLeast(1)).toInt().coerceIn(0, PROGRESS_STEPS)
     if (Build.VERSION.SDK_INT >= 36) {
-      val style = NotificationCompat.ProgressStyle()
-        .addProgressSegment(NotificationCompat.ProgressStyle.Segment(PROGRESS_STEPS).setColor(color))
-        .setProgress(progress)
-        .setProgressTrackerIcon(badge(context, if (card.isDeadline) R.drawable.live_deadline else if (started) R.drawable.live_class else R.drawable.live_walk, color))
+      val glyph = when {
+        card.isDeadline -> R.drawable.live_deadline
+        card.marked -> R.drawable.live_marked
+        started -> R.drawable.live_class
+        else -> R.drawable.live_walk
+      }
+      val style = NotificationCompat.ProgressStyle().setProgressTrackerIcon(badge(context, glyph, color))
+      val day = card.day.takeIf { started }
+      if (day == null) {
+        style.addProgressSegment(NotificationCompat.ProgressStyle.Segment(PROGRESS_STEPS).setColor(color)).setProgress(progress)
+      } else {
+        // The whole day, a minute at a time, each class in its own colour.
+        for ((minutes, shade) in day.parts) {
+          style.addProgressSegment(NotificationCompat.ProgressStyle.Segment(minutes).setColor(Color.parseColor(shade)))
+        }
+        style.setProgress(((now - day.start) / MINUTE).toInt().coerceIn(0, day.parts.sumOf { it.first }))
+      }
       if (!started) style.setProgressEndIcon(badge(context, R.drawable.live_class, BADGE_REST))
       builder.setStyle(style)
     } else {

@@ -1,5 +1,5 @@
 import { isRunningInExpoGo } from "expo";
-import { File } from "expo-file-system";
+import { Directory, File } from "expo-file-system";
 import { requireOptionalNativeModule } from "expo";
 import { widgetsDirectory } from "expo-widgets";
 import { Platform } from "react-native";
@@ -13,13 +13,16 @@ import {
   getWidgetBoundaries,
   getWidgetTimelineDates,
 } from "./data";
-import { encodeWidgetGradient } from "./gradient-png";
+import { encodeWidgetGradient, type WidgetGradient } from "./gradient-png";
+import { MEAL_PHOTOS } from "@/data/meal-photos";
+import { mealPhotoFile } from "@/services/meal-photo-files";
+import { dishPhoto } from "@/utils/dishes";
 import type { ScheduleWidgetProps } from "@/types";
 
 const GRADIENT_VERSION = 1;
 
 // Each accent and theme gets one cached gradient image in the widgets directory.
-const withGradients = (props: ScheduleWidgetProps, style: "glow" | "course" = "glow"): ScheduleWidgetProps => {
+const withGradients = (props: ScheduleWidgetProps, style: WidgetGradient): ScheduleWidgetProps => {
   if (!widgetsDirectory) return props;
   const imageFor = (color: string, dark: boolean): string | undefined => {
     const name = `gradient-${style}-v${GRADIENT_VERSION}-${dark ? "dark" : "light"}-${color.replace("#", "").toLowerCase()}.png`;
@@ -38,6 +41,20 @@ const withGradients = (props: ScheduleWidgetProps, style: "glow" | "course" = "g
       ...card,
       darkBackgroundImage: imageFor(card.color, true),
       lightBackgroundImage: imageFor(card.color, false),
+    })),
+  };
+};
+
+/** Gives each meal its dish's plate and lets the dish colour the glow behind it. */
+const withPlates = async (props: ScheduleWidgetProps): Promise<ScheduleWidgetProps> => {
+  if (!widgetsDirectory) return props;
+  const directory = new Directory(widgetsDirectory);
+  return {
+    ...props,
+    cards: await Promise.all(props.cards.map(async (card) => {
+      const photo = dishPhoto(card.dish ?? "");
+      if (!photo) return card;
+      return { ...card, color: MEAL_PHOTOS[photo].glow, plateImage: await mealPhotoFile(photo, "plate", directory) };
     })),
   };
 };
@@ -62,7 +79,7 @@ export async function syncHomeWidgets(): Promise<void> {
   let meals = buildMessWidgetProps();
   if (Platform.OS === "android") {
     classes = withGradients(classes, "course");
-    meals = withGradients(meals);
+    meals = withGradients(await withPlates(meals), "rise");
   }
   const [timetableWidget, messWidget] =
     Platform.OS === "ios"

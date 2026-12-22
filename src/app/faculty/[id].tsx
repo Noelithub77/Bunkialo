@@ -1,6 +1,7 @@
 import { useFacultyPhoto } from "@/hooks/use-faculty-photo";
 import { Container } from "@/components/ui/container";
 import { FacultyImageViewer } from "@/components/faculty/faculty-image-viewer";
+import { TeachingNow } from "@/components/faculty/teaching-now";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -197,6 +198,8 @@ export default function FacultyDetailScreen() {
             </Pressable>
           )}
         </View>
+
+        <TeachingNow facultyId={faculty.id} />
 
         {/* contact details */}
         <View

@@ -55,15 +55,18 @@ export const parseHex = (hex: string): [number, number, number] => {
   return [channel(1), channel(3), channel(5)];
 };
 
+export type WidgetGradient = "glow" | "course" | "rise";
+
 /**
  * Bunkialo's card gradient with a soft accent glow from the top-left corner:
  * The course variant follows the app's timetable gradient stops.
+ * The rise variant glows from the bottom-right corner, behind a plate, over black or white.
  */
 export const encodeWidgetGradient = (
   accent: string,
   dark = true,
   size = 96,
-  style: "glow" | "course" = "glow",
+  style: WidgetGradient = "glow",
 ): Uint8Array => {
   const channels = parseHex(accent);
   const [from, to, strength] = dark ? [28, 5, 0.3] : [255, 239, 0.2];
@@ -86,6 +89,12 @@ export const encodeWidgetGradient = (
           : middle * (2 - progress * 2);
         for (let index = 0; index < 3; index += 1) {
           raw[pixel + index] = Math.round(courseBase[index] + (channels[index] - courseBase[index]) * alpha);
+        }
+      } else if (style === "rise") {
+        const base = dark ? 0 : 255;
+        const glow = (dark ? 0.62 : 0.42) * Math.max(0, 1 - Math.hypot(1 - u, (1 - v) * 1.1)) ** 1.4;
+        for (let index = 0; index < 3; index += 1) {
+          raw[pixel + index] = Math.round(base + (channels[index] - base) * glow);
         }
       } else {
         const base = from + (to - from) * progress;

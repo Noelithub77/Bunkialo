@@ -1,4 +1,5 @@
 import { MESS_MENU, MEAL_COLORS } from "../data/mess";
+import { dishName, isPlainItem, mealHighlights } from "../utils/dishes";
 import type {
   CourseBunkData,
   ScheduleWidgetProps,
@@ -79,10 +80,16 @@ export const buildTimetableWidgetProps = (
     isLoggedIn ? "No classes this week" : "Sign in to see your classes",
   );
 
+/** The other dishes, with rice, milk and the like after the ones worth reading. */
+const besides = (items: string[], dish: string): string[] =>
+  [...items].sort((a, b) => Number(isPlainItem(a)) - Number(isPlainItem(b)))
+    .map(dishName).filter((item) => item !== dish);
+
 export const buildMessWidgetProps = (): ScheduleWidgetProps =>
   props(
     MESS_MENU.flatMap((day) =>
       day.meals.map((meal) => ({
+        dish: mealHighlights(meal).dish,
         id: `${day.day}-${meal.type}`,
         day: day.day,
         startMinute: toMinute(meal.startTime),
@@ -90,7 +97,7 @@ export const buildMessWidgetProps = (): ScheduleWidgetProps =>
         name: meal.name,
         time: `${shortTime(meal.startTime)}–${shortTime(meal.endTime)}`,
         ...withPalette(MEAL_COLORS[meal.type]),
-        items: meal.items,
+        items: besides(meal.items, mealHighlights(meal).dish),
       })),
     ),
   );

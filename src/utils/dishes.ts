@@ -12,7 +12,8 @@ function rank(item: string): number {
   return /\bdal\b|pappu|sambar/i.test(item) ? 4 : 5;
 }
 
-const nameOf = (item: string) => item.replace(/^\w+: /, "").replace(/ \(.*\)$/, "");
+/** A dish without its "Drink:" prefix or bracketed note. */
+export const dishName = (item: string) => item.replace(/^\w+: /, "").replace(/ \(.*\)$/, "");
 
 /**
  * The dish people look for, and up to two beside it. Rice and roti come with almost every plate, so
@@ -23,17 +24,32 @@ export function mealHighlights({ type, items }: Pick<Meal, "type" | "items">): {
     ? [...items].sort((a, b) => rank(a) - rank(b))
     : items;
   const [dish = "", ...others] = ranked;
-  return { dish: nameOf(dish), sides: others.filter((item) => rank(item) < 6).slice(0, 2).map(nameOf) };
+  return { dish: dishName(dish), sides: others.filter((item) => rank(item) < 6).slice(0, 2).map(dishName) };
 }
 
-// Each name is a file in modules/live-updates/android/src/main/assets/meals.
-const PHOTOS: [RegExp, string][] = [
+/** Rice, milk, chutneys and the like, which nobody waits for. */
+export const isPlainItem = (item: string) => PLAIN.test(item);
+
+const PHOTOS = [
   [/biryani/i, "biryani"],
   [/chicken.*(roast|65|fry|dry|tikka)/i, "chicken-roast"],
   [/chicken/i, "chicken-curry"],
+  [/pav bhaji/i, "pav-bhaji"],
+  [/vada pav/i, "vada-pav"],
+  [/dosa|pesarattu/i, "dosa"],
+  [/idl[iy]/i, "idli"],
+  [/samosa/i, "samosa"],
+  [/pazham/i, "pazhampuri"],
+  [/chaat|bhel/i, "chaat"],
+  [/\bbun\b/i, "bun"],
+  [/naan/i, "naan"],
+  [/fried rice/i, "fried-rice"],
   [/\bdal\b|pappu|sambar/i, "dal"],
   [/curry|gravy|masala|rajma|soya|paneer|matar/i, "curry"],
-];
+] as const satisfies readonly (readonly [RegExp, string])[];
+
+/** Each name is a file in src/assets/meals. */
+export type DishPhoto = (typeof PHOTOS)[number][1];
 
 /** The photo that suits a dish, or nothing when none does. */
-export const dishPhoto = (dish: string) => PHOTOS.find(([name]) => name.test(dish))?.[1];
+export const dishPhoto = (dish: string): DishPhoto | undefined => PHOTOS.find(([name]) => name.test(dish))?.[1];

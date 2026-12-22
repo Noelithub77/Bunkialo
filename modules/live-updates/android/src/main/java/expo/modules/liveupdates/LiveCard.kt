@@ -6,6 +6,11 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 
+internal data class LiveRing(val text: String, val share: Float, val color: String)
+
+/** A stretch of the day: minutes to a colour. */
+internal data class DayLine(val start: Long, val parts: List<Pair<Int, String>>)
+
 /** Mirrors LiveCard in src/types/live-update.ts. Times are epoch milliseconds. */
 internal data class LiveCard(
   val id: String,
@@ -23,6 +28,9 @@ internal data class LiveCard(
   val action: String?,
   val picture: JSONObject?,
   val photo: String?,
+  val ring: LiveRing?,
+  val day: DayLine?,
+  val marked: Boolean,
   val checks: List<Long>,
 ) {
   val isDeadline get() = kind == "deadline"
@@ -78,6 +86,16 @@ internal object LivePlan {
         action = if (card.has("action")) card.getString("action") else null,
         picture = card.optJSONObject("picture"),
         photo = if (card.has("photo")) card.getString("photo") else null,
+        ring = card.optJSONObject("ring")?.let {
+          LiveRing(it.getString("text"), it.getDouble("share").toFloat(), it.getString("color"))
+        },
+        day = card.optJSONObject("day")?.let { day ->
+          val parts = day.getJSONArray("parts")
+          DayLine(day.getLong("start"), List(parts.length()) { part ->
+            parts.getJSONObject(part).run { getInt("minutes") to getString("color") }
+          })
+        },
+        marked = card.optBoolean("marked"),
         checks = if (checks == null) emptyList() else List(checks.length()) { checks.getLong(it) },
       )
     }

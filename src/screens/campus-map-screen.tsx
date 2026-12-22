@@ -1,5 +1,6 @@
 import { FloorStack } from "@/components/campus-map/floor-stack";
 import { FloorView } from "@/components/campus-map/floor-view";
+import { FreeRooms } from "@/components/campus-map/free-rooms";
 import { NearbeCredit } from "@/components/campus-map/nearbe-credit";
 import { mapFont } from "@/components/campus-map/map-font";
 import { PlacePicker } from "@/components/campus-map/place-picker";
@@ -127,6 +128,8 @@ export default function CampusMapScreen() {
           showFloor(null);
         }}
       />
+
+      {to || openFloor ? null : <FreeRooms from={from} onPick={(place) => setEnd("to", place)} />}
 
       <View className="flex-1 pt-2">
         {openFloor ? (

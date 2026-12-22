@@ -11,7 +11,11 @@ export interface WidgetCard {
   /** File URIs of the generated gradient images (Android). */
   darkBackgroundImage?: string;
   lightBackgroundImage?: string;
+  /** The dish a meal is known by, with the others in items. */
+  dish?: string;
   items: string[];
+  /** File URI of the dish as a round plate (Android). */
+  plateImage?: string;
 }
 
 export interface ScheduleWidgetProps {

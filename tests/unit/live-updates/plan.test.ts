@@ -2,7 +2,8 @@ import { expect, test, vi } from "vitest";
 import type { AcademicEvent, TimelineEvent, TimetableSlot } from "@/types";
 import { ACADEMIC_EVENTS, ACADEMIC_TERMS } from "@/data/acad-cal";
 import { MEAL_COLORS, MESS_MENU } from "@/data/mess";
-import { buildLivePlan, isClassDay, type LivePlanInput } from "@/utils/live-updates/plan";
+import { isClassDay } from "@/utils/class-days";
+import { buildLivePlan, type LivePlanInput } from "@/utils/live-updates/plan";
 
 vi.mock("@/constants/theme", () => ({ Colors: { dark: {}, light: {} } }));
 
@@ -21,7 +22,7 @@ const assignment = (timesort: number, modulename = "assign"): TimelineEvent => (
 });
 const plan = (input: Partial<LivePlanInput>) => buildLivePlan({
   now: at("08:00"), slots: [], meals: MESS_MENU, mealColors: MEAL_COLORS, due: [], classDay: (date) => date === "2026-12-22",
-  name: ({ courseName }) => courseName, color: () => "#123456", photo: () => undefined, deadlineLink: () => "", walk: () => null, ...input,
+  name: ({ courseName }) => courseName, color: () => "#123456", photo: () => undefined, bunks: () => undefined, marked: () => undefined, deadlineLink: () => "", walk: () => null, ...input,
 });
 
 test("a meal shows only in a gap between classes and leaves time for the next one", () => {
@@ -68,4 +69,24 @@ test("the way is drawn only to a room away from the usual classroom", () => {
   expect(walk(away, home[1])).toMatchObject({
     text: "BC 304 · New acad, 3rd floor", detail: "Lift down, then the bridge to new acad",
   });
+});
+
+test("the day line is as long as the day, keeps long breaks and absorbs the walk between classes", () => {
+  const slots = [
+    slot("a", "09:00", "09:55", "AB-211"), slot("b", "10:00", "10:55", "AB-211"),
+    slot("overlap", "10:00", "10:30", "AB-211"), slot("c", "14:30", "15:25", "AB-211"),
+  ];
+  const card = plan({ slots, color: ({ id }) => `#${id}` }).find(({ id }) => id.endsWith(":c"));
+  expect(card?.day?.start).toBe(at("09:00"));
+  expect(card?.day?.parts.map(({ minutes }) => minutes)).toEqual([55, 60, 215, 55]);
+});
+
+test("a marked class drops the day line and rings the new percentage", () => {
+  const slots = [slot("a", "11:00", "11:55", "AB-211"), slot("b", "12:00", "12:55", "AB-211")];
+  const [, first, second] = plan({
+    slots, bunks: () => ({ left: -1, allowed: 7 }), marked: ({ id }) => (id === "a" ? 84 : undefined),
+  });
+  expect(first).toMatchObject({ marked: true, text: "Now at 84%", ring: { text: "84%", share: 0.84 }, day: undefined });
+  // Bunks can run past the allowance. The ring stops at none left.
+  expect(second.ring).toMatchObject({ text: "0", share: 0 });
 });

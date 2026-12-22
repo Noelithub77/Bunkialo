@@ -5,8 +5,8 @@ import { MealDaySelector } from "@/components/mess/meal-day-selector";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useMinute } from "@/hooks/use-minute";
+import { useState } from "react";
 import { RefreshControl, Text, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 
@@ -16,23 +16,13 @@ export default function MessScreen() {
   const theme = isDark ? Colors.dark : Colors.light;
 
   const [refreshing, setRefreshing] = useState(false);
-  const [now, setNow] = useState(() => new Date());
+  const [now, refreshNow] = useMinute();
   const [pickedDay, setPickedDay] = useState<number | null>(null);
   const selectedDay = pickedDay ?? now.getDay();
 
-  useFocusEffect(useCallback(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    function tick() {
-      setNow(new Date());
-      timer = setTimeout(tick, 60_000 - Date.now() % 60_000);
-    }
-    tick();
-    return () => clearTimeout(timer);
-  }, []));
-
   const handleRefresh = () => {
     setRefreshing(true);
-    setNow(new Date());
+    refreshNow();
     setTimeout(() => setRefreshing(false), 500);
   };
 

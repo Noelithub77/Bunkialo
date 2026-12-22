@@ -1,6 +1,7 @@
-import type { AcademicEvent, AcademicEventCategory, AcademicTermInfo, LiveCard, LivePicture, TimelineEvent, TimetableSlot } from "@/types";
+import type { LiveCard, LivePicture, TimelineEvent, TimetableSlot } from "@/types";
 import type { DayMenu, Meal, MealType } from "@/data/mess";
-import { dishPhoto, mealHighlights } from "./dishes";
+import { clockText, minuteOf } from "@/utils/clock";
+import { dishPhoto, mealHighlights } from "@/utils/dishes";
 import { dayPicture, menuPicture } from "./pictures";
 import { CAMPUS_UTC_OFFSET_MINUTES } from "@/widgets/data";
 
@@ -13,38 +14,22 @@ const LEAD_MINUTES = 15;
 const DEADLINE_MINUTES = 30;
 const SHORTEST_MEAL_MINUTES = 20;
 const MORNING_MINUTES = 75;
-// Days the college calendar gives no teaching number.
-const NO_CLASS: ReadonlySet<AcademicEventCategory> = new Set(["holiday", "sports", "festival"]);
 const DEADLINE_COLOR = "#FF7A6B";
-
-const minuteOf = (time: string) => {
-  const [hour, minute] = time.split(":").map(Number);
-  return hour * 60 + minute;
-};
+const MARKED_COLOR = "#36D988";
+const BUNK_COLOR = "#FFAB00";
+const NO_BUNKS_COLOR = "#FF7A6B";
+const FREE_COLOR = "#6B6B75";
+const SHORTEST_GAP_MINUTES = 15;
 
 /** "AB-211" as the map and doors write it: "AB 211". */
 const roomName = ({ room = "" }: TimetableSlot) => room.replace(/^([A-Z]{2})-(?=\d)/, "$1 ");
 
-const clock = (minuteOfDay: number) => {
-  const hour = Math.floor(minuteOfDay / 60);
-  const minute = minuteOfDay % 60;
-  return `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, "0")}` : ""} ${hour >= 12 ? "pm" : "am"}`;
-};
-
-const clockAt = (time: number) => clock(Math.floor((time + OFFSET) / MINUTE) % 1440);
+const clockAt = (time: number) => clockText(Math.floor((time + OFFSET) / MINUTE) % 1440);
 
 /** Midnight on campus for the day that contains this moment. */
 const campusMidnight = (time: number) => Math.floor((time + OFFSET) / DAY) * DAY - OFFSET;
 
 const isoDate = (midnight: number) => new Date(midnight + OFFSET).toISOString().slice(0, 10);
-
-/** Whether classes run on a campus date: between a term's first and last teaching days, and not a day off. */
-export function isClassDay(date: string, terms: AcademicTermInfo[], events: AcademicEvent[]) {
-  if (!terms.some(({ classes }) => classes && date >= classes.startsOn && date <= classes.endsOn)) return false;
-  return !events.some((event) =>
-    (NO_CLASS.has(event.category) || (event.category === "exam" && Boolean(event.endDate))) &&
-    date >= event.date && date <= (event.endDate ?? event.date));
-}
 
 export interface LivePlanInput {
   now: number;
@@ -58,6 +43,10 @@ export interface LivePlanInput {
   color: (slot: TimetableSlot) => string;
   /** A saved photo of the professor, when the phone has one. */
   photo: (slot: TimetableSlot) => string | undefined;
+  /** Bunks left out of those the term allows, when the course is set up. */
+  bunks: (slot: TimetableSlot) => { left: number; allowed: number } | undefined;
+  /** Attendance after being marked present in this class today, or nothing before that. */
+  marked: (slot: TimetableSlot, date: string) => number | undefined;
   deadlineLink: (event: TimelineEvent) => string;
   /** The way to a room away from the usual classroom, or null when there is nothing to show. */
   walk: (slot: TimetableSlot, previous: TimetableSlot | null) => { text: string; detail: string; picture: LivePicture } | null;
@@ -70,6 +59,30 @@ function mealsBetween(free: number, start: number, day: number, menus: DayMenu[]
       meal, opens: Math.max(free, minuteOf(meal.startTime)), closes: Math.min(start - LEAD_MINUTES, minuteOf(meal.endTime)),
     }))
     .filter(({ opens, closes }) => closes - opens >= SHORTEST_MEAL_MINUTES);
+}
+
+/** The day from its first class to its last, with longer gaps in grey. */
+function dayLine(slots: TimetableSlot[], color: LivePlanInput["color"], at: (minute: number) => number): LiveCard["day"] {
+  const parts: { minutes: number; color: string }[] = [];
+  const start = minuteOf(slots[0].startTime);
+  let reached = start;
+  for (const slot of slots) {
+    const opens = minuteOf(slot.startTime);
+    const closes = minuteOf(slot.endTime);
+    if (closes <= reached) continue;
+    const gap = opens - reached;
+    if (gap >= SHORTEST_GAP_MINUTES) parts.push({ minutes: gap, color: FREE_COLOR });
+    // The few minutes between two classes belong to the next one.
+    parts.push({ minutes: closes - (gap >= SHORTEST_GAP_MINUTES ? opens : reached), color: color(slot) });
+    reached = closes;
+  }
+  return { start: at(start), parts };
+}
+
+function bunkRing(bunks: ReturnType<LivePlanInput["bunks"]>): LiveCard["ring"] {
+  if (!bunks || bunks.allowed <= 0) return undefined;
+  const left = Math.max(0, bunks.left);
+  return { text: String(left), share: Math.min(1, left / bunks.allowed), color: left ? BUNK_COLOR : NO_BUNKS_COLOR };
 }
 
 function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
@@ -87,12 +100,14 @@ function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
   const morning: LiveCard = {
     id: `morning:${date}`, kind: "morning", color: input.color(first), link: "timetable",
     title: slots.length === 1 ? "1 class today" : `${slots.length} classes today`,
-    text: `First one at ${clock(opening)}`, before: "", during: "",
+    text: `First one at ${clockText(opening)}`, before: "", during: "",
     from: at(opening - MORNING_MINUTES), start: at(opening - MORNING_MINUTES), end: at(opening - LEAD_MINUTES),
     picture: dayPicture(slots.map((slot) => ({
-      time: clock(minuteOf(slot.startTime)), name: input.name(slot), room: roomName(slot), color: input.color(slot),
+      time: clockText(minuteOf(slot.startTime)), name: input.name(slot), room: roomName(slot), color: input.color(slot),
     }))),
   };
+
+  const line = dayLine(slots, input.color, at);
 
   return [morning, ...slots.flatMap((slot, index) => {
     const previous = slots[index - 1] ?? null;
@@ -101,13 +116,18 @@ function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
     const title = input.name(slot);
     const color = input.color(slot);
     const walk = input.walk(slot, previous);
-    const shared = { title, color, before: `Starts ${clock(start)}`, during: `Ends ${clock(end)}` };
+    const shared = { title, color, before: `Starts ${clockText(start)}`, during: `Ends ${clockText(end)}` };
+    const percent = input.marked(slot, date);
     const meals = previous ? mealsBetween(minuteOf(previous.endTime), start, day, input.meals) : [];
     const cards: LiveCard[] = [{
       // Between classes with a meal, the next class counts down from the start of the break.
       ...shared, id: `class:${date}:${slot.id}`, kind: "class", text: roomName(slot),
       from: at(meals[0]?.opens ?? start - (walk ? 0 : LEAD_MINUTES)), start: at(start), end: at(end), link: "timetable",
-      photo: input.photo(slot),
+      photo: input.photo(slot), ring: bunkRing(input.bunks(slot)), day: line,
+      ...(percent !== undefined && {
+        color: MARKED_COLOR, during: "Marked present", text: `Now at ${percent}%`, marked: true, day: undefined,
+        ring: { text: `${percent}%`, share: percent / 100, color: MARKED_COLOR },
+      }),
     }];
     if (walk) {
       cards.push({
@@ -122,7 +142,7 @@ function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
       cards.push({
         id: `meal:${date}:${meal.type}`, kind: "meal", title: `${meal.name} menu`, text: [dish, ...sides].join(", "),
         from: at(opens), start: at(opens), end: at(closes), color: input.mealColors[meal.type],
-        before: "", during: `Until ${clock(minuteOf(meal.endTime))}`, link: "mess",
+        before: "", during: `Until ${clockText(minuteOf(meal.endTime))}`, link: "mess",
         // The picture names the dishes, so the line above it stays empty.
         ...(photo && { picture: menuPicture(dish, sides, photo), detail: "" }),
       });
