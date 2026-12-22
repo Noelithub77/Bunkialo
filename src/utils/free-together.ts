@@ -25,7 +25,7 @@ const tidyName = (name: string) => name.replace(/[\p{C}~]/gu, "").trim().slice(0
 /** Joins classes that touch or overlap. */
 function merged(spans: Span[]): Span[] {
   const result: Span[] = [];
-  for (const [start, end] of spans.toSorted((a, b) => a[0] - b[0])) {
+  for (const [start, end] of [...spans].sort((a, b) => a[0] - b[0])) {
     const last = result.at(-1);
     if (last && start <= last[1]) last[1] = Math.max(last[1], end);
     else result.push([start, end]);
