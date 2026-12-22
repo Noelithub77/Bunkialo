@@ -119,13 +119,13 @@ function WifixLogo({ color }: { color: string }) {
   );
 }
 
-export default function WifixScreen() {
+export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const autoReconnectEnabled = useWifixStore((state) => state.autoReconnectEnabled);
   const [showLogs, setShowLogs] = useState(false);
   const [status, setStatus] = useState(() => getConnectionStatus("idle", false, null));
-  const [pending, setPending] = useState<keyof typeof actions | null>("check");
+  const [pending, setPending] = useState<keyof typeof actions | null>(signIn ? "login" : "check");
   const inFlight = useRef<ReturnType<typeof performAction> | null>(null);
 
   useEffect(() => {

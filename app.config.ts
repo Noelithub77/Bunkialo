@@ -84,6 +84,7 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
           },
         },
       ],
+      "./plugins/with-app-shortcuts.ts",
       // Dangerous mods run in reverse registration order: patch after widget files exist.
       "./plugins/with-widget-refresh.ts",
       [

@@ -1,6 +1,7 @@
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useLocalSearchParams } from "expo-router";
 import { lazy, Suspense } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
@@ -23,9 +24,11 @@ const WifixFallback = () => {
 };
 
 export default function WifixRoute() {
+  // Set by the quick settings tile: a new value on every tap.
+  const { connect } = useLocalSearchParams<{ connect?: string }>();
   return (
     <Suspense fallback={<WifixFallback />}>
-      <WifixScreen />
+      <WifixScreen key={connect} signIn={Boolean(connect)} />
     </Suspense>
   );
 }
