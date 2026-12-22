@@ -6,7 +6,7 @@ import { campusRooms } from "@/utils/campus-map/places";
 import { memo, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { G, Path, Text as SvgText } from "react-native-svg";
-import { FloorSlab, MapDot, MapPin } from "./map-marks";
+import { FloorSlab, RouteEnds } from "./map-marks";
 import { MAP_FONT, mapPalette, roomHeight, type BlockColors, type MapPalette } from "./palette";
 
 const WIDTH = 360;
@@ -99,7 +99,7 @@ export function FloorStack({ ids, route, starts, goals, onOpen }: {
     return item.project(room.x + room.width / 2, room.y + room.height / 2, roomHeight(room.kind, ROOM_HEIGHT));
   };
   const goal = roomTop(goals);
-  const start = walk[0]?.[0] ?? roomTop(starts);
+  const start = roomTop(starts) ?? walk[0]?.[0] ?? null;
 
   const ratio = viewport ? viewport.width / WIDTH : 1;
   const fit = viewport ? Math.min(ratio, 1.35, Math.max(viewport.height / height, 0.86 * ratio)) : 1;
@@ -145,8 +145,7 @@ export function FloorStack({ ids, route, starts, goals, onOpen }: {
                   </G>
                 );
               })}
-              {start ? <MapDot at={start} radius={4.2} palette={palette} /> : null}
-              {goal ? <MapPin at={goal} palette={palette} /> : null}
+              <RouteEnds start={start} end={goal} palette={palette} />
               {placed.map(({ floor, top }) => (
                 <G key={floor.id}>
                   <SvgText x={2} y={top + 20} fontFamily={MAP_FONT} fontSize={19} fill={palette.text}>{floor.code}</SvgText>

@@ -49,7 +49,7 @@ export function RouteCard({ from, fromLabel, to, onEdit, onSwap }: {
 }) {
   const dark = useColorScheme() === "dark";
   const theme = dark ? Colors.dark : Colors.light;
-  const { accent } = mapPalette(dark);
+  const { accent, start } = mapPalette(dark);
   const row = (place: CampusPlace | null, label: string | null, empty: string) => {
     const title = label ?? place?.title ?? empty;
     return { title, tag: place && place.tag !== title ? place.tag : null, filled: Boolean(place) };
@@ -58,7 +58,7 @@ export function RouteCard({ from, fromLabel, to, onEdit, onSwap }: {
   return (
     <View className="flex-row items-center gap-3.5 px-5">
       <View className="items-center self-stretch py-[15px]">
-        <View className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: theme.textSecondary }} />
+        <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: from ? start.top : theme.border }} />
         <View className="my-1 w-px flex-1" style={{ backgroundColor: theme.border }} />
         <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: to ? accent : theme.border }} />
       </View>

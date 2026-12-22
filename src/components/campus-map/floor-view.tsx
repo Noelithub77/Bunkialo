@@ -9,7 +9,7 @@ import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGesture
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Ellipse, G, Path, Text as SvgText } from "react-native-svg";
-import { FloorSlab, MapDot, MapPin } from "./map-marks";
+import { FloorSlab, MapDot, RouteEnds } from "./map-marks";
 import { MAP_FONT, mapPalette, roomHeight, type MapPalette } from "./palette";
 
 const ROOM_HEIGHT = 26;
@@ -92,6 +92,7 @@ const FloorDrawing = memo(function FloorDrawing({ canvas, line, starts, goals, s
       return { room, raised, shape: block(project, room, raised, 3.5, raised ? 2 : 9) };
     }), [floor, project]);
   const goal = rooms.find(({ room }) => goals.includes(room.id));
+  const start = rooms.find(({ room }) => starts.includes(room.id));
   const first = line[0];
   const last = line[line.length - 1];
   const isMarked = (x: number, y: number) =>
@@ -137,14 +138,16 @@ const FloorDrawing = memo(function FloorDrawing({ canvas, line, starts, goals, s
               d={shape.top} fill={raised ? colors.top : "none"}
               stroke={picked ? palette.accent : raised ? colors.edge : palette.slabEdge} strokeWidth={picked ? 3.5 : 1.4}
             />
-            {goal?.room.id === room.id || (room.kind === "stairs" && isMarked(...shape.center)) ? null : <RoomLabel room={room} center={shape.center} color={colors.ink} />}
+            {goal?.room.id === room.id || start?.room.id === room.id || (room.kind === "stairs" && isMarked(...shape.center)) ? null : <RoomLabel room={room} center={shape.center} color={colors.ink} />}
           </G>
         );
       })}
       {first && entry.from ? mark(first, entry.from, false) : null}
       {last && entry.to ? mark(last, entry.to, Boolean(entry.from)) : null}
-      {first && !entry.from ? <MapDot at={first} radius={9} palette={palette} /> : null}
-      {goal ? <MapPin at={goal.shape.center} scale={2.3} palette={palette} /> : null}
+      <RouteEnds
+        start={start?.shape.center ?? (first && !entry.from ? first : null)} end={goal?.shape.center ?? null}
+        scale={2.1} palette={palette}
+      />
     </Svg>
   );
 });
