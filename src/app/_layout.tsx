@@ -96,8 +96,9 @@ export default function RootLayout() {
   const hasSharedFiles = useAssignmentShareStore(
     (state) => state.files.length > 0,
   );
+  const { d: friendLink } = useGlobalSearchParams<{ d?: string }>();
   const pathname = usePathname();
-  const params = useGlobalSearchParams<{ returnTo?: string; d?: string }>();
+  const params = useGlobalSearchParams<{ returnTo?: string }>();
   const isDark = colorScheme === "dark";
   const insets = useSafeAreaInsets();
   const hasNativeEmbeddedIonicons =
@@ -152,7 +153,7 @@ export default function RootLayout() {
         pathname === "/login" ||
         pathname === DESKTOP_PAIRING_ROUTE ||
         // A friend's link explains itself before asking anyone to sign in.
-        (pathname === FRIENDS_ROUTE && Boolean(params.d));
+        (pathname === FRIENDS_ROUTE && Boolean(friendLink));
       if (isLoggedIn && pathname === "/login") {
         router.replace(returnTo as never);
       } else if (!isLoggedIn && !publicPath) {
@@ -163,7 +164,7 @@ export default function RootLayout() {
         );
       }
     }
-  }, [hasSharedFiles, isCheckingAuth, isLoggedIn, params.d, params.returnTo, pathname]);
+  }, [friendLink, hasSharedFiles, isCheckingAuth, isLoggedIn, params.returnTo, pathname]);
 
   useEffect(() => {
     if (!fontsReady || isCheckingAuth || !appHydrated) return;
