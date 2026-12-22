@@ -42,6 +42,7 @@ function getLauncherLinks(username: string | null): LauncherItem[] {
     { key: "gpa", label: "GPA calculator", icon: "calculator-outline", route: "/gpa" },
     { key: "attendance", label: "Attendance", icon: "calendar-outline", url: "https://attendance.iiitkottayam.ac.in/" },
     ...batchItems,
+    { key: "transpo", label: "Transpo", icon: "bus-outline", url: "https://transpo.iiitkottayam.ac.in/" },
     { key: "campus-map", label: "Campus map", icon: "map-outline", route: "/campus-map" },
   ];
 }
