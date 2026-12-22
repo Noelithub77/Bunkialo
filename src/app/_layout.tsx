@@ -222,6 +222,15 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="(fab-group)/campus-map"
+                  options={{
+                    presentation: "modal",
+                    animation: "slide_from_bottom",
+                    // Dragging moves the map, so it must not dismiss the screen.
+                    gestureEnabled: false,
+                  }}
+                />
+                <Stack.Screen
                   name="(fab-group)/more"
                   options={{
                     presentation: "modal",

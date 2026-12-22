@@ -1,4 +1,5 @@
 import { COLLEGE_URL } from "@/constants/dashboard";
+import { CampusMapBanner, CampusMapPopupContent } from "@/components/dashboard/popup/campus-map-popup";
 import { AllpyqLaunchPopupContent } from "@/components/dashboard/popup/allpyq-launch-popup-content";
 import { ReleasePopupContent } from "@/components/dashboard/popup/release-popup-content";
 import { StarHero } from "@/components/dashboard/popup/star-hero";
@@ -6,6 +7,20 @@ import { Colors } from "@/constants/theme";
 import type { PopupNotice } from "@/types";
 
 export const POPUP_NOTICES: PopupNotice[] = [
+  {
+    id: "campus-map-2026-12",
+    title: "Find any cabin",
+    description: "Pick a professor and follow the path from your class.",
+    timestamp: "2026-12-22T12:00:00+05:30",
+    iconColor: Colors.accent,
+    isImportant: true,
+    ctaLabel: "Open campus map",
+    ctaAction: "open-campus-map",
+    ctaTint: true,
+    closeButton: true,
+    banner: CampusMapBanner,
+    customContent: CampusMapPopupContent,
+  },
   {
     id: "bunkialo-v1-5-2026-10",
     title: "Bunkialo v1.5",

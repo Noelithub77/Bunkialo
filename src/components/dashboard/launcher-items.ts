@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import type { FabMenuItem } from "@/components/shared/fab-menu";
 
 type LauncherItem = Pick<FabMenuItem, "key" | "label" | "icon"> & {
-  route?: "/gpa" | "/more";
+  route?: "/campus-map" | "/gpa" | "/more";
   url?: string;
 };
 
@@ -42,6 +42,7 @@ function getLauncherLinks(username: string | null): LauncherItem[] {
     { key: "gpa", label: "GPA calculator", icon: "calculator-outline", route: "/gpa" },
     { key: "attendance", label: "Attendance", icon: "calendar-outline", url: "https://attendance.iiitkottayam.ac.in/" },
     ...batchItems,
+    { key: "campus-map", label: "Campus map", icon: "map-outline", route: "/campus-map" },
   ];
 }
 

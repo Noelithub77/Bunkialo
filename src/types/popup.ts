@@ -14,7 +14,7 @@ export type PopupIconType =
   | "sparkles"
   | "star";
 
-export type PopupCtaAction = "open-course-feedback" | "open-url";
+export type PopupCtaAction = "open-campus-map" | "open-course-feedback" | "open-url";
 
 export interface PopupHighlight {
   title: string;
@@ -50,6 +50,8 @@ export interface PopupNotice {
   ctaIcon?: ComponentProps<typeof Ionicons>["name"];
   ctaAction?: PopupCtaAction;
   ctaUrl?: string;
+  /** Flat dark amber instead of the usual accent gradient. */
+  ctaTint?: boolean;
   /** Replaces the "Got it" button with a corner close button. */
   closeButton?: boolean;
   /** A link under the main action; opening it closes the popup like the close button. */
@@ -59,6 +61,8 @@ export interface PopupNotice {
     url: string;
   };
   hero?: ComponentType;
+  /** Full-width artwork that replaces the spotlight and its glow. */
+  banner?: ComponentType;
   customContent?: ComponentType<PopupCustomContentProps>;
   highlights?: PopupHighlight[];
   prompt?: PopupPrompt;

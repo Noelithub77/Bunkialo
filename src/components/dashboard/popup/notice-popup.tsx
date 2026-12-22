@@ -31,10 +31,11 @@ type CloseReason = "dismiss" | "cta";
 function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) {
   const theme = isDark ? Colors.dark : Colors.light;
   const CustomContent = popup.customContent;
+  const Banner = popup.banner;
 
   return (
     <View>
-      <SpotlightHero popup={popup} isDark={isDark} />
+      {Banner ? <Banner /> : <SpotlightHero popup={popup} isDark={isDark} />}
       <View className="gap-3 px-5 pb-2">
         <Text
           className="text-center text-[19px] font-bold tracking-tight"
@@ -169,9 +170,11 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
 
   const hasCta =
     (current.ctaAction === "open-url" && Boolean(current.ctaUrl)) ||
-    current.ctaAction === "open-course-feedback";
+    current.ctaAction === "open-course-feedback" ||
+    current.ctaAction === "open-campus-map";
   const runCta = () => {
     if (current.ctaAction === "open-course-feedback") router.push("/course-feedback");
+    else if (current.ctaAction === "open-campus-map") router.push("/campus-map");
     else if (current.ctaUrl) void Linking.openURL(current.ctaUrl);
     close("cta");
   };
@@ -266,7 +269,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
           </View>
         ) : null}
         {hasCta ? (
-          <PillButton label={current.ctaLabel ?? "Open"} icon={current.ctaIcon} onPress={runCta} />
+          <PillButton variant={current.ctaTint ? "tint" : "accent"} label={current.ctaLabel ?? "Open"} icon={current.ctaIcon} onPress={runCta} />
         ) : null}
         {current.secondaryCta ? (
           <PillButton
