@@ -289,7 +289,7 @@ components/
 
 - Bunk management functionality is part of the `attendance` directory as it's accessed from the Attendance tab
 - Academic Calendar, GPA Calculator, and WiFix are accessed via FAB (Floating Action Button) modal routes
-- Among the tabs, only the dashboard has a floating button. Bunks and Timetable keep their actions behind the options icon in the header. Render `FabMenu` inside its page, never in a `Portal`, so it moves with the page when tabs switch.
+- Among the tabs, the dashboard and Timetable have a floating button. Bunks keeps its actions behind the options icon in the header. Render `FabMenu` inside its page, never in a `Portal`, so it moves with the page when tabs switch.
 - Modal components are re-exported from the `modals` directory for convenience
 - Theme components (`themed-text.tsx`, `themed-view.tsx`) remain at the root as they're fundamental utilities
 
