@@ -100,3 +100,7 @@ test("a cabin without a printed number is still found by name", () => {
   });
   expect(places[0].roomIds).toEqual(["ac_shajulin"]);
 });
+
+test("a walk along one floor never goes down and back up", () => {
+  expect(route("AB 211", "BC 304")?.legs.map((leg) => leg.floor)).toEqual(["AB", "AA", "BC"]);
+});

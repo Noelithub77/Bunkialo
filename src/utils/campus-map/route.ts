@@ -6,8 +6,9 @@ import { campusRooms } from "./places";
 
 type Edge = { to: string; cost: number; link?: CampusLinkKind };
 
-// Rough walking costs in building units, where a building is about 1000 long.
-const LINK_COST: Record<CampusLinkKind, number> = { stairs: 140, lift: 140, bridge: 250, outside: 500 };
+// Rough walking costs in building units, where a building is about 1000 long. A flight costs
+// enough that nobody is sent down and back up just to cut a corner.
+const LINK_COST: Record<CampusLinkKind, number> = { stairs: 320, lift: 320, bridge: 250, outside: 500 };
 
 const nodeKey = (floor: CampusFloorId, index: number) => `${floor}:${index}`;
 
