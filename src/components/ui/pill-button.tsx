@@ -8,7 +8,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 type PillButtonProps = {
   label: string;
   onPress: () => void;
-  variant?: "accent" | "soft" | "ghost";
+  variant?: "accent" | "tint" | "soft" | "ghost";
   icon?: ComponentProps<typeof Ionicons>["name"];
   accessibilityRole?: "button" | "link";
   className?: string;
@@ -27,7 +27,7 @@ export function PillButton({
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const color =
-    variant === "accent" ? ACCENT_TEXT : variant === "soft" ? theme.text : theme.textSecondary;
+    variant === "accent" ? ACCENT_TEXT : variant === "tint" ? theme.amberInk : variant === "soft" ? theme.text : theme.textSecondary;
 
   const content = (
     <View className="flex-row items-center justify-center gap-2">
@@ -53,6 +53,8 @@ export function PillButton({
               shadowRadius: 14,
               elevation: 4,
             }
+          : variant === "tint"
+            ? { backgroundColor: theme.amberSoft }
           : variant === "soft"
             ? {
                 backgroundColor: theme.backgroundSecondary,

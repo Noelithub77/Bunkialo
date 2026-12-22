@@ -7,6 +7,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { faculties } from "@/data/faculty";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
+import { facultyPlaces } from "@/utils/campus-map/places";
 import { copyText } from "@/utils/copy-text";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
@@ -24,6 +25,8 @@ export default function FacultyDetailScreen() {
   const faculty = useMemo(() => {
     return faculties.find((f) => f.id === id);
   }, [id]);
+
+  const cabins = useMemo(() => (faculty ? facultyPlaces(faculty) : []), [faculty]);
 
   const imageUrl = useFacultyPhoto(faculty?.imageUrl);
 
@@ -207,7 +210,7 @@ export default function FacultyDetailScreen() {
             Contact
           </Text>
 
-          {faculty.contact.room && (
+          {(faculty.contact.room || cabins.length > 0) && (
             <View className="mb-4 flex-row items-start gap-4">
               <Ionicons
                 name="location-outline"
@@ -216,14 +219,39 @@ export default function FacultyDetailScreen() {
               />
               <View className="flex-1">
                 <Text
-                  className="mb-0.5 text-[11px] uppercase tracking-[0.5px]"
+                  className="mb-1.5 text-[11px]"
                   style={{ color: theme.textSecondary }}
                 >
-                  Room
+                  Cabin
                 </Text>
-                <Text className="text-[14px]" style={{ color: theme.text }}>
-                  {faculty.contact.room}
-                </Text>
+                {cabins.length > 0 ? (
+                  <View className="flex-row flex-wrap gap-2">
+                    {cabins.map((cabin) => (
+                      <Pressable
+                        key={cabin.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Show the way to ${cabin.tag}`}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/campus-map",
+                            params: { faculty: faculty.id, room: cabin.tag },
+                          })
+                        }
+                        className="h-11 flex-row items-center gap-2 rounded-2xl px-4 active:opacity-70"
+                        style={{ backgroundColor: theme.amberSoft }}
+                      >
+                        <Text className="text-[15px] font-semibold" style={{ color: theme.amberInk }}>
+                          {cabin.tag}
+                        </Text>
+                        <Ionicons name="navigate" size={15} color={theme.amberInk} />
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : (
+                  <Text className="text-[14px]" style={{ color: theme.text }}>
+                    {faculty.contact.room}
+                  </Text>
+                )}
               </View>
             </View>
           )}

@@ -48,7 +48,7 @@ app/                    # Expo Router screens
   ├── _layout.tsx      # Root layout, auth routing
   ├── login.tsx        # Login screen
   ├── settings.tsx     # Settings screen
-  ├── (fab-group)/     # FAB modal routes (acad-cal, gpa, wifix)
+  ├── (fab-group)/     # FAB modal routes (acad-cal, campus-map, gpa, wifix)
   ├── faculty/         # Faculty detail page
   │   └── [id].tsx     # Dynamic route for faculty details
   └── (tabs)/
@@ -61,12 +61,14 @@ app/                    # Expo Router screens
 
 screens/                # Lazy-loaded screen bundles
   ├── acad-cal-screen.tsx
+  ├── campus-map-screen.tsx
   ├── gpa-screen.tsx
   └── wifix-screen.tsx
 
 components/            # React components organized by tab
   ├── acad-cal/
   ├── attendance/
+  ├── campus-map/      # Floor drawings, route card and place picker
   ├── dashboard/
   ├── faculty/
   ├── mess/
@@ -84,7 +86,7 @@ hooks/                 # Custom React hooks
 services/              # Business logic (NO React)
 background/            # Background tasks (dashboard refresh, WiFix login)
 stores/                # Zustand stores (includes wifix-store, wifix-log-store)
-data/                  # Static data (acad-cal, credits, faculty, mess)
+data/                  # Static data (acad-cal, campus-map, credits, faculty, mess)
 types/                 # TypeScript types (domain-split, central index)
 utils/                 # Utilities (html-parser, debug, notifications, ics-export)
 constants/             # App constants (theme, wifix)
@@ -342,6 +344,16 @@ Attendance inference remains selectable and is the default for unknown rolls.
 2. Search functionality with recent searches.
 3. Faculty cards with contact details and courses.
 
+### Campus Map
+
+1. Floor plans come from [Nearbe](https://www.nearbe.tech/campus-map) with permission. Keep the "Map by Nearbe" credit on the map and its popup.
+2. Rooms, corridor nodes and paths live in `src/data/campus-map/floors.ts`, scaled so the floors of a building line up. Buildings, stairs, lifts, the bridge and room aliases live in `src/data/campus-map/index.ts`.
+3. The bridge joins old acad's ground floor (AA) to new acad's 3rd floor (BC). Floor names follow the first digit of the room numbers.
+4. `places.ts` turns printed codes such as `AC-306` or `AA 113/AB 216` into rooms. The timetable's AC 302 is BC 302 in new acad. Add later corrections to `roomAliases`.
+5. The start defaults to the current class, then today's next class, then the most used classroom. Faculty cabins open `/campus-map` with `faculty` and `room` params.
+6. Amber marks only the route and destination. Room colours show the room type. Keep the from/to card and popup button flat, without gradients.
+7. Run `pnpm exec vitest run tests/unit/utils/campus-map` after a data edit. It checks that every room is reachable and every published classroom is on the map.
+
 ### Mess Menu
 
 1. Edit meal times and dishes in `src/data/mess.ts`. The CLI reads this file and `src/data/timetable.ts` from GitHub main for laptops (`bunkialo desktop`), with a small parser for their literal style: keep to plain consts, objects, arrays, spreads and simple calls, and run `cargo test --manifest-path cli/Cargo.toml` after a data edit. Wear OS generates its own resource at build time.
@@ -432,7 +444,7 @@ debug.scraper("Dashboard refresh triggered", data);
 3. **No `any` types**
 4. **Initial Route** - `index` (dashboard) is the default tab
 5. **Functional components only**
-6. **FAB Routes** - Academic Calendar, GPA Calculator, WiFix are modal routes accessed via FAB
+6. **FAB Routes** - Academic Calendar, Campus Map, GPA Calculator, WiFix are modal routes accessed via FAB
 
 ## Common Errors
 

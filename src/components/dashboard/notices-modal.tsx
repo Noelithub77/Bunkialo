@@ -133,7 +133,9 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
                 type: "openCourseFeedback" as const,
                 label: notice.ctaLabel ?? "Open",
               }
-            : undefined,
+            : notice.ctaAction === "open-campus-map"
+              ? { type: "openCampusMap" as const, label: notice.ctaLabel ?? "Open" }
+              : undefined,
     }));
 
     return [...attendanceItems, ...appItems].sort(
@@ -224,7 +226,7 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
       return;
     }
     onClose();
-    router.push("/course-feedback");
+    router.push(item.action.type === "openCampusMap" ? "/campus-map" : "/course-feedback");
   };
 
   const emptyMessage =
