@@ -223,9 +223,11 @@ class WifixNetworkModule : Module() {
     }
 
     val failures = mutableListOf<String>()
-    DatagramSocket().use { socket ->
+    // One lost packet is common on busy Wi-Fi, so every server gets a second try. A fresh
+    // socket keeps a late answer to the first question from being read as the second one.
+    for (timeoutMs in listOf(1500, 2500)) DatagramSocket().use { socket ->
       network.bindSocket(socket)
-      socket.soTimeout = 3000
+      socket.soTimeout = timeoutMs
       for (dnsServer in dnsServers) {
         val addresses = mutableListOf<String>()
         for (queryType in listOf(1, 28)) {
@@ -247,6 +249,14 @@ class WifixNetworkModule : Module() {
         }
         if (addresses.isNotEmpty()) return addresses.distinct()
       }
+    }
+
+    // The phone's own resolver still works when a hotspot's DNS server ignores direct questions.
+    try {
+      val addresses = network.getAllByName(host).mapNotNull(InetAddress::getHostAddress)
+      if (addresses.isNotEmpty()) return addresses
+    } catch (error: IOException) {
+      failures += "system: ${error.message ?: error.javaClass.simpleName}"
     }
 
     throw IOException(

@@ -141,9 +141,8 @@ export function WifixQuickAction({ theme }: WifixQuickActionProps) {
           autoReconnectEnabled &&
           isRecognizedCampusPortal(connectivity);
         if (action === "check" || (action === "startup" && !shouldAutoLogin)) {
-          if (connectivity.state === "offline") {
-            setMessage(connectivity.message ?? "Could not check WiFi connection");
-          }
+          // The title already says what is wrong. The cause goes to the WiFix log.
+          if (connectivity.message === "WiFi turned off") setMessage(connectivity.message);
           return;
         }
 
@@ -169,7 +168,7 @@ export function WifixQuickAction({ theme }: WifixQuickActionProps) {
           syncPortalBaseUrl(loginResult.portalBaseUrl);
           if (!loginResult.success) {
             setStatus("captive");
-            setMessage(`Login failed: ${loginResult.message}`);
+            setMessage(loginResult.statusCode === null ? "Could not reach the campus login page" : "Campus WiFi did not accept the login");
             wifixLogger.error(`Home WiFix login failed: ${loginResult.message}`);
             return;
           }
@@ -206,7 +205,7 @@ export function WifixQuickAction({ theme }: WifixQuickActionProps) {
         });
         syncPortalBaseUrl(logoutResult.portalBaseUrl);
         if (!logoutResult.success) {
-          setMessage(`Logout failed: ${logoutResult.message}`);
+          setMessage("Could not log out of campus WiFi");
           wifixLogger.error(`Home WiFix logout failed: ${logoutResult.message}`);
           return;
         }
@@ -221,7 +220,7 @@ export function WifixQuickAction({ theme }: WifixQuickActionProps) {
       } catch (error) {
         const failure = summarizeWifixFailure(error);
         setStatus("error");
-        setMessage(`${failure.title}\n${failure.detail}`);
+        setMessage(null);
         wifixLogger.error(
           `Home WiFix error: ${failure.title} | ${failure.detail} | Details: ${failure.rawMessage}`,
         );
