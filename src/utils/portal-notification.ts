@@ -4,9 +4,9 @@ import type {
   PortalNotificationPresentation,
 } from "../types";
 import { extractCourseName } from "./course-name";
+import { REQUIRED_PERCENT } from "./skip-forecast";
 import type { NotificationLook } from "../types";
 
-const REQUIRED_PERCENT = 65;
 
 const dateLabel = (date: string): string => {
   const parsed = new Date(`${date}T12:00:00+05:30`);

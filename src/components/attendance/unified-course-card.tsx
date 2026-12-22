@@ -1,4 +1,6 @@
 import { haptic } from "@/utils/haptics";
+import { AttendanceGrid, type GridCell } from "@/components/attendance/attendance-grid";
+import { SkipForecast } from "@/components/attendance/skip-forecast";
 import { SwipeableBunkItem } from "@/components/attendance/swipeable-bunk-item";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { CalendarTheme, Colors } from "@/constants/theme";
@@ -185,6 +187,23 @@ const buildMarkedDates = (
   return marked;
 };
 
+/** One square for each class, oldest first, with the student's own corrections applied. */
+const buildGridCells = (records: AttendanceRecord[], bunks: BunkRecord[]): GridCell[] => {
+  const bunkByKey = new Map(bunks.flatMap((bunk) => getRecordKeyVariants(bunk).map((key) => [key, bunk] as const)));
+  return [...records].reverse().flatMap((record) => {
+    const date = toDayKey(record.date);
+    if (!date) return [];
+    const bunk = getRecordKeyVariants(record).map((key) => bunkByKey.get(key)).find(Boolean);
+    const status = record.status === "Present" || bunk?.isMarkedPresent ? "Present"
+      : bunk?.isDutyLeave ? "Duty Leave"
+      : record.status === "Unknown" && bunk ? "Absent" : record.status;
+    return [{
+      key: record.sessionId, date, label: `${record.date}, ${status}`,
+      color: getStatusColor(status), attended: status === "Present",
+    }];
+  });
+};
+
 const getMostRecentDate = (records: AttendanceRecord[]): string | null => {
   const filtered = records.filter(
     (record) => record.status === "Absent" || record.status === "Unknown",
@@ -308,13 +327,6 @@ export function UnifiedCourseCard({
   const metricDisplay = showingFullSemMetric
     ? heuristicMetricDisplay
     : currentMetricDisplay;
-  const heuristicUncertainty = stats?.heuristicUncertainty ?? 1;
-  const heuristicExpandedLabel = hasCurrentBuffer
-    ? `Full sem estimate: ${heuristicBunksLeft}`
-    : null;
-  const heuristicExpandedUncertainty = hasCurrentBuffer
-    ? `±${heuristicUncertainty}`
-    : null;
   const currentMetricColor = !isConfigured
     ? theme.textSecondary
     : hasCurrentBuffer && currentBuffer !== null
@@ -342,6 +354,7 @@ export function UnifiedCourseCard({
     () => buildMarkedDates(displayRecords, pastBunks, selectedDate),
     [displayRecords, pastBunks, selectedDate],
   );
+  const gridCells = useMemo(() => buildGridCells(pastRecords, pastBunks), [pastRecords, pastBunks]);
   const initialDate = useMemo(
     () => getMostRecentDate(displayRecords),
     [displayRecords],
@@ -355,11 +368,9 @@ export function UnifiedCourseCard({
     }
   };
 
-  const handleDayPress = (day: DateData) => {
+  const toggleDate = (date: string) => {
     haptic("selection");
-    setSelectedDate((prev) =>
-      prev === day.dateString ? null : day.dateString,
-    );
+    setSelectedDate((prev) => (prev === date ? null : date));
   };
 
   const handleMetricPress = () => {
@@ -595,47 +606,22 @@ export function UnifiedCourseCard({
             style={{ backgroundColor: theme.border }}
           />
 
-          {heuristicExpandedLabel && heuristicExpandedUncertainty && (
-            <View className="mb-4 items-center">
-              <View
-                className="flex-row items-center gap-2.5 rounded-2xl px-4 py-2"
-                style={{
-                  backgroundColor: `${Colors.status.warning}14`,
-                  borderWidth: 1,
-                  borderColor: `${Colors.status.warning}28`,
-                }}
-              >
-                <Ionicons
-                  name="warning-outline"
-                  size={14}
-                  color={Colors.status.warning}
-                />
-                <Text
-                  className="text-[12px] font-semibold"
-                  style={{ color: theme.text }}
-                >
-                  {heuristicExpandedLabel}
-                </Text>
-                <View
-                  className="rounded-full px-2.5 py-1"
-                  style={{ backgroundColor: `${Colors.status.warning}20` }}
-                >
-                  <Text
-                    className="text-[11px] font-bold"
-                    style={{ color: Colors.status.warning }}
-                  >
-                    {heuristicExpandedUncertainty}
-                  </Text>
-                </View>
-              </View>
-            </View>
+          {totalSessions > 0 && <SkipForecast attended={attended} total={totalSessions} />}
+
+          {gridCells.length > 0 && (
+            <AttendanceGrid
+              cells={gridCells}
+              selectedDate={selectedDate}
+              outline={theme.text}
+              onSelect={toggleDate}
+            />
           )}
 
           <Calendar
             markingType="multi-dot"
             markedDates={markedDates}
-            initialDate={initialDate || undefined}
-            onDayPress={handleDayPress}
+            initialDate={selectedDate ?? initialDate ?? undefined}
+            onDayPress={(day: DateData) => toggleDate(day.dateString)}
             enableSwipeMonths
             hideExtraDays
             theme={{

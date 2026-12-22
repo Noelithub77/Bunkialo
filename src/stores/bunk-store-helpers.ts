@@ -294,7 +294,6 @@ export const selectCourseStats = (
         ? attendance.attendedSessions - requiredFor80Now
         : null,
     heuristicBunksLeft: totalBunks - usedBunks,
-    heuristicUncertainty: 1,
   };
 };
 

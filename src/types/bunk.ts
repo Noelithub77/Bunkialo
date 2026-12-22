@@ -59,7 +59,6 @@ export interface CourseBunkStats {
   requiredFor80Now: number | null;
   bufferTo80Now: number | null;
   heuristicBunksLeft: number;
-  heuristicUncertainty: number;
 }
 
 export interface BunkState {
