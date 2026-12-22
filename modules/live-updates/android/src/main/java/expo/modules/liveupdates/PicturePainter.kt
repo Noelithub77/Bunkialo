@@ -13,17 +13,16 @@ import androidx.core.net.toUri
 import org.json.JSONObject
 
 private const val PICTURE_WIDTH = 1080
-private const val ICON_WIDTH = 192
+private const val PHOTO_WIDTH = 192
 
-/** The small picture beside a card: a saved photo, or a drawing. */
-internal fun cardIcon(card: LiveCard): Bitmap? {
-  card.icon?.let { return paintPicture(it, ICON_WIDTH) }
+/** The saved photo beside a card. */
+internal fun cardPhoto(card: LiveCard): Bitmap? {
   val path = card.photo?.toUri()?.path ?: return null
   val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
   BitmapFactory.decodeFile(path, bounds)
   val side = minOf(bounds.outWidth, bounds.outHeight)
   if (side <= 0) return null
-  val photo = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = maxOf(1, side / ICON_WIDTH) })
+  val photo = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = maxOf(1, side / PHOTO_WIDTH) })
     ?: return null
   // Portraits are taller than they are wide, so the square is cut from the top, where the face is.
   val square = minOf(photo.width, photo.height)
@@ -31,10 +30,10 @@ internal fun cardIcon(card: LiveCard): Bitmap? {
 }
 
 /** Paints a LivePicture (SVG paths and labels) for a notification. */
-internal fun paintPicture(picture: JSONObject, pixels: Int = PICTURE_WIDTH): Bitmap {
+internal fun paintPicture(picture: JSONObject): Bitmap {
   val width = picture.getDouble("width").toFloat()
-  val scale = pixels / width
-  val bitmap = createBitmap(pixels, (picture.getDouble("height") * scale).toInt())
+  val scale = PICTURE_WIDTH / width
+  val bitmap = createBitmap(PICTURE_WIDTH, (picture.getDouble("height") * scale).toInt())
   val canvas = Canvas(bitmap)
   canvas.drawColor(Color.BLACK)
   canvas.scale(scale, scale)

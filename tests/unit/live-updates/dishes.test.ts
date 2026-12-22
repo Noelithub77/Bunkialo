@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { dishIcon } from "@/utils/live-updates/dish-icons";
 import { mealSummary } from "@/utils/live-updates/dishes";
 
 test("the dish people look for leads, though the menu starts with rice and roti", () => {
@@ -14,8 +13,4 @@ test("a plain egg or dal never outranks a cooked dish", () => {
 test("a snack leaves out the bread's jam and butter", () => {
   expect(mealSummary(["Pazhampuri", "Bread", "Jam", "Butter", "Tea", "Milk"]))
     .toEqual({ dish: "Pazhampuri", sides: "With tea and bread" });
-});
-
-test("pazhampuri is not drawn as a puri", () => {
-  expect(dishIcon("Pazhampuri")).not.toEqual(dishIcon("Puri Masala"));
 });

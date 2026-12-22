@@ -30,9 +30,8 @@ export interface LiveCard {
   link: string;
   action?: string;
   picture?: LivePicture;
-  /** Small picture beside the text: a saved photo or a drawing. */
+  /** A saved photo beside the text. */
   photo?: string;
-  icon?: LivePicture;
   /** Moments to ask the LMS again whether the work is still due. */
   checks?: number[];
 }

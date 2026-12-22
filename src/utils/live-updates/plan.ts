@@ -1,6 +1,5 @@
 import type { AcademicEvent, AcademicEventCategory, AcademicTermInfo, LiveCard, LivePicture, TimelineEvent, TimetableSlot } from "@/types";
 import type { DayMenu, MealType } from "@/data/mess";
-import { dishIcon } from "./dish-icons";
 import { mealSummary } from "./dishes";
 import { dayPicture } from "./pictures";
 import { CAMPUS_UTC_OFFSET_MINUTES } from "@/widgets/data";
@@ -117,7 +116,7 @@ function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
       cards.push({
         id: `meal:${date}:${meal.type}`, kind: "meal", title: dish, text: sides,
         from: at(opens), start: at(opens), end: at(closes), color: input.mealColors[meal.type],
-        before: "", during: `Class ${clock(start)}`, countTo: at(start), link: "mess", icon: dishIcon(dish),
+        before: "", during: `Class ${clock(start)}`, countTo: at(start), link: "mess",
       });
     }
     return cards;

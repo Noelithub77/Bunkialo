@@ -135,7 +135,7 @@ internal object LiveUpdates {
       return builder.build()
     }
 
-    cardIcon(card)?.let(builder::setLargeIcon)
+    cardPhoto(card)?.let(builder::setLargeIcon)
     builder.setOngoing(true).setRequestPromotedOngoing(true).setCategory(NotificationCompat.CATEGORY_PROGRESS)
     if (card.isDeadline) builder.setUsesChronometer(true).setChronometerCountDown(true)
     if (started) {

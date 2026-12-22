@@ -24,7 +24,6 @@ internal data class LiveCard(
   val action: String?,
   val picture: JSONObject?,
   val photo: String?,
-  val icon: JSONObject?,
   val checks: List<Long>,
 ) {
   val isDeadline get() = kind == "deadline"
@@ -81,7 +80,6 @@ internal object LivePlan {
         action = if (card.has("action")) card.getString("action") else null,
         picture = card.optJSONObject("picture"),
         photo = if (card.has("photo")) card.getString("photo") else null,
-        icon = card.optJSONObject("icon"),
         checks = if (checks == null) emptyList() else List(checks.length()) { checks.getLong(it) },
       )
     }
