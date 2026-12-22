@@ -2,6 +2,10 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- Without exact alarms Android may deliver a deadline reminder up to an hour late.
+       expo-notifications uses them too, as soon as the app holds the permission. -->
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
   <application>
     <receiver android:name=".LiveUpdatesReceiver" android:exported="false">
       <intent-filter>

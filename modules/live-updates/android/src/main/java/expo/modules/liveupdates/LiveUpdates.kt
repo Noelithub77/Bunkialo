@@ -197,6 +197,8 @@ internal object LiveUpdates {
     )
     when {
       time == null -> manager.cancel(pending)
+      type == AlarmManager.RTC_WAKEUP && (Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms()) ->
+        manager.setExactAndAllowWhileIdle(type, time, pending)
       // Android lets an unexact alarm slip by most of its delay, so a far one needs a window.
       time - now > 13 * MINUTE -> manager.setWindow(type, time, 10 * MINUTE, pending)
       else -> manager.set(type, time, pending)
