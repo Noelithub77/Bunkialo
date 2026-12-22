@@ -5,7 +5,7 @@ import { ACADEMIC_EVENTS } from "@/data/acad-cal";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAcadCalUIStore } from "@/stores/acad-cal-ui-store";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
-import type { AcademicTermId } from "@/types";
+import type { AcademicTermInfo } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
 import {
@@ -14,13 +14,13 @@ import {
   Text,
   View,
 } from "react-native";
-import { formatLongDate, formatShortDate } from "./constants";
+import { formatLongDate, formatShortDate, isInTerm } from "./constants";
 
 interface ChangesModalProps {
-  termId: AcademicTermId;
+  term: AcademicTermInfo;
 }
 
-export const ChangesModal = ({ termId }: ChangesModalProps) => {
+export const ChangesModal = ({ term }: ChangesModalProps) => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
@@ -47,7 +47,7 @@ export const ChangesModal = ({ termId }: ChangesModalProps) => {
         const base = baseEventsById.get(id);
         if (!base) return null;
         const merged = { ...base, ...override };
-        if (merged.termId !== termId) return null;
+        if (merged.termId !== term.id) return null;
         return {
           id,
           title: merged.title,
@@ -60,7 +60,7 @@ export const ChangesModal = ({ termId }: ChangesModalProps) => {
       .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
     const customChanges = customEvents
-      .filter((event) => event.termId === termId)
+      .filter((event) => isInTerm(event, term))
       .map((event) => ({
         id: event.id,
         title: event.title,
@@ -73,7 +73,7 @@ export const ChangesModal = ({ termId }: ChangesModalProps) => {
     return [...baseChanges, ...customChanges].sort((a, b) =>
       a.date.localeCompare(b.date),
     );
-  }, [baseEventsById, termId, customEvents, overrides]);
+  }, [baseEventsById, term, customEvents, overrides]);
 
   const openChangeEditor = (id: string, source: "base" | "custom") => {
     if (source === "custom") {

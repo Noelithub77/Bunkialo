@@ -156,5 +156,9 @@ export const getCurrentTerm = (today: string): AcademicTermInfo => {
     return sorted[sorted.length - 1];
 };
 
+/** Events a student added keep showing when a new semester takes over their dates. */
+export const isInTerm = (event: Pick<AcademicEvent, "termId" | "date">, term: AcademicTermInfo): boolean =>
+    event.termId === term.id || isWithin(event.date, term.startDate, term.endDate);
+
 export const getInitialSelectedDate = (today: string, term: AcademicTermInfo): string =>
     isWithin(today, term.startDate, term.endDate) ? today : term.startDate;

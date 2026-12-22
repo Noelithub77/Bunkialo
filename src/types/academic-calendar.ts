@@ -2,7 +2,7 @@
  * Academic calendar types
  */
 
-export type AcademicTermId = "even-2025-26" | "odd-2026-27";
+export type AcademicTermId = "even-2025-26" | "odd-2026-27" | "even-2026-27";
 
 export type AcademicEventCategory =
   | "academic"
@@ -25,6 +25,8 @@ export interface AcademicTermInfo {
   semesterLabel: string;
   startDate: string; // YYYY-MM-DD
   endDate: string; // YYYY-MM-DD
+  /** First and last teaching days. */
+  classes?: { startsOn: string; endsOn: string };
 }
 
 export interface AcademicEvent {

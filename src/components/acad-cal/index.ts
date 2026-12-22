@@ -1,7 +1,7 @@
 export { ChangesModal } from "./changes-modal";
 export {
     CATEGORY_META,
-    CATEGORY_ORDER, formatLongDate, formatShortDate, getCurrentTerm,
+    CATEGORY_ORDER, formatLongDate, formatShortDate, getCurrentTerm, isInTerm,
     getInitialSelectedDate, toISODate
 } from "./constants";
 export { EventEditorModal } from "./event-editor-modal";

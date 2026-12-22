@@ -3,6 +3,7 @@ import {
   ChangesModal,
   EventEditorModal,
   getCurrentTerm,
+  isInTerm,
   getInitialSelectedDate,
   toISODate,
 } from "@/components/acad-cal";
@@ -84,11 +85,11 @@ export default function AcademicCalendarScreen() {
     });
 
     const customForTerm = customEvents
-      .filter((event) => event.termId === currentTerm.id)
+      .filter((event) => isInTerm(event, currentTerm))
       .map((event) => ({ ...event, source: "custom" as const }));
 
     return [...mergedBase, ...customForTerm];
-  }, [baseEvents, customEvents, overrides, currentTerm.id]);
+  }, [baseEvents, customEvents, overrides, currentTerm]);
 
   return (
     <Container>
@@ -215,7 +216,7 @@ export default function AcademicCalendarScreen() {
 
       {/* modals */}
       <EventEditorModal termId={currentTerm.id} />
-      <ChangesModal termId={currentTerm.id} />
+      <ChangesModal term={currentTerm} />
       {activeModal?.type === "export" && (
         <CalendarExportModal
           onClose={closeModal}

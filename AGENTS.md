@@ -120,7 +120,7 @@ interface CourseAttendance {
 }
 
 // Academic Calendar (types/academic-calendar.ts)
-type AcademicTermId = "even-2025-26" | "odd-2026-27";
+type AcademicTermId = "even-2025-26" | "odd-2026-27" | "even-2026-27";
 type AcademicEventCategory = "academic" | "exam" | "holiday" | "committee" | "project" | "sports" | "festival" | "admin" | "result";
 interface AcademicTermInfo {
   id;
