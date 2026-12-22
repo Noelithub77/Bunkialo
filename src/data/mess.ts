@@ -191,27 +191,13 @@ export const getCurrentMeal = (
   return { current, next };
 };
 
+/** Today's meals with the one to look at first, or tomorrow's once dinner is over. */
 export const getNearbyMeals = (
   now: Date,
-): { meals: Meal[]; initialIndex: number } => {
-  const dayMenu = getMenuForDay(now.getDay());
-  if (!dayMenu) return { meals: [], initialIndex: 0 };
-
+): { meals: Meal[]; initialIndex: number; tomorrow: boolean } => {
   const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
-
-  let initialIndex = 0;
-  for (let i = 0; i < dayMenu.meals.length; i++) {
-    const meal = dayMenu.meals[i];
-    if (currentTime >= meal.startTime && currentTime < meal.endTime) {
-      initialIndex = i;
-      break;
-    } else if (currentTime < meal.startTime) {
-      initialIndex = i;
-      break;
-    } else {
-      initialIndex = i;
-    }
-  }
-
-  return { meals: dayMenu.meals, initialIndex };
+  const today = getMenuForDay(now.getDay())?.meals ?? [];
+  const index = today.findIndex((meal) => currentTime < meal.endTime);
+  if (index >= 0) return { meals: today, initialIndex: index, tomorrow: false };
+  return { meals: getMenuForDay((now.getDay() + 1) % 7)?.meals ?? [], initialIndex: 0, tomorrow: true };
 };

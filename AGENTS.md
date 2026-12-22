@@ -22,7 +22,7 @@ ALWAYS USE NATIVEWIND (TAILWIND FOR REACT NATIVE) and preffer it over stylesheet
 
 - Design for AMOLED displays. Use pure black (`#000000`) as the base for screens, cards, sheets and popups. Keep most of each surface black.
 - Fade a soft accent gradient from an edge or behind a focal point into pure black. Avoid solid color fills across cards and gray or blue-tinted backgrounds.
-- Use thin outlines, spacing and readable text to separate content. Reserve stronger color for small accents, selected controls and status indicators. Pair status colors with a label or icon.
+- Use thin outlines, spacing and readable text to separate content. On a card lit from below use `RiseCard`, whose outline fades into the glow. Reserve stronger color for small accents, selected controls and status indicators. Pair status colors with a label or icon.
 - Use soft gray for repeated details such as dish names and times. Keep titles brighter. In Upcoming, keep yellow date dots, soft category colors and muted event titles. Show the day once per group. Keep class and meal summaries independent from the event layout.
 - Keep light mode independent. Follow the Mess cards and About popup for examples of gradients over black.
 
@@ -433,6 +433,7 @@ background task uses the same portal check before attempting login.
 - Notifications and widgets cannot read bundled images while the app is closed, so `savePhoto` in the native module writes each dish photo to a file once. Raise `PHOTO_SET` when a photo changes.
 - Every card uses the Bunkialo logo. A marker on the progress line shows what is happening: walking to class, in class or running out of time.
 - Each card has its own group so Android does not stack them. Swiping a card away keeps it away; "Hide today" clears the day.
+- Settings, Test notifications, sends a sample of every notice and live card. Add new ones to `src/services/test-notifications.ts`, built with the same code as the real notice. Live samples come from the real plan for a made-up day (`samples.ts`) and end by themselves.
 - Never import from `modules/live-updates` in `src`. Use `src/utils/live-updates/native.ts`, which returns null on builds without the module, because updates to older builds carry only `src` and `assets`.
 - After a background sync, an assignment that left the list before its due time is checked once on the LMS. If it was submitted, a green tick notice says so (`submitted-notice.ts`).
 - Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". Pictures and grouping need expo-notifications 58.1 or later and are ignored before that.

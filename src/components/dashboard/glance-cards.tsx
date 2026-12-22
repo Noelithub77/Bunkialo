@@ -1,5 +1,5 @@
 import { DishPlate } from "@/components/mess/dish-plate";
-import { CardRise } from "@/components/ui/card-rise";
+import { RiseCard } from "@/components/ui/card-rise";
 import { Colors } from "@/constants/theme";
 import { MEAL_PHOTOS } from "@/data/meal-photos";
 import { MEAL_COLORS, type Meal } from "@/data/mess";
@@ -23,18 +23,9 @@ function GlanceCard({ label, glow, onPress, children }: {
   onPress: () => void;
   children: ReactNode;
 }) {
-  const dark = useColorScheme() === "dark";
-  const theme = dark ? Colors.dark : Colors.light;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      className="h-[166px] flex-1 overflow-hidden rounded-[22px] border p-3.5 active:opacity-80"
-      style={{ backgroundColor: theme.background, borderColor: theme.border }}
-    >
-      {glow ? <CardRise color={glow} dark={dark} /> : null}
-      {children}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-[166px] flex-1 active:opacity-80">
+      <RiseCard color={glow} className="p-3.5">{children}</RiseCard>
     </Pressable>
   );
 }
@@ -84,16 +75,15 @@ export function ClassGlance({ slot, active, now, onPress }: {
           <Text className="text-[12.5px] font-medium" style={{ color: theme.textSecondary }}>{getDayName(slot.dayOfWeek)}</Text>
         )}
       </View>
-      <View className="mt-2.5 flex-row items-baseline gap-1.5">
-        <Text
-          className="font-bold"
-          style={{ color: theme.text, fontSize: value.length > 2 ? 40 : 50, lineHeight: 56, letterSpacing: -1.8, fontVariant: ["tabular-nums"] }}
-        >
+      <Text className="mt-2 text-[19px] font-bold leading-[22px]" numberOfLines={3} style={{ color: theme.text, letterSpacing: -0.3 }}>
+        {name}
+      </Text>
+      <View className="mt-auto flex-row items-baseline gap-1">
+        <Text className="text-[22px] font-semibold leading-[26px]" style={{ color: theme.text, letterSpacing: -0.4, fontVariant: ["tabular-nums"] }}>
           {value}
         </Text>
-        <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{unit}</Text>
+        <Text className="text-[13px] opacity-80" style={{ color: theme.text }}>{unit}</Text>
       </View>
-      <Text className="mt-auto text-[15px] font-semibold leading-[19px]" numberOfLines={2} style={{ color: theme.text }}>{name}</Text>
     </GlanceCard>
   );
 }

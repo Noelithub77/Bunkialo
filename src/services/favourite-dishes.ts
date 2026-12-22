@@ -12,7 +12,7 @@ import { Platform } from "react-native";
 import { mealPhotoFile } from "./meal-photo-files";
 
 const CHANNEL = "favourite-dishes";
-const FAVOURITE_COLOR = "#FF7A8A";
+export const FAVOURITE_LOOK = { color: "#FF7A8A", group: CHANNEL } as const;
 
 /** Android only: a web reminder would need the server to know what someone likes to eat. */
 export const FAVOURITES_AVAILABLE = Platform.OS === "android";
@@ -36,7 +36,7 @@ async function sync(): Promise<void> {
   await ensureNotificationChannels([{ id: CHANNEL, name: "Favourite dishes" }]);
   for (const { id, date, title, body, photo } of missing) {
     await scheduleDateNotification({
-      identifier: id, date, title, body, channelId: CHANNEL, color: FAVOURITE_COLOR, group: CHANNEL,
+      identifier: id, date, title, body, channelId: CHANNEL, ...FAVOURITE_LOOK,
       image: photo && (await mealPhotoFile(photo, "whole")), data: { route: "/mess", type: "favourite-dish" },
     });
   }

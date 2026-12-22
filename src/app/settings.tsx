@@ -8,6 +8,7 @@ import {
 } from "@/components/settings";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { SelectionModal } from "@/components/modals/selection-modal";
+import { NOTIFICATION_TESTS, sendTestNotification, type NotificationTest } from "@/services/test-notifications";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -22,7 +23,6 @@ import { requestNotificationPermissionsWithExplanation } from "@/utils/notificat
 import { SheetIconButton } from "@/components/ui/popup-sheet";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
-import * as Notifications from "expo-notifications";
 import { copyText } from "@/utils/copy-text";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -69,6 +69,7 @@ export default function SettingsScreen() {
 
   const [newReminder, setNewReminder] = useState("");
   const [isTestingNotification, setIsTestingNotification] = useState(false);
+  const [showTestModal, setShowTestModal] = useState(false);
   const pwaCanInstall = usePwaInstallStore((state) => state.canInstall);
   const pwaIsIos = usePwaInstallStore((state) => state.isIos);
   const pwaIsInstalled = usePwaInstallStore((state) => state.isInstalled);
@@ -172,30 +173,15 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleTestNotification = async () => {
+  const handleTestNotification = async (test: NotificationTest) => {
     setIsTestingNotification(true);
     try {
-      // Request permissions with explanation
-      const hasPermission =
-        await requestNotificationPermissionsWithExplanation();
-      if (!hasPermission) {
+      if (!(await requestNotificationPermissionsWithExplanation())) {
         setShowNotificationPermissionModal(true);
         return;
       }
-
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: "Test notification",
-          body: "Notifications are working correctly!",
-          data: { test: true },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-          seconds: 1,
-        },
-      });
-
-      Toast.show("Test notification scheduled", { type: "success" });
+      await sendTestNotification(test);
+      Toast.show("Test sent", { type: "success" });
     } catch {
       haptic("error");
       Toast.show("Could not send a test notification", { type: "error" });
@@ -206,7 +192,7 @@ export default function SettingsScreen() {
 
   const handleRetryNotificationPermission = () => {
     setShowNotificationPermissionModal(false);
-    void handleTestNotification();
+    setShowTestModal(true);
   };
 
   return (
@@ -230,7 +216,7 @@ export default function SettingsScreen() {
             liveUpdatesEnabled={liveUpdatesEnabled}
             notificationsEnabled={notificationsEnabled}
             onPressRefreshInterval={handleSetRefreshInterval}
-            onTestNotification={handleTestNotification}
+            onTestNotification={() => setShowTestModal(true)}
             onToggleLiveUpdates={handleToggleLiveUpdates}
             onToggleNotifications={toggleNotifications}
             refreshIntervalMinutes={refreshIntervalMinutes}
@@ -349,6 +335,18 @@ export default function SettingsScreen() {
         onSelect={(value) => {
           if (typeof value === "number") setRefreshInterval(value);
           void syncDashboardBackgroundTask();
+        }}
+      />
+
+      <SelectionModal
+        visible={showTestModal}
+        title="Test notifications"
+        icon="notifications-outline"
+        options={NOTIFICATION_TESTS}
+        onClose={() => setShowTestModal(false)}
+        onSelect={(value) => {
+          const test = NOTIFICATION_TESTS.find((option) => option.value === value);
+          if (test) void handleTestNotification(test.value);
         }}
       />
 

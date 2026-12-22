@@ -77,8 +77,8 @@ export const DashboardSettingsSection = ({
       <RowDivider theme={theme} />
     </>)}
     <SettingRow
-      icon="checkmark-circle-outline"
-      label="Test notification"
+      icon="paper-plane-outline"
+      label="Test notifications"
       onPress={onTestNotification}
       loading={isTestingNotification}
       theme={theme}

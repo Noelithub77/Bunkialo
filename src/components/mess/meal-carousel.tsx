@@ -30,7 +30,7 @@ export function MealCarousel({ now }: { now: Date }) {
   const theme = isDark ? Colors.dark : Colors.light;
   const flatListRef = useRef<FlatList>(null);
   const { touchHandlers, beginDrag, finishDrag, cardChanged } = useCarouselGesture();
-  const { meals, initialIndex } = getNearbyMeals(now);
+  const { meals, initialIndex, tomorrow } = getNearbyMeals(now);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [expandedMeal, setExpandedMeal] = useState<MealType | null>(null);
   const [carouselWidth, setCarouselWidth] = useState<number | null>(null);
@@ -150,7 +150,7 @@ export function MealCarousel({ now }: { now: Date }) {
     <View className="py-2" style={{ width: cardWidth }}>
       <MealCarouselCard
         meal={item}
-        minute={nowMinute(now)}
+        minute={tomorrow ? -1 : nowMinute(now)}
         focused={index === activeIndex}
         expanded={expandedMeal === item.type}
         onPress={() => {
@@ -163,7 +163,7 @@ export function MealCarousel({ now }: { now: Date }) {
 
   return (
     <View
-      className="-mx-4 w-full"
+      className="-mx-4"
       onLayout={handleCarouselLayout}
       style={{ opacity: isInitialPositioned ? 1 : 0 }}
     >

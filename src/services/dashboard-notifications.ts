@@ -57,6 +57,9 @@ type ReminderEvent = {
 };
 
 const DEADLINE_COLOR = "#FF7A6B";
+export const DEADLINE_LOOK: NotificationLook = {
+  color: DEADLINE_COLOR, group: "deadlines", picture: { color: DEADLINE_COLOR, glyph: "deadline" }, snooze: true,
+};
 const EVENT_COLOR = "#B5A1DB";
 const TASK_COLOR = "#AE9CF0";
 
@@ -109,7 +112,7 @@ const toReminderEvents = (
     id: `${event.id}`,
     startAt: event.timesort * 1000,
     title: (minutesBefore: number) => `${event.activityname} is due in ${leadText(minutesBefore)}`,
-    look: { color: DEADLINE_COLOR, group: "deadlines", picture: { color: DEADLINE_COLOR, glyph: "deadline" }, snooze: true } as const,
+    look: DEADLINE_LOOK,
     type: "dashboard-reminder" as const,
   })),
   ...academicEvents.flatMap((event) => {

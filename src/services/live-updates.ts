@@ -35,10 +35,22 @@ const withPhotoFiles = (cards: LiveCard[]): Promise<LiveCard[]> => Promise.all(c
 /** Hands the phone the next days of cards. Safe to call in the background. */
 export async function syncLiveUpdates(): Promise<void> {
   if (!LiveUpdates) return;
+  const cards = await plannedCards();
+  if (!cards) return LiveUpdates.clear();
+  await LiveUpdates.setPlan(JSON.stringify(await withPhotoFiles(cards)));
+}
+
+/** Puts sample cards in front of the real ones until the next sync. */
+export async function showSampleCards(samples: LiveCard[]): Promise<void> {
+  await LiveUpdates?.setPlan(JSON.stringify(await withPhotoFiles([...samples, ...((await plannedCards()) ?? [])])));
+}
+
+/** The next days of cards, or null while the live bar is off. */
+async function plannedCards(): Promise<LiveCard[] | null> {
   await Promise.all(LIVE_STORES.map(({ persist }) => (persist.hasHydrated() ? undefined : persist.rehydrate())));
   const { liveUpdatesEnabled, notificationsEnabled } = useSettingsStore.getState();
   const { isCheckingAuth, isLoggedIn } = useAuthStore.getState();
-  if (!liveUpdatesEnabled || !notificationsEnabled || (!isCheckingAuth && !isLoggedIn)) return LiveUpdates.clear();
+  if (!liveUpdatesEnabled || !notificationsEnabled || (!isCheckingAuth && !isLoggedIn)) return null;
 
   const { courses, hiddenCourses } = useBunkStore.getState();
   const slots = useTimetableStore.getState().slots.filter((slot) => !hiddenCourses[slot.courseId]);
@@ -52,7 +64,7 @@ export async function syncLiveUpdates(): Promise<void> {
   // The floor plans are large, so they load only for someone who turned this on.
   const { createWalks } = await import("@/utils/live-updates/walks");
 
-  const cards = buildLivePlan({
+  return buildLivePlan({
     now,
     slots,
     meals: MESS_MENU,
@@ -85,7 +97,6 @@ export async function syncLiveUpdates(): Promise<void> {
     },
     walk: createWalks(slots),
   });
-  await LiveUpdates.setPlan(JSON.stringify(await withPhotoFiles(cards)));
 }
 
 /** Turns the live bar on or off. Returns false when notifications are blocked. */
