@@ -1,51 +1,41 @@
 import type { CampusFloor, CampusLinkKind, CampusPoint } from "@/types";
 import { boxCorners, roundedPolygon, type Projection } from "@/utils/campus-map/drawing";
+import { TAG_FONT, type PlacedTag } from "@/utils/campus-map/layout";
 import { Circle, G, Path, Rect, Text as SvgText } from "react-native-svg";
-import { MAP_FONT, type MapPalette } from "./palette";
+import { MAP_FONT, type BlockColors, type MapPalette } from "./palette";
 
-const TAGS = { start: { word: "Start", width: 44 }, end: { word: "End", width: 36 } };
-
-function EndTag({ end, at: [x, y], lean, scale, palette }: {
-  end: keyof typeof TAGS;
-  at: CampusPoint;
-  /** Which way the tag moves off its point: left, centred or right. */
-  lean: -1 | 0 | 1;
+function NameTag({ tag: { name, at: [x, y], width, center, lift }, colors, scale, palette }: {
+  tag: PlacedTag;
+  colors: BlockColors;
   scale: number;
   palette: MapPalette;
 }) {
-  const { word, width } = TAGS[end];
-  const colors = end === "start" ? palette.start : palette.goal;
-  const tail = lean * 5;
-  const center = lean * (width / 2 - 9);
   const left = center - width / 2;
   const right = center + width / 2;
+  const tail = Math.min(right - 14, Math.max(left + 14, 0));
+  const base = -7 - lift;
   return (
     <G transform={`translate(${x} ${y}) scale(${scale})`}>
       <Path
-        d={`M0 0L${tail - 5}-7H${left + 9}a9 9 0 0 1-9-9v-2a9 9 0 0 1 9-9H${right - 9}a9 9 0 0 1 9 9v2a9 9 0 0 1-9 9H${tail + 5}Z`}
+        d={`M0 0L${tail - 5} ${base}H${left + 9}a9 9 0 0 1-9-9v-2a9 9 0 0 1 9-9H${right - 9}a9 9 0 0 1 9 9v2a9 9 0 0 1-9 9H${tail + 5}Z`}
         fill={colors.top} stroke={palette.hollow} strokeWidth={1.6} strokeLinejoin="round"
       />
-      <SvgText x={center} y={-12.6} textAnchor="middle" fontSize={12.5} fontWeight="700" fill={colors.ink}>{word}</SvgText>
+      <SvgText x={center} y={base - 5.9} textAnchor="middle" fontSize={TAG_FONT} fontWeight="700" fill={colors.ink}>{name}</SvgText>
     </G>
   );
 }
 
-/** Names both ends of the walk. Tags of nearby rooms lean apart so neither is covered. */
+/** Names both ends of the walk, as placed by `placeTags`. */
 export function RouteEnds({ start, end, scale = 1, palette }: {
-  start: CampusPoint | null;
-  end: CampusPoint | null;
+  start: PlacedTag | null;
+  end: PlacedTag | null;
   scale?: number;
   palette: MapPalette;
 }) {
-  let startLean: -1 | 0 | 1 = 0;
-  let endLean: -1 | 0 | 1 = 0;
-  if (start && end && Math.abs(start[0] - end[0]) < 46 * scale && Math.abs(start[1] - end[1]) < 30 * scale) {
-    [startLean, endLean] = start[0] <= end[0] ? [-1, 1] : [1, -1];
-  }
   return (
     <>
-      {start ? <EndTag end="start" at={start} lean={startLean} scale={scale} palette={palette} /> : null}
-      {end ? <EndTag end="end" at={end} lean={endLean} scale={scale} palette={palette} /> : null}
+      {start ? <NameTag tag={start} colors={palette.start} scale={scale} palette={palette} /> : null}
+      {end ? <NameTag tag={end} colors={palette.goal} scale={scale} palette={palette} /> : null}
     </>
   );
 }

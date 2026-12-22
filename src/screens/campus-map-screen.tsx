@@ -62,6 +62,8 @@ export default function CampusMapScreen() {
   );
   const starts = useMemo(() => (route ? [route.fromRoom] : from?.roomIds ?? NOWHERE), [from, route]);
   const goals = useMemo(() => (route ? [route.toRoom] : to?.roomIds ?? NOWHERE), [route, to]);
+  // The tags on the map carry the same names as the card above it.
+  const names = { startName: fromLabel ?? from?.title ?? "", goalName: to?.title ?? "" };
   const room = selected ? campusRooms.get(selected) : undefined;
   // Tabs follow the walk, so they read as steps when a route is shown.
   const tabs = route ? [...new Set(route.legs.map(({ floor }) => floor))] : [...stack].reverse();
@@ -129,11 +131,11 @@ export default function CampusMapScreen() {
       <View className="flex-1 pt-2">
         {openFloor ? (
           <FloorView
-            id={openFloor} route={route} starts={starts} goals={goals} selected={selected} onSelect={setSelected}
+            id={openFloor} route={route} starts={starts} goals={goals} {...names} selected={selected} onSelect={setSelected}
           />
         ) : (
           <View className="flex-1 px-3">
-            <FloorStack ids={stack} route={route} starts={starts} goals={goals} onOpen={showFloor} />
+            <FloorStack ids={stack} route={route} starts={starts} goals={goals} {...names} onOpen={showFloor} />
           </View>
         )}
       </View>

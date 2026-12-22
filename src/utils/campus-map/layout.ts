@@ -3,7 +3,8 @@ import type { CampusFloor, CampusFloorId, CampusPoint } from "@/types";
 import { bounds, projection, STACK_TILT, type Projection } from "./drawing";
 
 export const STACK_WIDTH = 360;
-const TOP = 14;
+// Leaves room for a name tag above the back rooms of the top floor.
+const TOP = 30;
 // Space on the left for floor names, and on the right for the stairs between floors.
 const LABEL_ROOM = 48;
 const LINK_ROOM = 22;
@@ -48,21 +49,65 @@ export function layoutFloors(ids: CampusFloorId[]) {
   return { placed, height: Math.max(...placed.map((item) => item.top + item.height)) + 16 };
 }
 
-/** Center of the chip naming a stairs, lift or bridge line, clear of the start and end tags. */
+export interface TagSpot {
+  name: string;
+  at: CampusPoint;
+  /** Left limit, so a tag stays off the floor names. */
+  minX?: number;
+}
+
+export interface PlacedTag extends TagSpot {
+  width: number;
+  /** Pill center, measured from the room it points at. */
+  center: number;
+  /** Extra height that keeps it clear of the other tag. */
+  lift: number;
+}
+
+export const TAG_FONT = 11.5;
+const TAG_TOP = 26;
+const TAG_LIMIT = 26;
+
+// SVG text cannot be measured before drawing, so bold letters are estimated by shape.
+const letterWidth = (letter: string) =>
+  /[ .,'ijltfrI]/.test(letter) ? 0.36 : /[mwMW]/.test(letter) ? 0.9 : /[A-Z0-9]/.test(letter) ? 0.68 : 0.59;
+
+/** Sizes the name tags at both ends of a walk, inside the drawing and clear of each other. */
+export function placeTags(
+  start: TagSpot | null, end: TagSpot | null, scale: number, maxX: number,
+): { start: PlacedTag | null; end: PlacedTag | null } {
+  const fit = (spot: TagSpot | null): PlacedTag | null => {
+    if (!spot) return null;
+    const name = spot.name.length > TAG_LIMIT ? `${spot.name.slice(0, TAG_LIMIT - 1).trimEnd()}…` : spot.name;
+    const width = [...name].reduce((sum, letter) => sum + letterWidth(letter) * TAG_FONT, 0) + 18;
+    const x = spot.at[0] / scale;
+    const middle = Math.max(width / 2 + (spot.minX ?? 2) / scale, Math.min(maxX / scale - width / 2 - 2, x));
+    return { name, at: spot.at, width, center: middle - x, lift: 0 };
+  };
+  const tags = { start: fit(start), end: fit(end) };
+  if (tags.start && tags.end) {
+    const [upper, lower] = tags.start.at[1] <= tags.end.at[1] ? [tags.start, tags.end] : [tags.end, tags.start];
+    const across = Math.abs((upper.at[0] - lower.at[0]) / scale + upper.center - lower.center);
+    const down = (lower.at[1] - upper.at[1]) / scale;
+    if (across < (upper.width + lower.width) / 2 + 3) upper.lift = Math.max(0, 23 - down);
+  }
+  return tags;
+}
+
+/** Center of the chip naming a stairs, lift or bridge line, clear of the name tags. */
 export function chipCenter(
-  from: CampusPoint, to: CampusPoint, between: boolean, width: number, tags: (CampusPoint | null)[],
+  from: CampusPoint, to: CampusPoint, between: boolean, width: number, tags: (PlacedTag | null)[],
 ): CampusPoint {
   const [upper, lower] = from[1] < to[1] ? [from, to] : [to, from];
+  const spot = (t: number): CampusPoint => [
+    Math.min(STACK_WIDTH - width / 2 - 2, Math.max(width / 2 + 2, upper[0] + (lower[0] - upper[0]) * t + 6)),
+    upper[1] + (lower[1] - upper[1]) * t,
+  ];
+  const covered = ([x, y]: CampusPoint) => tags.some((tag) =>
+    tag
+    && Math.abs(tag.at[0] + tag.center - x) < (tag.width + width) / 2 + 2
+    && y > tag.at[1] - TAG_TOP - tag.lift - 14 && y < tag.at[1] + 14);
   // The line between buildings passes the floors behind, so its chip sits toward the front end.
-  const t = between ? 0.6 : 0.5;
-  const y = upper[1] + (lower[1] - upper[1]) * t;
-  const clamp = (x: number) => Math.min(STACK_WIDTH - width / 2 - 2, Math.max(width / 2 + 2, x));
-  let x = clamp(upper[0] + (lower[0] - upper[0]) * t + 6);
-  for (const tag of tags) {
-    // A tag is about 44 wide and stands 26 above its room.
-    if (!tag || Math.abs(tag[0] - x) > 24 + width / 2 || y < tag[1] - 40 || y > tag[1] + 14) continue;
-    const beside = tag[0] + 26 + width / 2;
-    x = clamp(beside) === beside ? beside : clamp(tag[0] - 26 - width / 2);
-  }
-  return [x, y];
+  const spots = (between ? [0.6, 0.7, 0.5, 0.8, 0.4, 0.3] : [0.5, 0.6, 0.4, 0.7, 0.3, 0.8]).map(spot);
+  return spots.find((point) => !covered(point)) ?? spots[0];
 }

@@ -2,7 +2,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { buildings, floors } from "@/data/campus-map";
 import type { CampusFloor, CampusFloorId, CampusPoint, CampusRoute } from "@/types";
 import { block, roundedLine, type Projection } from "@/utils/campus-map/drawing";
-import { chipCenter, layoutFloors, STACK_WIDTH } from "@/utils/campus-map/layout";
+import { chipCenter, layoutFloors, placeTags, STACK_WIDTH } from "@/utils/campus-map/layout";
 import { campusRooms } from "@/utils/campus-map/places";
 import { buildingFloors } from "@/utils/campus-map/route";
 import { memo, useMemo, useState } from "react";
@@ -57,11 +57,13 @@ export const StackFloor = memo(function StackFloor({ floor, project, starts, goa
   );
 });
 
-export function FloorStack({ ids, route, starts, goals, onOpen }: {
+export function FloorStack({ ids, route, starts, goals, startName, goalName, onOpen }: {
   ids: CampusFloorId[];
   route: CampusRoute | null;
   starts: string[];
   goals: string[];
+  startName: string;
+  goalName: string;
   onOpen: (id: CampusFloorId) => void;
 }) {
   const palette = mapPalette(useColorScheme() === "dark");
@@ -92,6 +94,11 @@ export function FloorStack({ ids, route, starts, goals, onOpen }: {
   };
   const goal = roomTop(goals);
   const start = roomTop(starts) ?? walk[0]?.[0] ?? null;
+  const slabLeft = (id?: string) => placed.find(({ floor }) => floor.id === campusRooms.get(id ?? "")?.floor)?.left;
+  const tags = placeTags(
+    start && { name: startName, at: start, minX: slabLeft(starts[0]) },
+    goal && { name: goalName, at: goal, minX: slabLeft(goals[0]) }, 1, STACK_WIDTH,
+  );
 
   const ratio = viewport ? viewport.width / STACK_WIDTH : 1;
   const fit = viewport ? Math.min(ratio, 1.35, Math.max(viewport.height / height, 0.86 * ratio)) : 1;
@@ -129,11 +136,11 @@ export function FloorStack({ ids, route, starts, goals, onOpen }: {
               {crossings.map(({ key, kind, direction, from, to }) => (
                 <LinkChip
                   key={key} kind={kind} direction={direction}
-                  at={chipCenter(from, to, direction === "left" || direction === "right", LINK_WIDTH[kind], [start, goal])}
+                  at={chipCenter(from, to, direction === "left" || direction === "right", LINK_WIDTH[kind], [tags.start, tags.end])}
                   palette={palette}
                 />
               ))}
-              <RouteEnds start={start} end={goal} palette={palette} />
+              <RouteEnds {...tags} palette={palette} />
               {placed.map(({ floor, label: { x, y } }) => (
                 <G key={floor.id}>
                   <SvgText x={x} y={y} fontFamily={MAP_FONT} fontSize={19} fill={palette.text}>{floor.code}</SvgText>

@@ -2,6 +2,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { floors } from "@/data/campus-map";
 import type { CampusFloorId, CampusLinkKind, CampusPoint, CampusRoom, CampusRoute } from "@/types";
 import { block, bounds, boxCorners, FLOOR_TILT, projection, roundedLine, unproject } from "@/utils/campus-map/drawing";
+import { placeTags } from "@/utils/campus-map/layout";
 import { campusRooms } from "@/utils/campus-map/places";
 import { memo, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
@@ -14,6 +15,7 @@ import { MAP_FONT, mapPalette, roomHeight, type MapPalette } from "./palette";
 
 const ROOM_HEIGHT = 26;
 const MARGIN = 60;
+const TAG_SCALE = 2.1;
 const MIN_ZOOM = 0.22;
 const MAX_ZOOM = 1.7;
 // Names run along the long side of the room they label.
@@ -72,11 +74,13 @@ function RoomLabel({ room, center, color }: { room: CampusRoom; center: CampusPo
   );
 }
 
-const FloorDrawing = memo(function FloorDrawing({ canvas, line, starts, goals, selected, entry, palette }: {
+const FloorDrawing = memo(function FloorDrawing({ canvas, line, starts, goals, startName, goalName, selected, entry, palette }: {
   canvas: ReturnType<typeof canvasOf>;
   line: CampusPoint[];
   starts: string[];
   goals: string[];
+  startName: string;
+  goalName: string;
   selected: string | null;
   /** How the route arrives on and leaves this floor. */
   entry: { from?: CampusLinkKind; to?: CampusLinkKind };
@@ -95,6 +99,10 @@ const FloorDrawing = memo(function FloorDrawing({ canvas, line, starts, goals, s
   const start = rooms.find(({ room }) => starts.includes(room.id));
   const first = line[0];
   const last = line[line.length - 1];
+  const startAt = start?.shape.center ?? (first && !entry.from ? first : null);
+  const tags = placeTags(
+    startAt && { name: startName, at: startAt }, goal ? { name: goalName, at: goal.shape.center } : null, TAG_SCALE, width,
+  );
   const isMarked = (x: number, y: number) =>
     [entry.from && first, entry.to && last].some((point) => point && Math.hypot(point[0] - x, point[1] - y) < 55);
   const mark = (point: CampusPoint, label: string, below: boolean) => {
@@ -144,10 +152,7 @@ const FloorDrawing = memo(function FloorDrawing({ canvas, line, starts, goals, s
       })}
       {first && entry.from ? mark(first, entry.from, false) : null}
       {last && entry.to ? mark(last, entry.to, Boolean(entry.from)) : null}
-      <RouteEnds
-        start={start?.shape.center ?? (first && !entry.from ? first : null)} end={goal?.shape.center ?? null}
-        scale={2.1} palette={palette}
-      />
+      <RouteEnds {...tags} scale={TAG_SCALE} palette={palette} />
     </Svg>
   );
 });
@@ -169,6 +174,8 @@ type FloorViewProps = {
   route: CampusRoute | null;
   starts: string[];
   goals: string[];
+  startName: string;
+  goalName: string;
   selected: string | null;
   onSelect: (roomId: string | null) => void;
 };
@@ -185,7 +192,7 @@ export function FloorView(props: FloorViewProps) {
   );
 }
 
-function FloorCamera({ id, route, starts, goals, selected, onSelect, viewport }: FloorViewProps & {
+function FloorCamera({ id, route, starts, goals, startName, goalName, selected, onSelect, viewport }: FloorViewProps & {
   viewport: { width: number; height: number };
 }) {
   const palette = mapPalette(useColorScheme() === "dark");
@@ -206,7 +213,7 @@ function FloorCamera({ id, route, starts, goals, selected, onSelect, viewport }:
       ? bounds(focus)
       : { left: 0, top: 0, width: canvas.width, height: canvas.height };
     // Leave space around a walk for its labels. The whole floor already has a margin.
-    const [spaceX, spaceY] = focus.length ? [230, 260] : [0, 0];
+    const [spaceX, spaceY] = focus.length ? [330, 260] : [0, 0];
     const scale = Math.min(0.72, Math.max(MIN_ZOOM, Math.min(
       viewport.width / (area.width + spaceX), viewport.height / (area.height + spaceY),
     )));
@@ -291,7 +298,8 @@ function FloorCamera({ id, route, starts, goals, selected, onSelect, viewport }:
       <View className="flex-1 overflow-hidden" accessibilityLabel={`${canvas.floor.code} floor plan`}>
         <Animated.View style={[{ position: "absolute", left: 0, top: 0, width, height }, style]}>
           <FloorDrawing
-            canvas={canvas} line={line} starts={starts} goals={goals} selected={selected} entry={entry} palette={palette}
+            canvas={canvas} line={line} starts={starts} goals={goals} startName={startName} goalName={goalName}
+            selected={selected} entry={entry} palette={palette}
           />
         </Animated.View>
       </View>
