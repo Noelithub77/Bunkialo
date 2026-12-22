@@ -436,7 +436,7 @@ background task uses the same portal check before attempting login.
 - Settings, Test notifications, sends a sample of every notice and live card. Add new ones to `src/services/test-notifications.ts`, built with the same code as the real notice. Live samples come from the real plan for a made-up day (`samples.ts`) and end by themselves.
 - Never import from `modules/live-updates` in `src`. Use `src/utils/live-updates/native.ts`, which returns null on builds without the module, because updates to older builds carry only `src` and `assets`.
 - After a background sync, an assignment that left the list before its due time is checked once on the LMS. If it was submitted, a green tick notice says so (`submitted-notice.ts`).
-- Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". Pictures and grouping need expo-notifications 58.1 or later and are ignored before that.
+- Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". Pictures need expo-notifications 58.1.12 in the installed build, and are ignored before that.
 
 ## Background Tasks & Notifications
 
