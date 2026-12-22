@@ -49,7 +49,9 @@ export default function CampusMapScreen() {
 
   const suggested = useMemo(() => classPlace(slots), [slots]);
   const teachers = useMemo(() => teacherIds(slots), [slots]);
-  const from = chosenFrom === undefined ? suggested?.place ?? null : chosenFrom;
+  // The class you are in can be the destination, so it cannot also be the start.
+  const start = suggested && suggested.place.id !== to?.id ? suggested.place : null;
+  const from = chosenFrom === undefined ? start : chosenFrom;
   const fromLabel = suggested && from?.id === suggested.place.id ? suggested.moment : null;
 
   const route = useMemo(() => (from && to ? findRoute(from.roomIds, to.roomIds) : null), [from, to]);

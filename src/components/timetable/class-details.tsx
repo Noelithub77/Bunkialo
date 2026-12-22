@@ -47,25 +47,43 @@ export function FacultyPills({ faculty }: { faculty: string }) {
   });
 }
 
+function RoomPill({ room }: { room: string }) {
+  const dark = useColorScheme() === "dark";
+  const theme = dark ? Colors.dark : Colors.light;
+  const color = dark ? Colors.gray[300] : theme.textSecondary;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Show the way to ${room}`}
+      // The two ECE labs, LAB-ECE1 and LAB-ECE2, are not on the map.
+      disabled={room.startsWith("LAB-")}
+      hitSlop={{ top: 7, bottom: 7, left: 2, right: 2 }}
+      onPress={(event) => {
+        event.stopPropagation();
+        router.push({ pathname: "/campus-map", params: { room } });
+      }}
+      className="shrink flex-row items-center gap-1 rounded-full border px-1.5 py-[3px] active:opacity-60"
+      style={{
+        backgroundColor: dark ? Colors.black + "99" : theme.background,
+        borderColor: dark ? Colors.white + "26" : theme.border,
+      }}
+    >
+      <Ionicons name="location-outline" size={13} color={color} />
+      <Text className="shrink text-xs font-semibold" style={{ color }}>{room}</Text>
+    </Pressable>
+  );
+}
+
 export function ClassDetails({ slot }: { slot: TimetableSlot }) {
   const dark = useColorScheme() === "dark";
   const theme = dark ? Colors.dark : Colors.light;
   const ink = { color: dark ? Colors.gray[300] : theme.textSecondary };
-  const chip = {
-    backgroundColor: dark ? Colors.black + "99" : theme.background,
-    borderColor: dark ? Colors.white + "26" : theme.border,
-  };
   const tutorial = slot.sessionType === "tutorial";
   if (!slot.room && !slot.faculty && !tutorial) return null;
 
   return (
     <View className="mt-2 flex-row flex-wrap items-center gap-1.5">
-      {slot.room && (
-        <View className="shrink flex-row items-center gap-1 rounded-full border px-1.5 py-[3px]" style={chip}>
-          <Ionicons name="location-outline" size={13} color={ink.color} />
-          <Text className="shrink text-xs font-semibold" style={ink}>{slot.room}</Text>
-        </View>
-      )}
+      {slot.room && <RoomPill room={slot.room} />}
       {slot.faculty && <FacultyPills faculty={slot.faculty} />}
       {tutorial && <Text className="text-xs" style={ink}>Tutorial</Text>}
     </View>
