@@ -60,7 +60,8 @@ if ! printf '%s\n' "$expected" | grep -Eq '^[0-9a-fA-F]{64}$' || [ "$expected" !
   exit 1
 fi
 chmod 755 "$task_tmp/bunkialo"
-if ! "$task_tmp/bunkialo" --help >/dev/null; then
+# This first run must not update itself, or the file changes after its checksum passed.
+if ! BUNKIALO_NO_UPDATE=1 "$task_tmp/bunkialo" --help >/dev/null; then
   printf 'This binary cannot run here. Linux requires glibc 2.35+, libssl3 and libdbus-1; see cli/README.md.\n' >&2
   exit 1
 fi

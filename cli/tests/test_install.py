@@ -145,13 +145,15 @@ case "$url" in *.sha256) printf '%s  fixture\n' "$TEST_HASH" > "$destination";; 
                 if finished:
                     pid = None
                     break
-            if pid is not None:
+            # The terminal closes a moment before the installer can be reaped.
+            while pid is not None:
                 finished, status = os.waitpid(pid, os.WNOHANG)
-                if not finished:
-                    os.kill(pid, 9)
-                    os.waitpid(pid, 0)
+                if finished:
+                    pid = None
+                elif time.monotonic() >= deadline:
                     self.fail(f"Installer hung: {output.decode()}")
-                pid = None
+                else:
+                    time.sleep(0.02)
         finally:
             os.close(terminal)
             if pid is not None:

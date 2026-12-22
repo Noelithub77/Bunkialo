@@ -31,7 +31,10 @@ try {
     if ($expected -notmatch '^[0-9a-fA-F]{64}$' -or $expected -ne $actual) {
         throw 'Checksum verification failed; the existing installation was preserved.'
     }
-    & $download --help | Out-Null
+    # This first run must not update itself, or the file changes after its checksum passed.
+    $savedNoUpdate = $env:BUNKIALO_NO_UPDATE
+    $env:BUNKIALO_NO_UPDATE = '1'
+    try { & $download --help | Out-Null } finally { $env:BUNKIALO_NO_UPDATE = $savedNoUpdate }
     if ($LASTEXITCODE -ne 0) { throw 'The downloaded binary cannot run on this computer.' }
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $binary = Join-Path $InstallDir 'bunkialo.exe'
