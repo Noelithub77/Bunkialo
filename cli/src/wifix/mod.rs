@@ -5,6 +5,7 @@ mod daemon;
 mod log;
 pub(crate) mod dns;
 mod network;
+#[cfg(unix)]
 mod watch;
 
 use crate::cli::WifixCommand;
@@ -203,10 +204,8 @@ fn portal_client(network: &Network, address: Ipv4Addr) -> CliResult<Client> {
     network.ensure_route(address)?;
     connectivity::builder(network)
         .resolve(PORTAL_HOST, SocketAddr::from((address, 1442)))
-        // Match the campus portal's certificate behavior, scoped to this client.
-        // Redirects stay disabled and every request uses the fixed official origin.
-        .danger_accept_invalid_certs(true)
-        .danger_accept_invalid_hostnames(true)
+        // Network DNS picks the address, so only the certificate proves this is the
+        // campus portal and not a network posing as it. Keep verification on.
         .cookie_store(true)
         .timeout(Duration::from_secs(20))
         .build()
@@ -290,6 +289,7 @@ fn follow_session(portal: &Client, response: reqwest::blocking::Response) -> Ses
 
 /// Loads the keepalive URL; the session is still ours when the portal answers
 /// with its keepalive page rather than the login form.
+#[cfg(unix)]
 fn keepalive(portal: &Client, url: &str) -> CliResult<Option<u64>> {
     let response = portal
         .get(url)

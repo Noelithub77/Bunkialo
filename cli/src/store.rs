@@ -4,16 +4,8 @@
 
 use crate::common::CliResult;
 
-pub(crate) const ACCOUNTS: [&str; 4] = [
-    "lms.username",
-    "lms.password",
-    "attendance.email",
-    "attendance.password",
-];
-
 #[cfg(target_os = "linux")]
 mod backend {
-    use super::ACCOUNTS;
     use crate::common::CliResult;
     use std::collections::BTreeMap;
     use std::fs;
@@ -23,6 +15,12 @@ mod backend {
     use std::process::Command;
 
     pub(crate) const NAME: &str = "credentials file";
+    const ACCOUNTS: [&str; 4] = [
+        "lms.username",
+        "lms.password",
+        "attendance.email",
+        "attendance.password",
+    ];
 
     pub(crate) fn path() -> PathBuf {
         crate::common::config_dir().join("credentials.json")

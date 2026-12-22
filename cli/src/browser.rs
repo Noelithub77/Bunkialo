@@ -2,13 +2,11 @@
 use std::time::Duration;
 
 pub(crate) fn open(url: &str) -> bool {
-    if webbrowser::open(url).is_err() {
-        return false;
-    }
-    #[cfg(target_os = "linux")]
-    activate_default_browser();
-    true
+    webbrowser::open(url).inspect(|_| activate_default_browser()).is_ok()
 }
+
+#[cfg(not(target_os = "linux"))]
+fn activate_default_browser() {}
 
 #[cfg(target_os = "linux")]
 fn activate_default_browser() {

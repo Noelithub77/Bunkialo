@@ -169,6 +169,7 @@ pub(crate) fn config_dir() -> PathBuf {
 }
 
 /// `$XDG_STATE_HOME/bunkialo`, or `~/.local/state/bunkialo`.
+#[cfg(unix)]
 pub(crate) fn state_dir() -> PathBuf {
     env::var_os("XDG_STATE_HOME")
         .filter(|value| !value.is_empty())
@@ -179,6 +180,7 @@ pub(crate) fn state_dir() -> PathBuf {
 }
 
 /// `$XDG_RUNTIME_DIR/bunkialo`: the WiFix daemon's socket and live status.
+#[cfg(unix)]
 pub(crate) fn runtime_dir() -> PathBuf {
     env::var_os("XDG_RUNTIME_DIR")
         .filter(|value| !value.is_empty())
