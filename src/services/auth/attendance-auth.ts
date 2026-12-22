@@ -170,32 +170,47 @@ export const checkAttendanceSession = async (): Promise<boolean> => {
 
 let tokenRefreshPromise: Promise<AttendancePortalTokens> | null = null;
 
-const isStaleRefreshError = (error: unknown): boolean =>
+const hasStatus = (error: unknown, ...statuses: number[]): boolean =>
   isAxiosError(error) &&
-  (error.response?.status === 401 || error.response?.status === 403);
+  error.response !== undefined &&
+  statuses.includes(error.response.status);
 
+// Only a refusal or a code request forgets the saved login. A timeout or a portal
+// fault keeps it, so the next sync can try again.
 const loginWithSavedCredentials = async (
-  originalError: unknown,
+  refusal: unknown,
 ): Promise<AttendancePortalTokens> => {
   const credentials = await getAttendanceCredentials();
-  if (!credentials) throw originalError;
+  if (!credentials) throw refusal;
 
+  let response: { data: unknown };
   try {
-    const response = await rawAuthClient.post("/api/auth/login", credentials);
-    const parsed = portalLoginSchema.parse(response.data);
-    const tokens = tokensFromResponse(parsed);
-    if (!tokens) throw originalError;
-    return tokens;
-  } catch {
+    response = await rawAuthClient.post("/api/auth/login", credentials);
+  } catch (error) {
+    if (!hasStatus(error, 401, 403)) throw error;
     await clearAttendanceCredentials();
-    throw originalError;
+    throw refusal;
   }
+  const parsed = portalLoginSchema.parse(response.data);
+  if (parsed.needs2fa || parsed.needsEmailOtp) {
+    await clearAttendanceCredentials();
+    throw refusal;
+  }
+  const tokens = tokensFromResponse(parsed);
+  if (!tokens) throw new Error("The attendance portal did not return login tokens.");
+  return tokens;
 };
 
+/** Renews the session, or signs in with the saved login when it has ended or is missing. */
 export const refreshAttendanceTokens = async (
-  refreshToken: string,
+  refreshToken?: string,
 ): Promise<AttendancePortalTokens> => {
   tokenRefreshPromise ??= (async () => {
+    if (!refreshToken) {
+      return loginWithSavedCredentials(
+        new Error("Sign in to the attendance portal again."),
+      );
+    }
     try {
       const response = await rawAuthClient.post("/api/auth/refresh", {
         refresh: refreshToken,
@@ -208,7 +223,7 @@ export const refreshAttendanceTokens = async (
       pendingAttendanceCredentials = null;
       return tokens;
     } catch (error) {
-      if (!isStaleRefreshError(error)) throw error;
+      if (!hasStatus(error, 400, 401, 403)) throw error;
       return loginWithSavedCredentials(error);
     }
   })().finally(() => {

@@ -84,13 +84,11 @@ attendanceClient.interceptors.response.use(
     if (!config || replayedRequests.has(config)) return Promise.reject(error);
     replayedRequests.add(config);
 
-    const refreshToken = await getRefreshToken();
-    if (!refreshToken) return Promise.reject(error);
-    unauthorizedRefresh ??= refreshAttendanceTokens(refreshToken).finally(
-      () => {
+    unauthorizedRefresh ??= getRefreshToken()
+      .then(refreshAttendanceTokens)
+      .finally(() => {
         unauthorizedRefresh = null;
-      },
-    );
+      });
     const tokens = await unauthorizedRefresh;
     await setAuthTokens(tokens);
     config.headers.Authorization = `Bearer ${tokens.accessToken}`;
