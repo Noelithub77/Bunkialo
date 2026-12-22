@@ -1,7 +1,6 @@
 import { DayBar, HourMarks } from "@/components/friends/day-bar";
 import { FreeCard } from "@/components/friends/free-card";
 import { FriendLink } from "@/components/friends/friend-link";
-import { NameSheet } from "@/components/friends/name-sheet";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { DaySelector } from "@/components/timetable/day-selector";
@@ -12,6 +11,7 @@ import { Colors } from "@/constants/theme";
 import { term } from "@/data/timetable";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useMinute } from "@/hooks/use-minute";
+import { getAttendanceCredentials } from "@/services/auth/secure-auth-storage";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useFriendsStore } from "@/stores/friends-store";
@@ -31,21 +31,36 @@ export default function FriendsScreen() {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   const { d: data } = useLocalSearchParams<{ d?: string }>();
   const signedIn = useAuthStore((state) => state.isLoggedIn);
+  const roll = useAuthStore((state) => state.username);
   const slots = useTimetableStore((state) => state.slots);
   const hidden = useBunkStore((state) => state.hiddenCourses);
-  const { friends, myName, setMyName, save, remove } = useFriendsStore();
+  const { friends, save, remove } = useFriendsStore();
   const [now] = useMinute();
   const [day, setDay] = useState<DayOfWeek>(() => openingDay(new Date()));
   const [left, setLeft] = useState<string[]>([]);
-  const [naming, setNaming] = useState(false);
+  /** Who the link says it is from. Null until read from the phone. */
+  const [me, setMe] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
 
   const mine = useMemo(() => busyTimes(slots.filter(({ courseId }) => !hidden[courseId])), [slots, hidden]);
   const shared = useMemo(() => (data ? readShared(data) : null), [data]);
 
+  useEffect(() => {
+    let active = true;
+    const found = (email?: string) => {
+      if (active) setMe(email ?? roll?.toUpperCase() ?? null);
+    };
+    void getAttendanceCredentials().then((saved) => found(saved?.email), () => found());
+    return () => { active = false; };
+  }, [roll]);
+
   const add = useCallback((friend: SharedTimetable | null) => {
     if (!friend) {
       Toast.show("That is not a Bunkialo link", { type: "error" });
+      return;
+    }
+    if (friend.name === me) {
+      Toast.show("This is your own link. Send it to a friend.");
       return;
     }
     if (friend.term !== term.id) {
@@ -57,10 +72,10 @@ export default function FriendsScreen() {
     setLeft(useFriendsStore.getState().friends.map(({ name }) => name).filter((name) => name !== friend.name));
     haptic("success");
     Toast.show(`${friend.name} added`, { type: "success" });
-  }, [save]);
+  }, [me, save]);
 
   useEffect(() => {
-    if (!data || !signedIn) return;
+    if (!data || !signedIn || !me) return;
     // Saved friends load after launch and would otherwise replace this one.
     const run = () => {
       add(readShared(data));
@@ -68,7 +83,7 @@ export default function FriendsScreen() {
     };
     if (useFriendsStore.persist.hasHydrated()) run();
     else return useFriendsStore.persist.onFinishHydration(run);
-  }, [add, data, signedIn]);
+  }, [add, data, me, signedIn]);
 
   if (!signedIn) return shared && data ? <FriendLink shared={shared} data={data} /> : data ? <Redirect href="/login" /> : null;
 
@@ -124,6 +139,12 @@ export default function FriendsScreen() {
           </ScrollView>
         )}
 
+        {me ? (
+          <View className="flex-row items-center justify-center gap-1.5 pt-3">
+            <Ionicons name="person-circle-outline" size={16} color={theme.textSecondary} />
+            <Text className="flex-shrink text-[13px]" numberOfLines={1} style={{ color: theme.textSecondary }}>{me}</Text>
+          </View>
+        ) : null}
         <View className="flex-row gap-2.5 pt-3">
           {/* Links open in the browser, which an installed web app cannot see. */}
           {Platform.OS === "web" ? <PillButton label="Paste link" icon="clipboard-outline" variant="soft" className="flex-1" onPress={paste} /> : null}
@@ -131,23 +152,12 @@ export default function FriendsScreen() {
             label="Share my link" icon="share-social-outline" className="flex-1"
             onPress={() => {
               if (mine.length === 0) Toast.show("Your timetable is empty", { type: "error" });
-              else if (myName) share(myName);
-              else setNaming(true);
+              else if (me) share(me);
             }}
           />
         </View>
       </View>
 
-      {naming ? (
-        <NameSheet
-          onClose={() => setNaming(false)}
-          onSave={(name) => {
-            setNaming(false);
-            setMyName(name);
-            share(name);
-          }}
-        />
-      ) : null}
       <ConfirmModal
         visible={removing !== null} title={`Remove ${removing ?? ""}?`} message="You can add them again with their link."
         confirmText="Remove" variant="destructive" icon="person-remove-outline"

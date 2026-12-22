@@ -10,10 +10,7 @@ export interface Friend {
 }
 
 interface FriendsState {
-  /** The name friends see when they open your link. */
-  myName: string;
   friends: Friend[];
-  setMyName: (myName: string) => void;
   /** Adds a friend, or updates the one with the same name. */
   save: (friend: SharedTimetable) => void;
   remove: (name: string) => void;
@@ -22,9 +19,7 @@ interface FriendsState {
 export const useFriendsStore = create<FriendsState>()(
   persist(
     (set) => ({
-      myName: "",
       friends: [],
-      setMyName: (myName) => set({ myName }),
       save: (friend) => set(({ friends }) => ({
         friends: friends.some(({ name }) => name === friend.name)
           ? friends.map((saved) => (saved.name === friend.name ? friend : saved))

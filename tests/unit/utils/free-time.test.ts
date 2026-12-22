@@ -22,8 +22,8 @@ test("the time before the first class and after the last is not a gap", () => {
   expect(freeGap(day, at("13:30"))).toBeNull();
 });
 
-test("a link keeps names and times through a pasted message", () => {
-  const mine = { term: "even-2027", name: "Anu & Joé", busy: [[1, 540, 595], [5, 0, 1440]] satisfies Busy[] };
+test("a link keeps who sent it and their times through a pasted message", () => {
+  const mine = { term: "even-2027", name: "anu.and.a.very.long.name24bcs0123@iiitkottayam.ac.in", busy: [[1, 540, 595], [5, 0, 1440]] satisfies Busy[] };
   expect(readSharedText(`Add me: ${shareLink(mine)}\nthanks`)).toEqual(mine);
 });
 

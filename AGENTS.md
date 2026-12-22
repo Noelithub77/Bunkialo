@@ -360,7 +360,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 
 ### Free Together
 
-1. `/friends` compares timetables shared by link. `src/utils/free-together.ts` packs the term, a name and class times into the link itself, so there is no server copy. Never add courses, rooms or roll numbers to it.
+1. `/friends` compares timetables shared by link. `src/utils/free-together.ts` packs the term, the sender's institute email and class times into the link itself, so there is no server copy. The email comes from the attendance login, or the roll number when attendance is not connected; never ask for a name. Never add courses or rooms.
 2. A link belongs to one term. After a rollover, friends from the old term ask for a new link.
 3. A link shows the friend's free time at once, with no sign-in, on the web page and in the app. "Compare with mine" then needs the reader's own timetable. Keep `/friends` reachable without signing in, and deploy the web app before changing the link format.
 4. Builds after 2.0.0 (73) open these links directly through the `intentFilters` in `app.config.ts` and `public/.well-known/assetlinks.json`, which holds Play's signing certificate. Older builds are opened from the web page with an `intent://` address.

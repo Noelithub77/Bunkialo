@@ -44,8 +44,9 @@ export function FriendLink({ shared, data }: { shared: SharedTimetable; data: st
     <Container>
       <View className="mx-auto w-full max-w-xl flex-1 px-4 pb-4 pt-5">
         <Text accessibilityRole="header" className="text-[24px] font-bold tracking-tight" style={{ color: theme.text }}>
-          When {shared.name} is free
+          Free times
         </Text>
+        <Text className="mt-0.5 text-[15px]" numberOfLines={1} style={{ color: theme.textSecondary }}>{shared.name}</Text>
         <View className="flex-1 gap-5 pt-2">
           <DaySelector today={now.getDay()} selectedDay={day} onSelect={setDay} />
           <FreeCard free={free} day={day} now={now} none="In class all day" />

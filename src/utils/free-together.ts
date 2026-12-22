@@ -12,13 +12,14 @@ export type Span = [start: number, end: number];
 export interface SharedTimetable {
   /** The term the times belong to, so an old link never shows wrong hours. */
   term: string;
+  /** The sender's institute email, or roll number without one. Older links hold a typed name. */
   name: string;
   busy: Busy[];
 }
 
 const SHORTEST_BREAK_MINUTES = 20;
 const MOST_SPANS = 60;
-export const NAME_LENGTH = 24;
+const NAME_LENGTH = 64;
 
 const tidyName = (name: string) => name.replace(/[\p{C}~]/gu, "").trim().slice(0, NAME_LENGTH);
 
@@ -35,7 +36,7 @@ function merged(spans: Span[]): Span[] {
 
 const onDay = (busy: Busy[], day: number): Span[] => busy.filter((entry) => entry[0] === day).map(([, start, end]) => [start, end]);
 
-/** Only when classes are on. Courses, rooms and roll numbers stay on the phone. */
+/** Only when classes are on. Courses and rooms stay on the phone. */
 export const busyTimes = (slots: ClassTime[]): Busy[] =>
   [0, 1, 2, 3, 4, 5, 6].flatMap((day) =>
     merged(slots.filter(({ dayOfWeek }) => dayOfWeek === day).map(({ startTime, endTime }) => [minuteOf(startTime), minuteOf(endTime)]))
