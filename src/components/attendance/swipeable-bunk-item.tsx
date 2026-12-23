@@ -145,7 +145,7 @@ export function SwipeableBunkItem({
             <View className="flex-row items-center gap-3">
               <View
                 accessibilityLabel={isPresent ? "Present" : isDL ? "Duty leave" : "Absent"}
-                className="rounded-full px-2 py-0.5"
+                className="min-w-[56px] items-center rounded-full px-2 py-0.5"
                 style={{ backgroundColor: isPresent ? Colors.status.success : isDL ? Colors.status.info : Colors.status.danger }}
               >
                 <Text className="text-[10px] font-semibold text-white">
@@ -210,21 +210,19 @@ export function SwipeableBunkItem({
                 </Pressable>
               )}
 
-              {/* swipe hints - show on unmarked items */}
-              {!isPresent && !isDL && (
-                <View className="ml-2 flex-row items-center gap-1">
-                  <Ionicons
-                    name="chevron-back"
-                    size={12}
-                    color={Colors.status.success}
-                  />
-                  <Ionicons
-                    name="chevron-forward"
-                    size={12}
-                    color={Colors.status.info}
-                  />
-                </View>
-              )}
+              {/* swipe hints, which keep their space on marked items so rows line up */}
+              <View className="ml-2 flex-row items-center gap-1" style={{ opacity: isPresent || isDL ? 0 : 1 }}>
+                <Ionicons
+                  name="chevron-back"
+                  size={12}
+                  color={Colors.status.success}
+                />
+                <Ionicons
+                  name="chevron-forward"
+                  size={12}
+                  color={Colors.status.info}
+                />
+              </View>
             </View>
           </Pressable>
 

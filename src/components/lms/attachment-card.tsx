@@ -35,12 +35,15 @@ export function LmsAttachmentCard({
   scrollOffset = 0,
   previewHeight = 220,
   kindHint,
+  row = false,
 }: {
   attachment: LmsAttachment;
   color: string;
   scrollOffset?: number;
   previewHeight?: number;
   kindHint?: "pdf" | "image";
+  /** A plain line in a list, which loads no preview. */
+  row?: boolean;
 }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   const scope = useLmsAttachmentScope();
@@ -71,7 +74,7 @@ export function LmsAttachmentCard({
     top - scrollOffset <= height + 250 &&
     top - scrollOffset >= -previewHeight - 250;
   useEffect(() => {
-    if (requested.current || !visible || scope === null || !isLms) return;
+    if (row || requested.current || !visible || scope === null || !isLms) return;
     if (!kind || (kind === "pdf" && !pdfAttachmentPreviewsSupported)) return;
     requested.current = true;
     let cancelled = false;
@@ -108,6 +111,7 @@ export function LmsAttachmentCard({
     height,
     kind,
     previewHeight,
+    row,
     scope,
     visible,
     isLms,
@@ -148,6 +152,19 @@ export function LmsAttachmentCard({
       setBusy(false);
     }
   };
+  const isSaved = saved && saved.location !== "preview-cache";
+  if (row) {
+    return (
+      <Pressable
+        accessibilityRole="button" accessibilityLabel={`Open ${attachment.name}`} onPress={() => void open()}
+        className="min-h-[52px] flex-row items-center gap-3.5 border-b py-3 active:opacity-60" style={{ borderBottomColor: theme.border }}
+      >
+        <Ionicons name={kind === "image" ? "image-outline" : "document-text-outline"} size={19} color={color} />
+        <Text className="flex-1 text-[15px] leading-5" numberOfLines={2} style={{ color: theme.text }}>{attachment.name}</Text>
+        {busy ? <ActivityIndicator size="small" color={color} /> : isSaved ? <Ionicons name="checkmark-circle-outline" size={17} color={color} /> : null}
+      </Pressable>
+    );
+  }
   return (
     <View
       ref={ref}
@@ -205,13 +222,13 @@ export function LmsAttachmentCard({
           ) : (
             <Ionicons
               name={
-                saved && saved.location !== "preview-cache"
+                isSaved
                   ? "checkmark-circle-outline"
                   : "open-outline"
               }
               size={19}
               color={
-                saved && saved.location !== "preview-cache"
+                isSaved
                   ? color
                   : theme.textSecondary
               }

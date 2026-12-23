@@ -1,824 +1,114 @@
-import { LmsAttachmentCard } from "@/components/lms/attachment-card";
-import { scheduleDeferredTask } from "@/utils/scheduling";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
+import { CourseAttendancePanel } from "@/course/components/course-attendance";
+import { CourseFiles } from "@/course/components/course-files";
+import { resolveCourseColorFallback, softCourseColor } from "@/course/utils/course-utils";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { downloadLmsResourceWithSession } from "@/services/lms-download";
-import { useAuthStore } from "@/stores/auth-store";
+import { getCurrentBaseUrl } from "@/services/api";
+import { useAttendanceStore } from "@/stores/attendance-store";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useCourseLinkStore } from "@/stores/course-link-store";
-import {
-  LMS_RESOURCES_STALE_MS,
-  useLmsResourcesStore,
-} from "@/stores/lms-resources-store";
-import type { LmsDownloadProgress, LmsResourceItemNode } from "@/types";
+import { useLmsResourcesStore } from "@/stores/lms-resources-store";
 import { extractCourseName } from "@/utils/course-name";
+import { haptic } from "@/utils/haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { getContentUriAsync } from "expo-file-system/legacy";
-import { startActivityAsync } from "expo-intent-launcher";
 import { router, useLocalSearchParams } from "expo-router";
-import { isAvailableAsync, shareAsync } from "expo-sharing";
-import { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Linking,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
-import {
-  formatSyncTime,
-  getModuleVisual,
-  getSectionTone,
-  itemNodeKey,
-  moduleLabel,
-  resolveCourseColorFallback,
-  sectionNodeKey,
-  toRgba,
-} from "@/course/utils/course-utils";
-import { parseAssignmentIdFromUrl } from "@/course/utils/event-route";
+import { useState, type ComponentProps } from "react";
+import { Linking, Pressable, RefreshControl, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-const FLAG_GRANT_READ_URI_PERMISSION = 1;
-// One shared object: a new one on every read would make the screen render forever.
-const NOTHING_EXPANDED: Record<string, boolean> = {};
-const normalizeMimeType = (contentType: string | null) =>
-  contentType?.split(";")[0]?.trim() || "*/*";
+type Tab = "attendance" | "files";
+const TABS: { tab: Tab; label: string }[] = [{ tab: "attendance", label: "Attendance" }, { tab: "files", label: "Files" }];
 
-const formatOrdinal = (value: number): string => String(value).padStart(2, "0");
+function HeaderButton({ icon, label, onPress }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void }) {
+  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      className="h-11 w-11 items-center justify-center rounded-full border active:opacity-60" style={{ borderColor: theme.border }}
+    >
+      <Ionicons name={icon} size={19} color={theme.text} />
+    </Pressable>
+  );
+}
 
-const pluralize = (count: number, singular: string, plural: string): string =>
-  count === 1 ? singular : plural;
-
-export default function CourseResourcesScreen() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
+/** One course: attendance and LMS files. The id is the LMS course, or the Bunks course when it has no LMS page. */
+export default function CourseScreen() {
+  const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
+  const params = useLocalSearchParams<{ courseid: string; tab?: Tab }>();
+  const id = params.courseid;
 
-  const { courseid } = useLocalSearchParams<{ courseid: string | string[] }>();
-  const courseId = useMemo(
-    () => (Array.isArray(courseid) ? (courseid[0] ?? "") : (courseid ?? "")),
-    [courseid],
-  );
+  const linkedKey = useCourseLinkStore((state) => state.identities.find((identity) => identity.lmsCourseId === id)?.key);
+  const attendance = useAttendanceStore((state) =>
+    state.courses.find((course) => course.courseId === linkedKey || course.courseId === id || course.lmsCourseId === id) ?? null);
+  const bunkData = useBunkStore((state) =>
+    state.courses.find(({ courseId }) => courseId === attendance?.courseId || courseId === linkedKey || courseId === id));
+  const isCustom = bunkData?.isCustomCourse ?? false;
+  const filesId = attendance ? attendance.lmsCourseId ?? (attendance.courseId === id ? null : id) : isCustom ? null : id;
+  const title = useLmsResourcesStore((state) => filesId ? state.cacheByCourseId[filesId]?.tree.courseTitle : undefined);
+  const name = bunkData?.config?.alias?.trim() || attendance?.courseName || bunkData?.courseName || (title ? extractCourseName(title) : "Course");
+  const color = softCourseColor(bunkData?.config?.color ?? resolveCourseColorFallback(id), isDark);
 
-  const isOffline = useAuthStore((state) => state.isOffline);
+  const hasAttendance = attendance !== null || isCustom;
+  const [picked, setPicked] = useState<Tab>(params.tab ?? "files");
+  const tab: Tab = !filesId ? "attendance" : !hasAttendance ? "files" : picked;
 
-  const hasHydrated = useLmsResourcesStore((state) => state.hasHydrated);
-  const fetchCourseResources = useLmsResourcesStore(
-    (state) => state.fetchCourseResources,
-  );
-  const refreshCourseResources = useLmsResourcesStore(
-    (state) => state.refreshCourseResources,
-  );
-  const toggleNodeExpanded = useLmsResourcesStore(
-    (state) => state.toggleNodeExpanded,
-  );
-
-  const entry = useLmsResourcesStore((state) =>
-    courseId ? state.cacheByCourseId[courseId] : undefined,
-  );
-  const expandedByNode = useLmsResourcesStore((state) =>
-    state.expandedByCourseId[courseId] ?? NOTHING_EXPANDED,
-  );
-  const isLoading = useLmsResourcesStore((state) =>
-    courseId ? (state.isLoadingByCourseId[courseId] ?? false) : false,
-  );
-  const error = useLmsResourcesStore((state) =>
-    courseId ? (state.errorByCourseId[courseId] ?? null) : null,
-  );
-
-  const tree = entry?.tree;
-  const bunkCourses = useBunkStore((state) => state.courses);
-  const linkedCourseKey = useCourseLinkStore(
-    (state) =>
-      state.identities.find((identity) => identity.lmsCourseId === courseId)
-        ?.key,
-  );
-  const configuredCourse = useMemo(
-    () =>
-      bunkCourses.find(
-        (course) =>
-          course.courseId === linkedCourseKey || course.courseId === courseId,
-      ),
-    [bunkCourses, courseId, linkedCourseKey],
-  );
-  const courseColor =
-    configuredCourse?.config?.color ?? resolveCourseColorFallback(courseId);
-  const displayCourseName = useMemo(() => {
-    const alias = configuredCourse?.config?.alias?.trim();
-    if (alias) return alias;
-
-    const rawTitle = tree?.courseTitle ?? `Course ${courseId}`;
-    return extractCourseName(rawTitle);
-  }, [configuredCourse?.config?.alias, courseId, tree?.courseTitle]);
-
-  const hasCachedTree = Boolean(tree);
-  const visibleSections = useMemo(() => {
-    if (!tree) return [];
-    return tree.sections
-      .map((section) => ({
-        ...section,
-        items: section.items,
-      }))
-      .filter((section) => section.items.length > 0);
-  }, [tree]);
-
-  const totalItems = useMemo(
-    () =>
-      visibleSections.reduce(
-        (count, section) => count + section.items.length,
-        0,
-      ),
-    [visibleSections],
-  );
-
-  const totalSections = visibleSections.length;
-  const [downloadProgressByUrl, setDownloadProgressByUrl] = useState<
-    Record<string, LmsDownloadProgress>
-  >({});
-  const [downloadingUrlSet, setDownloadingUrlSet] = useState<
-    Record<string, boolean>
-  >({});
-
-  useEffect(() => {
-    if (!courseId || !hasHydrated) return;
-
-    const isTreeStale =
-      !entry || Date.now() - entry.lastSyncTime > LMS_RESOURCES_STALE_MS;
-    if (!isTreeStale) return;
-
-    const task = scheduleDeferredTask(() => {
-      void fetchCourseResources(courseId, {
-        silent: Boolean(entry),
-      });
-    });
-
-    return () => task.cancel();
-  }, [courseId, entry, fetchCourseResources, hasHydrated]);
-
-  const openExternal = async (
-    url: string,
-    options?: { tryDownload?: boolean; preferredName?: string },
-  ): Promise<void> => {
-    if (options?.tryDownload) {
-      if (downloadingUrlSet[url]) return;
-
-      setDownloadingUrlSet((prev) => ({ ...prev, [url]: true }));
-      setDownloadProgressByUrl((prev) => ({
-        ...prev,
-        [url]: {
-          totalBytesWritten: 0,
-          totalBytesExpected: null,
-          fraction: null,
-        },
-      }));
-
-      const downloadResult = await downloadLmsResourceWithSession(
-        url,
-        options.preferredName ?? "lms-resource",
-        {
-          onProgress: (progress) => {
-            setDownloadProgressByUrl((prev) => ({
-              ...prev,
-              [url]: progress,
-            }));
-          },
-        },
-      );
-
-      if (!downloadResult.success) {
-        setDownloadingUrlSet((prev) => {
-          const next = { ...prev };
-          delete next[url];
-          return next;
-        });
-        setDownloadProgressByUrl((prev) => {
-          const next = { ...prev };
-          delete next[url];
-          return next;
-        });
-        Toast.show(downloadResult.message || "Download failed", {
-          type: "error",
-        });
-        return;
-      }
-
-      try {
-        const normalizedMimeType = normalizeMimeType(
-          downloadResult.contentType,
-        );
-        if (Platform.OS === "android") {
-          const contentUri = downloadResult.uri.startsWith("content://")
-            ? downloadResult.uri
-            : await getContentUriAsync(downloadResult.uri);
-          await startActivityAsync("android.intent.action.VIEW", {
-            data: contentUri,
-            type: normalizedMimeType,
-            flags: FLAG_GRANT_READ_URI_PERMISSION,
-          });
-        } else {
-          const canShare = await isAvailableAsync();
-          if (canShare) {
-            await shareAsync(downloadResult.uri, {
-              dialogTitle: "Open downloaded file",
-              mimeType: normalizedMimeType,
-            });
-          } else {
-            await Linking.openURL(downloadResult.uri);
-          }
-        }
-        Toast.show("Downloaded successfully", {
-          type: "success",
-        });
-      } catch {
-        Toast.show("Downloaded, but could not open file", {
-          type: "warning",
-        });
-      } finally {
-        setDownloadingUrlSet((prev) => {
-          const next = { ...prev };
-          delete next[url];
-          return next;
-        });
-        setDownloadProgressByUrl((prev) => {
-          const next = { ...prev };
-          delete next[url];
-          return next;
-        });
-      }
-      return;
-    }
-
-    try {
-      const supported = await Linking.canOpenURL(url);
-      if (!supported) {
-        throw new Error("Unsupported URL");
-      }
-
-      await Linking.openURL(url);
-    } catch {
-      Toast.show("Could not open LMS link", { type: "error" });
-    }
-  };
-
-  const openItem = (item: LmsResourceItemNode) => {
-    if (item.moduleType === "forum") {
-      router.push({
-        pathname: "/lms-forum",
-        params: { url: item.url, title: item.title, color: courseColor },
-      });
-      return;
-    }
-    if (item.moduleType === "assign") {
-      const assignmentId = parseAssignmentIdFromUrl(item.url);
-      if (assignmentId) {
-        router.push({
-          pathname: "/course/[courseid]/assignment/[assignmentid]",
-          params: {
-            courseid: courseId,
-            assignmentid: assignmentId,
-          },
-        });
-        return;
-      }
-
-      Toast.show("Could not resolve assignment id. Opening LMS page.", {
-        type: "warning",
-      });
-    }
-
-    void openExternal(item.url, {
-      tryDownload: item.moduleType === "resource",
-      preferredName: displayCourseName,
-    });
-  };
-
-  const [attachmentScrollOffset, setAttachmentScrollOffset] = useState(0);
-
-  const renderItem = (item: LmsResourceItemNode, itemNumber: string) => {
-    if (item.moduleType === "resource")
-      return (
-        <LmsAttachmentCard
-          key={item.id}
-          attachment={{ id: item.id, name: item.title, url: item.url }}
-          color={courseColor}
-          scrollOffset={attachmentScrollOffset}
-          kindHint={item.fileTypeHint ?? undefined}
-        />
-      );
-    const canExpandFolder =
-      item.moduleType === "folder" && item.children.length > 0;
-    const nodeKey = itemNodeKey(item);
-    const expanded =
-      expandedByNode[nodeKey] ?? !(item.initiallyCollapsed ?? false);
-
-    const moduleVisual = getModuleVisual(item);
-    const moduleTone = isDark
-      ? moduleVisual.tone.dark
-      : moduleVisual.tone.light;
-    const itemDownloadProgress = downloadProgressByUrl[item.url];
-    const isItemDownloading = Boolean(downloadingUrlSet[item.url]);
-    const itemProgressText =
-      isItemDownloading && itemDownloadProgress
-        ? itemDownloadProgress.fraction !== null
-          ? `Downloading ${Math.round(itemDownloadProgress.fraction * 100)}%`
-          : "Downloading..."
-        : null;
-
-    return (
-      <View
-        key={item.id}
-        className="overflow-hidden rounded-2xl border"
-        style={{
-          borderColor: theme.border,
-          backgroundColor: theme.backgroundSecondary,
-        }}
-      >
-        <View
-          className="absolute bottom-0 left-0 top-0 w-[4px]"
-          style={{ backgroundColor: moduleTone.accent }}
-        />
-
-        <View className="flex-row items-start gap-3 px-3 py-2.5">
-          <View
-            className="mt-0.5 h-8 w-8 items-center justify-center rounded-full"
-            style={{
-              backgroundColor: theme.background,
-              borderColor: theme.border,
-              borderWidth: 1,
-            }}
-          >
-            <Ionicons name={moduleVisual.icon} size={16} color={theme.icon} />
-          </View>
-
-          <Pressable className="flex-1" onPress={() => openItem(item)}>
-            <View className="flex-row items-center gap-2">
-              <View
-                className="rounded-md border px-2 py-0.5"
-                style={{
-                  backgroundColor: theme.background,
-                  borderColor: theme.border,
-                }}
-              >
-                <Text
-                  className="text-[11px] font-bold tracking-[0.5px]"
-                  style={{
-                    color: theme.textSecondary,
-                    fontVariant: ["tabular-nums"],
-                  }}
-                >
-                  {itemNumber}
-                </Text>
-              </View>
-              <Text
-                className="flex-1 text-[14px] font-semibold"
-                style={{ color: theme.text }}
-                numberOfLines={2}
-              >
-                {item.title}
-              </Text>
-            </View>
-
-            <View className="mt-1.5 flex-row flex-wrap items-center gap-2">
-              <View
-                className="rounded-full border px-2 py-[3px]"
-                style={{
-                  backgroundColor: theme.background,
-                  borderColor: theme.border,
-                }}
-              >
-                <Text
-                  className="text-[10px] font-semibold uppercase tracking-[0.35px]"
-                  style={{ color: theme.textSecondary }}
-                >
-                  {moduleLabel(item)}
-                </Text>
-              </View>
-
-              {item.children.length > 0 && (
-                <Text
-                  className="text-[11px]"
-                  style={{ color: theme.textSecondary }}
-                >
-                  {item.children.length} file
-                  {item.children.length > 1 ? "s" : ""}
-                </Text>
-              )}
-            </View>
-
-            {itemProgressText && (
-              <Text
-                className="mt-1 text-[11px]"
-                style={{ color: theme.textSecondary }}
-              >
-                {itemProgressText}
-              </Text>
-            )}
-
-            {item.availabilityText && (
-              <View
-                className="mt-2 rounded-xl border px-2.5 py-2"
-                style={{
-                  backgroundColor: `${Colors.status.warning}14`,
-                  borderColor: `${Colors.status.warning}55`,
-                }}
-              >
-                <Text
-                  className="text-[11px]"
-                  style={{ color: Colors.status.warning }}
-                  numberOfLines={2}
-                >
-                  {item.availabilityText}
-                </Text>
-              </View>
-            )}
-          </Pressable>
-
-          <View className="items-center gap-1">
-            {canExpandFolder && (
-              <Pressable
-                className="h-8 w-8 items-center justify-center rounded-full"
-                style={{
-                  backgroundColor: theme.background,
-                  borderColor: theme.border,
-                  borderWidth: 1,
-                }}
-                onPress={() => toggleNodeExpanded(courseId, nodeKey)}
-              >
-                <Ionicons
-                  name={expanded ? "chevron-up" : "chevron-down"}
-                  size={16}
-                  color={theme.icon}
-                />
-              </Pressable>
-            )}
-
-            <Pressable
-              className="h-8 w-8 items-center justify-center rounded-full"
-              style={{
-                backgroundColor: theme.background,
-                borderColor: theme.border,
-                borderWidth: 1,
-              }}
-              onPress={() => openItem(item)}
-            >
-              {isItemDownloading ? (
-                <ActivityIndicator size="small" color={theme.icon} />
-              ) : (
-                <Ionicons name="open-outline" size={15} color={theme.icon} />
-              )}
-            </Pressable>
-          </View>
-        </View>
-
-        {canExpandFolder && expanded && (
-          <View
-            className="border-t px-3 pb-3 pt-2"
-            style={{ borderColor: theme.border }}
-          >
-            <View
-              className="ml-3 gap-2 border-l pl-3"
-              style={{ borderColor: theme.border }}
-            >
-              {item.children.map((child) => (
-                <LmsAttachmentCard
-                  key={child.id}
-                  attachment={child}
-                  color={courseColor}
-                  scrollOffset={attachmentScrollOffset}
-                />
-              ))}
-            </View>
-          </View>
-        )}
-      </View>
-    );
+  const [adding, setAdding] = useState(false);
+  const isSyncing = useAttendanceStore((state) => state.isLoading);
+  const isLoadingFiles = useLmsResourcesStore((state) => filesId ? state.isLoadingByCourseId[filesId] ?? false : false);
+  const refresh = () => {
+    if (tab === "files" && filesId) void useLmsResourcesStore.getState().refreshCourseResources(filesId);
+    else void useAttendanceStore.getState().fetchAttendance();
   };
 
   return (
-    <Container className="relative">
-      <ScrollView
-        onScroll={(event) =>
-          setAttachmentScrollOffset(event.nativeEvent.contentOffset.y)
-        }
-        scrollEventThrottle={100}
-        contentContainerClassName="px-4 pb-10"
-        refreshControl={
-          <RefreshControl
-            refreshing={isLoading}
-            onRefresh={() => {
-              if (!courseId) return;
-              void refreshCourseResources(courseId);
-            }}
-            tintColor={theme.text}
-          />
-        }
+    <Container>
+      <KeyboardAwareScrollView
+        bottomOffset={24} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48 }} showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={tab === "files" ? isLoadingFiles : isSyncing} onRefresh={refresh} tintColor={theme.text} />}
       >
-        <View className="mb-5 mt-3 gap-4">
-          <View className="flex-row items-center justify-between">
-            <Pressable
-              onPress={() => router.back()}
-              className="h-11 w-11 items-center justify-center rounded-full"
-              style={{
-                backgroundColor: isDark ? Colors.gray[900] : Colors.white,
-              }}
-            >
-              <Ionicons name="arrow-back" size={21} color={theme.text} />
-            </Pressable>
-
-            <View
-              className="rounded-full border px-3 py-1.5"
-              style={{
-                backgroundColor: isDark ? Colors.gray[900] : Colors.white,
-                borderColor: theme.border,
-              }}
-            >
-              <Text
-                className="text-[10px]"
-                style={{ color: theme.textSecondary }}
-              >
-                {formatSyncTime(entry?.lastSyncTime ?? null)}
-              </Text>
-            </View>
-          </View>
-
-          <View
-            className="overflow-hidden rounded-3xl border px-4 py-4"
-            style={{
-              borderColor: theme.border,
-              backgroundColor: theme.backgroundSecondary,
-            }}
-          >
-            <View
-              className="absolute left-0 right-0 top-0 h-[4px]"
-              style={{
-                backgroundColor: toRgba(courseColor, isDark ? 0.85 : 0.7),
-              }}
+        <View className="flex-row justify-between">
+          <HeaderButton icon="arrow-back" label="Back" onPress={() => router.canGoBack() ? router.back() : router.replace("/")} />
+          {isCustom ? (
+            <HeaderButton icon="add" label="Add bunk" onPress={() => setAdding(true)} />
+          ) : filesId ? (
+            <HeaderButton
+              icon="open-outline" label="Open in LMS"
+              onPress={() => Linking.openURL(`${getCurrentBaseUrl()}/course/view.php?id=${filesId}`).catch(() => Toast.show("Could not open LMS link", { type: "error" }))}
             />
-            <Text
-              className="text-[30px] font-extrabold leading-[36px]"
-              style={{ color: theme.text }}
-              numberOfLines={3}
-            >
-              {displayCourseName}
-            </Text>
-
-            <View className="mt-2.5 flex-row flex-wrap items-center gap-2">
-              <View
-                className="rounded-full border px-2.5 py-1"
-                style={{
-                  backgroundColor: theme.backgroundSecondary,
-                  borderColor: theme.border,
-                }}
-              >
-                <View className="flex-row items-center gap-1.5">
-                  <Text
-                    className="text-[13px] font-bold leading-[15px]"
-                    style={{
-                      color: theme.text,
-                      fontVariant: ["tabular-nums"],
-                    }}
-                  >
-                    {totalSections}
-                  </Text>
-                  <Text
-                    className="text-[10px] font-semibold uppercase tracking-[0.4px]"
-                    style={{ color: theme.textSecondary }}
-                  >
-                    {pluralize(totalSections, "section", "sections")}
-                  </Text>
-                </View>
-              </View>
-              <View
-                className="rounded-full border px-2.5 py-1"
-                style={{
-                  backgroundColor: theme.backgroundSecondary,
-                  borderColor: theme.border,
-                }}
-              >
-                <View className="flex-row items-center gap-1.5">
-                  <Text
-                    className="text-[13px] font-bold leading-[15px]"
-                    style={{
-                      color: theme.text,
-                      fontVariant: ["tabular-nums"],
-                    }}
-                  >
-                    {totalItems}
-                  </Text>
-                  <Text
-                    className="text-[10px] font-semibold uppercase tracking-[0.4px]"
-                    style={{ color: theme.textSecondary }}
-                  >
-                    {pluralize(totalItems, "resource", "resources")}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
+          ) : null}
         </View>
+        <Text accessibilityRole="header" className="mt-5 text-[26px] font-semibold leading-8" style={{ color: theme.text, letterSpacing: -0.5 }}>{name}</Text>
 
-        {isOffline && hasCachedTree && (
-          <View
-            className="mb-4 rounded-2xl border px-3 py-2.5"
-            style={{
-              backgroundColor: `${Colors.status.warning}1A`,
-              borderColor: `${Colors.status.warning}66`,
-            }}
-          >
-            <Text
-              className="text-[12px]"
-              style={{ color: Colors.status.warning }}
-            >
-              Offline mode: showing cached resources
-            </Text>
-          </View>
-        )}
-
-        {!hasCachedTree && isLoading && (
-          <View className="items-center gap-3 py-12">
-            <ActivityIndicator size="large" color={theme.text} />
-            <Text className="text-sm" style={{ color: theme.textSecondary }}>
-              Loading course resources...
-            </Text>
-          </View>
-        )}
-
-        {!hasCachedTree && error && !isLoading && (
-          <View
-            className="items-center gap-4 rounded-2xl border p-4"
-            style={{
-              borderColor: `${Colors.status.danger}55`,
-              backgroundColor: `${Colors.status.danger}12`,
-            }}
-          >
-            <Text
-              className="text-[14px] text-center"
-              style={{ color: Colors.status.danger }}
-            >
-              {error}
-            </Text>
-            <Pressable
-              className="rounded-full px-4 py-2"
-              style={{ backgroundColor: theme.backgroundSecondary }}
-              onPress={() => {
-                if (!courseId) return;
-                void refreshCourseResources(courseId);
-              }}
-            >
-              <Text
-                className="text-[13px] font-semibold"
-                style={{ color: theme.text }}
-              >
-                Retry
-              </Text>
-            </Pressable>
-          </View>
-        )}
-
-        {tree && visibleSections.length === 0 && !isLoading && (
-          <View
-            className="items-center gap-2 rounded-2xl border px-4 py-8"
-            style={{
-              borderColor: theme.border,
-              backgroundColor: theme.backgroundSecondary,
-            }}
-          >
-            <Ionicons
-              name="albums-outline"
-              size={26}
-              color={theme.textSecondary}
-            />
-            <Text
-              className="text-[14px]"
-              style={{ color: theme.textSecondary }}
-            >
-              No resources available in this course.
-            </Text>
-          </View>
-        )}
-
-        {tree && visibleSections.length > 0 && (
-          <View className="gap-3">
-            {visibleSections.map((section, sectionIndex) => {
-              const key = sectionNodeKey(section);
-              const expanded =
-                expandedByNode[key] ?? !section.initiallyCollapsed;
-              const sectionTone = getSectionTone(sectionIndex, isDark);
-              const sectionNumber =
-                section.sectionNumber && section.sectionNumber > 0
-                  ? section.sectionNumber
-                  : sectionIndex + 1;
-              const sectionOrdinal = formatOrdinal(sectionNumber);
-
+        {hasAttendance && filesId ? (
+          <View accessibilityRole="tablist" className="mb-6 mt-5 flex-row rounded-full border p-1" style={{ borderColor: theme.border }}>
+            {TABS.map((item) => {
+              const selected = item.tab === tab;
               return (
-                <View
-                  key={section.id}
-                  className="overflow-hidden rounded-[22px] border"
-                  style={{
-                    borderColor: theme.border,
-                    backgroundColor: theme.backgroundSecondary,
+                <Pressable
+                  key={item.tab} accessibilityRole="tab" accessibilityState={{ selected }}
+                  onPress={() => {
+                    haptic("selection");
+                    setPicked(item.tab);
                   }}
+                  className="flex-1 items-center rounded-full py-2" style={selected ? { backgroundColor: isDark ? "#1C1C1C" : theme.text } : undefined}
                 >
-                  <View
-                    className="absolute bottom-0 left-0 top-0 w-[4px]"
-                    style={{ backgroundColor: sectionTone.accent }}
-                  />
-
-                  <Pressable
-                    className="flex-row items-center justify-between px-4 py-2.5"
-                    onPress={() => toggleNodeExpanded(courseId, key)}
-                  >
-                    <View className="flex-1 flex-row items-center gap-2 pr-3">
-                      <View
-                        className="h-8 min-w-[44px] items-center justify-center rounded-lg px-2"
-                        style={{
-                          backgroundColor: theme.background,
-                          borderColor: theme.border,
-                          borderWidth: 1,
-                        }}
-                      >
-                        <Text
-                          className="text-[12px] font-bold tracking-[0.6px]"
-                          style={{
-                            color: theme.textSecondary,
-                            fontVariant: ["tabular-nums"],
-                          }}
-                        >
-                          {sectionOrdinal}
-                        </Text>
-                      </View>
-                      <Text
-                        className="flex-1 text-[16px] font-bold"
-                        style={{ color: theme.text }}
-                        numberOfLines={1}
-                      >
-                        {section.title}
-                      </Text>
-                    </View>
-
-                    <View className="flex-row items-center gap-2">
-                      <View
-                        className="rounded-full border px-2.5 py-1"
-                        style={{
-                          backgroundColor: theme.background,
-                          borderColor: theme.border,
-                        }}
-                      >
-                        <View className="flex-row items-center gap-1">
-                          <Text
-                            className="text-[12px] font-bold leading-[14px]"
-                            style={{
-                              color: theme.text,
-                              fontVariant: ["tabular-nums"],
-                            }}
-                          >
-                            {section.items.length}
-                          </Text>
-                          <Text
-                            className="text-[10px] font-semibold uppercase tracking-[0.4px]"
-                            style={{ color: theme.textSecondary }}
-                          >
-                            {pluralize(section.items.length, "item", "items")}
-                          </Text>
-                        </View>
-                      </View>
-                      <View
-                        className="h-8 w-8 items-center justify-center rounded-full"
-                        style={{
-                          backgroundColor: theme.background,
-                          borderColor: theme.border,
-                          borderWidth: 1,
-                        }}
-                      >
-                        <Ionicons
-                          name={expanded ? "chevron-up" : "chevron-down"}
-                          size={18}
-                          color={theme.icon}
-                        />
-                      </View>
-                    </View>
-                  </Pressable>
-
-                  {expanded && (
-                    <View className="gap-2 px-3 pb-3">
-                      {section.items.map((item, itemIndex) =>
-                        renderItem(
-                          item,
-                          `${sectionOrdinal}.${formatOrdinal(itemIndex + 1)}`,
-                        ),
-                      )}
-                    </View>
-                  )}
-                </View>
+                  <Text className="text-[13px] font-semibold" style={{ color: selected ? (isDark ? theme.text : theme.background) : theme.textSecondary }}>{item.label}</Text>
+                </Pressable>
               );
             })}
           </View>
+        ) : <View className="h-6" />}
+
+        {tab === "files" && filesId ? (
+          <CourseFiles courseId={filesId} color={color} />
+        ) : (
+          <CourseAttendancePanel course={attendance} bunkData={bunkData} name={name} color={color} adding={adding} onAdded={() => setAdding(false)} />
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Container>
   );
 }

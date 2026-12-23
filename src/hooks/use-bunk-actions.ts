@@ -16,7 +16,6 @@ export const useBunkActions = () => {
     removeDutyLeave,
     markAsPresent,
     removePresenceCorrection,
-    updateBunkNote,
   } = useBunkStore();
 
   const { openModal, closeModal } = useAttendanceUIStore();
@@ -111,41 +110,6 @@ export const useBunkActions = () => {
     ],
   );
 
-  // handlers for Courses tab
-  const handleMarkDLCourses = useCallback(
-    (courseId: string, bunkId: string) => {
-      openModal({ type: "dl-input-bunk", courseId, bunkId });
-    },
-    [openModal],
-  );
-
-  const handleConfirmDLCourses = useCallback(
-    (note: string, modal: { courseId: string; bunkId: string } | null) => {
-      if (!modal) return;
-      markAsDutyLeave(modal.courseId, modal.bunkId, note);
-      haptic("success");
-      closeModal();
-    },
-    [closeModal, markAsDutyLeave],
-  );
-
-  const handleMarkPresentCourses = useCallback(
-    (courseId: string, bunkId: string) => {
-      openModal({ type: "presence-input-bunk", courseId, bunkId });
-    },
-    [openModal],
-  );
-
-  const handleConfirmPresenceCourses = useCallback(
-    (note: string, modal: { courseId: string; bunkId: string } | null) => {
-      if (!modal) return;
-      markAsPresent(modal.courseId, modal.bunkId, note);
-      haptic("success");
-      closeModal();
-    },
-    [closeModal, markAsPresent],
-  );
-
   // confirm dialog handlers
   const handleConfirmRemoveDL = useCallback(
     (courseId: string, bunkId: string) => {
@@ -171,12 +135,7 @@ export const useBunkActions = () => {
     handleMarkDLAbsences,
     handleConfirmPresentAbsences,
     handleConfirmDLAbsences,
-    handleMarkDLCourses,
-    handleConfirmDLCourses,
-    handleMarkPresentCourses,
-    handleConfirmPresenceCourses,
     handleConfirmRemoveDL,
     handleConfirmRemovePresent,
-    updateBunkNote,
   };
 };

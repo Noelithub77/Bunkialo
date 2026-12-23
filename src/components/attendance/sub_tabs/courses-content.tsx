@@ -1,14 +1,10 @@
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { Colors } from "@/constants/theme";
-import { useBunkActions } from "@/hooks/use-bunk-actions";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCourseActions } from "@/hooks/use-course-actions";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
-import {
-  getDisplayName,
-  useBunkStore,
-} from "@/stores/bunk-store";
+import { useBunkStore } from "@/stores/bunk-store";
 import type { CourseAttendance } from "@/types";
 import { useCallback, useMemo } from "react";
 import {
@@ -19,11 +15,9 @@ import {
   Text,
   View,
 } from "react-native";
-import { AddBunkModal } from "../add-bunk-modal";
 import { ChangesModal } from "../changes-modal";
 import { CourseEditModal } from "../course-edit-modal";
-import { AttendanceNoteModal } from "../attendance-note-modal";
-import { UnifiedCourseCard } from "../unified-course-card";
+import { CourseCard } from "../course-card";
 
 const getEffectiveCoursePercentage = (
   course: CourseAttendance | null,
@@ -33,7 +27,7 @@ const getEffectiveCoursePercentage = (
   return course.percentage;
 };
 
-const CourseSeparator = () => <View className="h-3" />;
+const CourseSeparator = () => <View className="h-2.5" />;
 
 export const CoursesContent = () => {
   const colorScheme = useColorScheme();
@@ -46,20 +40,7 @@ export const CoursesContent = () => {
   const { activeModal, isEditMode, openModal, closeModal } =
     useAttendanceUIStore();
 
-  const {
-    handleMarkDLCourses,
-    handleConfirmDLCourses,
-    handleMarkPresentCourses,
-    handleConfirmPresenceCourses,
-    updateBunkNote,
-  } = useBunkActions();
-
-  const {
-    handleSaveCourse,
-    handleAddBunk,
-    handleCreateCourse,
-    handleDeleteCourse,
-  } = useCourseActions();
+  const { handleSaveCourse, handleCreateCourse, handleDeleteCourse } = useCourseActions();
 
   const visibleAttendanceCourses = useMemo(
     () => courses.filter((course) => !hiddenCourses[course.courseId]),
@@ -118,9 +99,6 @@ export const CoursesContent = () => {
   const isCourseEditVisible = activeModal?.type === "course-edit";
   const isCreateCourseVisible = activeModal?.type === "create-course";
   const isChangesVisible = activeModal?.type === "changes";
-  const isDLInputBunkVisible = activeModal?.type === "dl-input-bunk";
-  const isPresenceInputBunkVisible =
-    activeModal?.type === "presence-input-bunk";
   const renderEmpty = () => {
     if (isLoading) {
       return (
@@ -158,38 +136,18 @@ export const CoursesContent = () => {
         }
         renderItem={({ item }) => {
           const { course, bunkData } = item;
-          const courseId = bunkData?.courseId || course?.courseId || "";
           return (
-            <UnifiedCourseCard
-              course={course}
-              bunkData={bunkData}
-              isEditMode={isEditMode}
+            <CourseCard
+              course={course} bunkData={bunkData} isEditMode={isEditMode}
               onEdit={() => {
-                if (bunkData)
-                  openModal({ type: "course-edit", course: bunkData });
+                if (bunkData) openModal({ type: "course-edit", course: bunkData });
               }}
-              onAddBunk={() => {
-                if (bunkData) openModal({ type: "add-bunk", course: bunkData });
-              }}
-              onMarkDL={(bunkId) => handleMarkDLCourses(courseId, bunkId)}
-              onRemoveDL={(bunkId) =>
-                openModal({ type: "confirm-remove-dl", courseId, bunkId })
-              }
-              onMarkPresent={(bunkId) =>
-                handleMarkPresentCourses(courseId, bunkId)
-              }
-              onRemovePresent={(bunkId) =>
-                openModal({ type: "confirm-remove-present", courseId, bunkId })
-              }
-              onUpdateNote={(bunkId, note) =>
-                updateBunkNote(courseId, bunkId, note)
-              }
             />
           );
         }}
         ListFooterComponent={renderFooter}
         ListEmptyComponent={renderEmpty}
-        contentContainerClassName="p-4 pb-[100px]"
+        contentContainerClassName="px-4 pt-1 pb-[100px]"
         ItemSeparatorComponent={CourseSeparator}
         removeClippedSubviews={Platform.OS !== "web"}
         initialNumToRender={6}
@@ -215,48 +173,8 @@ export const CoursesContent = () => {
         />
       )}
 
-      {activeModal?.type === "add-bunk" && (
-        <AddBunkModal
-          courseName={getDisplayName(activeModal.course)}
-          onClose={closeModal}
-          onAdd={(date, timeSlot, note) => handleAddBunk(activeModal.course, date, timeSlot, note)}
-        />
-      )}
-
       {isChangesVisible && (
         <ChangesModal visible={isChangesVisible} onClose={closeModal} />
-      )}
-
-      {isDLInputBunkVisible && (
-        <AttendanceNoteModal
-          kind="duty-leave"
-          visible={isDLInputBunkVisible}
-          onClose={closeModal}
-          onConfirm={(note) => {
-            if (activeModal?.type === "dl-input-bunk") {
-              handleConfirmDLCourses(note, {
-                courseId: activeModal.courseId,
-                bunkId: activeModal.bunkId,
-              });
-            }
-          }}
-        />
-      )}
-
-      {isPresenceInputBunkVisible && (
-        <AttendanceNoteModal
-          kind="presence"
-          visible={isPresenceInputBunkVisible}
-          onClose={closeModal}
-          onConfirm={(note) => {
-            if (activeModal?.type === "presence-input-bunk") {
-              handleConfirmPresenceCourses(note, {
-                courseId: activeModal.courseId,
-                bunkId: activeModal.bunkId,
-              });
-            }
-          }}
-        />
       )}
     </>
   );

@@ -1,14 +1,13 @@
 import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useTimetableStore } from "@/stores/timetable-store";
-import type { CourseBunkData, CourseConfig, CustomCourseInput } from "@/types";
+import type { CourseConfig, CustomCourseInput } from "@/types";
 import { haptic } from "@/utils/haptics";
 import { useCallback } from "react";
 
 export const useCourseActions = () => {
   const {
     updateCourseConfig,
-    addBunk,
     addCustomCourse,
     deleteCourse,
     restoreCourse,
@@ -24,25 +23,6 @@ export const useCourseActions = () => {
       closeModal();
     },
     [generateTimetable, closeModal, updateCourseConfig],
-  );
-
-  // add bunk handler
-  const handleAddBunk = useCallback(
-    (course: CourseBunkData, date: string, timeSlot: string, note: string) => {
-      addBunk(course.courseId, {
-        date,
-        description: "Manual entry",
-        timeSlot,
-        note,
-        isDutyLeave: false,
-        dutyLeaveNote: "",
-        isMarkedPresent: false,
-        presenceNote: "",
-      });
-      haptic("success");
-      closeModal();
-    },
-    [addBunk, closeModal],
   );
 
   const handleCreateCourse = useCallback(
@@ -82,7 +62,6 @@ export const useCourseActions = () => {
 
   return {
     handleSaveCourse,
-    handleAddBunk,
     handleCreateCourse,
     handleDeleteCourse,
     handleRestoreCourse,

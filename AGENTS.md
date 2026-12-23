@@ -312,6 +312,12 @@ components/
 3. Parse metrics: Total Sessions, Attended, Percentage.
 4. The attendance portal decides the current term (`src/utils/current-term.ts`), never calendar dates. Courses from earlier terms stay saved but hidden in Bunks and left out of GPA; they can be restored from Changes.
 
+### Course page
+
+1. A card in Bunks opens `/course/[courseid]?tab=attendance`. The page has two tabs, Attendance and Files, in `src/course/components`. The dashboard and assignments open it on Files. A custom course has only Attendance, with a plus to add a bunk by hand.
+2. Keep a card to its name, count, portal icon and one number. Tapping the number switches every course between bunks left this semester and distance from 80%.
+3. Bunks stays mounted under the page, so the page keeps its own dialogs and never uses the shared `activeModal`.
+
 ### LMS Resources Tree + Authenticated Downloads
 
 1. Scrape course resources from `/course/view.php?id={courseId}` into section -> activity hierarchy.

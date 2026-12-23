@@ -4,11 +4,8 @@ import { create } from "zustand";
 // discriminated union for all modal states
 export type ModalState =
   | { type: "dl-input"; courseId: string; record: AttendanceRecord }
-  | { type: "dl-input-bunk"; courseId: string; bunkId: string }
   | { type: "presence-input"; courseId: string; record: AttendanceRecord }
-  | { type: "presence-input-bunk"; courseId: string; bunkId: string }
   | { type: "course-edit"; course: CourseBunkData }
-  | { type: "add-bunk"; course: CourseBunkData }
   | { type: "create-course" }
   | { type: "changes" }
   | { type: "duty-leave-list" }
@@ -21,9 +18,12 @@ export type ModalState =
   | null;
 
 export type TabType = "absences" | "courses" | "leave";
+/** What the number on every course card counts. */
+export type BunkBasis = "full-sem" | "from-80";
 
 interface AttendanceUIState {
   activeTab: TabType;
+  bunkBasis: BunkBasis;
   showTooltip: boolean;
   isEditMode: boolean;
   activeModal: ModalState;
@@ -31,6 +31,7 @@ interface AttendanceUIState {
 
 interface AttendanceUIActions {
   setActiveTab: (tab: TabType) => void;
+  toggleBunkBasis: () => void;
   setShowTooltip: (show: boolean) => void;
   setIsEditMode: (edit: boolean) => void;
   toggleEditMode: () => void;
@@ -41,6 +42,7 @@ interface AttendanceUIActions {
 
 const initialState: AttendanceUIState = {
   activeTab: "courses",
+  bunkBasis: "full-sem",
   showTooltip: false,
   isEditMode: false,
   activeModal: null,
@@ -52,6 +54,7 @@ export const useAttendanceUIStore = create<
   ...initialState,
 
   setActiveTab: (tab) => set({ activeTab: tab }),
+  toggleBunkBasis: () => set((state) => ({ bunkBasis: state.bunkBasis === "full-sem" ? "from-80" : "full-sem" })),
   setShowTooltip: (show) => set({ showTooltip: show }),
   setIsEditMode: (edit) => set({ isEditMode: edit }),
   toggleEditMode: () => set((state) => ({ isEditMode: !state.isEditMode })),

@@ -13,13 +13,15 @@ components/
 ├── attendance/         # Components used in Attendance tab (includes bunk management)
 │   ├── add-bunk-modal.tsx
 │   ├── attendance-card.tsx
+│   ├── bunk-count.tsx
+│   ├── bunk-month.tsx
+│   ├── course-card.tsx
 │   ├── course-edit-modal.tsx
 │   ├── attendance-note-modal.tsx
 │   ├── duty-leave-modal.tsx
 │   ├── swipeable-attendance-slot.tsx
 │   ├── swipeable-bunk-item.tsx
 │   ├── total-absence-calendar.tsx
-│   ├── unified-course-card.tsx
 │   ├── unknown-status-modal.tsx
 │   └── index.ts
 ├── timetable/          # Components used in Timetable tab
