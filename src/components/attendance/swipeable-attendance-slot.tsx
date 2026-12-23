@@ -15,6 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 interface SwipeableAttendanceSlotProps {
+  title: string;
   record: AttendanceRecord;
   timeSlot: string | null;
   courseColor?: string;
@@ -26,6 +27,8 @@ interface SwipeableAttendanceSlotProps {
 }
 
 const ACTION_OPACITY_THRESHOLD = 20;
+// Animated views take no class names here, so theirs are plain styles.
+const ACTION = { position: "absolute", top: 0, bottom: 0, width: 80 } as const;
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 // status colors
@@ -64,6 +67,7 @@ const getStatusIcon = (status: AttendanceStatus): IoniconName => {
 };
 
 export function SwipeableAttendanceSlot({
+  title,
   record,
   timeSlot,
   courseColor,
@@ -130,8 +134,7 @@ export function SwipeableAttendanceSlot({
     <View className="relative overflow-hidden border-b" style={{ borderBottomColor: theme.border }}>
       {/* left action (mark present) */}
       <Animated.View
-        className="absolute inset-y-0 right-0 w-20 items-end justify-center"
-        style={leftActionStyle}
+        style={[ACTION, { right: 0 }, leftActionStyle]}
       >
         <View
           className="h-full w-20 items-center justify-center gap-0.5"
@@ -146,8 +149,7 @@ export function SwipeableAttendanceSlot({
 
       {/* right action (duty leave) */}
       <Animated.View
-        className="absolute inset-y-0 left-0 w-20 items-start justify-center"
-        style={rightActionStyle}
+        style={[ACTION, { left: 0 }, rightActionStyle]}
       >
         <View
           className="h-full w-20 items-center justify-center gap-0.5"
@@ -163,8 +165,7 @@ export function SwipeableAttendanceSlot({
       {/* main content */}
       <GestureDetector gesture={panGesture}>
         <Animated.View
-          className="px-1 py-2"
-          style={[{ backgroundColor: theme.background }, animatedStyle]}
+          style={[{ backgroundColor: theme.background, paddingVertical: 11 }, animatedStyle]}
         >
           <Pressable
             onPress={() => setIsExpanded(!isExpanded)}
@@ -181,15 +182,15 @@ export function SwipeableAttendanceSlot({
 
               {/* time slot */}
               <View className="flex-1">
-                <Text className="text-[14px] font-medium" style={{ color: theme.text }}>
-                  {timeSlot || "No time"}
+                <Text className="text-[15px] font-semibold" numberOfLines={1} style={{ color: theme.text }}>
+                  {title}
                 </Text>
                 <Text
-                  className="text-[11px]"
+                  className="text-[13px]"
                   style={{ color: theme.textSecondary }}
                   numberOfLines={1}
                 >
-                  {record.description}
+                  {timeSlot || record.description}
                 </Text>
               </View>
 

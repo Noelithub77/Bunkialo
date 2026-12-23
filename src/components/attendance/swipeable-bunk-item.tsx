@@ -32,6 +32,8 @@ interface SwipeableBunkItemProps {
 }
 
 const ACTION_OPACITY_THRESHOLD = 20;
+// Animated views take no class names here, so theirs are plain styles.
+const ACTION = { position: "absolute", top: 0, bottom: 0, width: 80, justifyContent: "center" } as const;
 
 export function SwipeableBunkItem({
   bunk,
@@ -89,8 +91,7 @@ export function SwipeableBunkItem({
     <View className="border-b" style={{ borderBottomColor: theme.border }}>
       {/* left action (present) - revealed on swipe left */}
       <Animated.View
-        className="absolute inset-y-0 right-0 w-20 justify-center pr-2"
-        style={leftActionStyle}
+        style={[ACTION, { right: 0, paddingRight: 8 }, leftActionStyle]}
       >
         <View
           className="flex-row items-center justify-center gap-2 rounded-full px-3 py-2"
@@ -113,8 +114,7 @@ export function SwipeableBunkItem({
 
       {/* right action (duty leave) - revealed on swipe right */}
       <Animated.View
-        className="absolute inset-y-0 left-0 w-20 justify-center pl-2"
-        style={rightActionStyle}
+        style={[ACTION, { left: 0, paddingLeft: 8 }, rightActionStyle]}
       >
         <View
           className="flex-row items-center justify-center gap-2 rounded-full px-3 py-2"
@@ -136,8 +136,7 @@ export function SwipeableBunkItem({
       {/* main content */}
       <GestureDetector gesture={panGesture}>
         <Animated.View
-          className="bg-white px-4 py-3 dark:bg-black"
-          style={[{ backgroundColor: theme.background }, animatedStyle]}
+          style={[{ backgroundColor: theme.background, paddingVertical: 12 }, animatedStyle]}
         >
           <Pressable
             onPress={() => setShowNote(!showNote)}

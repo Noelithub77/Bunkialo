@@ -65,7 +65,7 @@ export function NotificationListItem({
     <Animated.View
       entering={FadeInDown.duration(180).reduceMotion(ReduceMotion.System)}
       layout={LinearTransition.duration(180).reduceMotion(ReduceMotion.System)}
-      className="relative overflow-hidden rounded-2xl"
+      style={{ overflow: "hidden", borderRadius: 16 }}
     >
       <View className="absolute inset-y-0 left-0 w-[72px]">
         <Animated.View style={readStyle}>
@@ -163,7 +163,7 @@ export function NotificationListItem({
                 entering={FadeInDown.duration(150).reduceMotion(
                   ReduceMotion.System,
                 )}
-                className="flex-row justify-end gap-2 px-3.5 pb-3.5"
+                style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8, paddingHorizontal: 14, paddingBottom: 14 }}
               >
                 {!item.isRead && (
                   <Pressable

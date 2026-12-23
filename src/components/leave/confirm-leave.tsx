@@ -1,14 +1,14 @@
-import { Button } from "@/components/ui/button";
 import { PopupSheet } from "@/components/ui/popup-sheet";
+import { SlideToConfirm } from "@/components/ui/slide-to-confirm";
 import type { LeaveDetails, LeaveTrip } from "@/types";
 import { tripNote } from "@/utils/leave";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScrollView, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { DETAIL_FIELDS } from "./detail-pills";
 import { Ticket, TripHeader, useTicketColors } from "./ticket";
-import { TicketButton } from "./ticket-button";
 
-/** The last look before a real request goes to the college. Nothing is sent without this yes. */
+/** The last look before a real request goes to the college. Nothing is sent without the full slide. */
 export function ConfirmLeave({ trip, missed, details, onCancel, onConfirm }: {
   trip: LeaveTrip; missed: number; details: LeaveDetails; onCancel: () => void; onConfirm: () => void;
 }) {
@@ -34,10 +34,9 @@ export function ConfirmLeave({ trip, missed, details, onCancel, onConfirm }: {
           This goes to your advisor, who calls your parents
         </Text>
       </ScrollView>
-      <View className="mt-4 flex-row gap-2">
-        <Button title="Cancel" variant="secondary" onPress={onCancel} className="flex-1" />
-        <View className="flex-1"><TicketButton label="Yes, send" onPress={onConfirm} /></View>
-      </View>
+      <GestureHandlerRootView style={{ marginTop: 16 }}>
+        <SlideToConfirm label="Slide to send" onConfirm={onConfirm} />
+      </GestureHandlerRootView>
     </PopupSheet>
   );
 }

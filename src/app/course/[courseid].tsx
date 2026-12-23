@@ -43,6 +43,8 @@ import {
 import { parseAssignmentIdFromUrl } from "@/course/utils/event-route";
 
 const FLAG_GRANT_READ_URI_PERMISSION = 1;
+// One shared object: a new one on every read would make the screen render forever.
+const NOTHING_EXPANDED: Record<string, boolean> = {};
 const normalizeMimeType = (contentType: string | null) =>
   contentType?.split(";")[0]?.trim() || "*/*";
 
@@ -79,7 +81,7 @@ export default function CourseResourcesScreen() {
     courseId ? state.cacheByCourseId[courseId] : undefined,
   );
   const expandedByNode = useLmsResourcesStore((state) =>
-    courseId ? (state.expandedByCourseId[courseId] ?? {}) : {},
+    state.expandedByCourseId[courseId] ?? NOTHING_EXPANDED,
   );
   const isLoading = useLmsResourcesStore((state) =>
     courseId ? (state.isLoadingByCourseId[courseId] ?? false) : false,

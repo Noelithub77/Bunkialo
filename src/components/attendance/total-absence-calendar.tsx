@@ -1,19 +1,21 @@
-import { haptic } from "@/utils/haptics";
+import { BunkMonth } from "@/components/attendance/bunk-month";
 import { SwipeableAttendanceSlot } from "@/components/attendance/swipeable-attendance-slot";
-import { CalendarTheme, Colors } from "@/constants/theme";
+import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useBunkStore } from "@/stores/bunk-store";
-import type { AttendanceRecord, MarkedDates } from "@/types";
+import type { AttendanceRecord } from "@/types";
 import {
   isAttendanceRecordCompleted,
+  parseRecordDate,
+  parseTimeSlot,
   recordsReferToSameSession,
 } from "@/utils/attendance-helpers";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { localDate } from "@/utils/clock";
+import { haptic } from "@/utils/haptics";
+import { dayLabel, monthLabel } from "@/utils/leave";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
-import { Calendar, type DateData } from "@/components/ui/lazy-calendar";
-import { ScrollView } from "react-native-gesture-handler";
 
 interface AbsenceInfo {
   courseId: string;
@@ -27,40 +29,6 @@ interface AbsenceInfo {
   bunkId: string | null;
 }
 
-// parse date string
-const parseDateString = (
-  dateStr: string,
-): { date: string | null; time: string | null } => {
-  const cleaned = dateStr.trim();
-  const timeMatch = cleaned.match(
-    /(\d{1,2}(?::\d{2})?(?:AM|PM)\s*-\s*\d{1,2}(?::\d{2})?(?:AM|PM))/i,
-  );
-  const time = timeMatch ? timeMatch[1] : null;
-
-  const dateMatch = cleaned.match(/(\d{1,2})\s+(\w{3})\s+(\d{4})/);
-  if (!dateMatch) return { date: null, time };
-
-  const [, day, monthStr, year] = dateMatch;
-  const months: Record<string, string> = {
-    jan: "01",
-    feb: "02",
-    mar: "03",
-    apr: "04",
-    may: "05",
-    jun: "06",
-    jul: "07",
-    aug: "08",
-    sep: "09",
-    oct: "10",
-    nov: "11",
-    dec: "12",
-  };
-  const month = months[monthStr.toLowerCase()];
-  if (!month) return { date: null, time };
-
-  return { date: `${year}-${month}-${day.padStart(2, "0")}`, time };
-};
-
 interface TotalAbsenceCalendarProps {
   onMarkPresent?: (courseId: string, record: AttendanceRecord) => void;
   onMarkDL?: (courseId: string, record: AttendanceRecord) => void;
@@ -68,213 +36,125 @@ interface TotalAbsenceCalendarProps {
   onRemovePresent?: (courseId: string, bunkId: string) => void;
 }
 
+/** "Tue 22 Dec" */
+const fullDay = (date: string, now: number) => {
+  const time = new Date(`${date}T00:00:00`).getTime();
+  return `${dayLabel(time)} ${monthLabel(time, now)}`;
+};
+const countBunks = (absences: AbsenceInfo[]) =>
+  absences.filter(({ isDutyLeave, isMarkedPresent }) => !isDutyLeave && !isMarkedPresent).length;
+
+/** Every missed class across courses, month by month. */
 export function TotalAbsenceCalendar({
   onMarkPresent,
   onMarkDL,
   onRemoveDL,
   onRemovePresent,
 }: TotalAbsenceCalendarProps) {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
-  const calTheme = isDark ? CalendarTheme.dark : CalendarTheme.light;
-
+  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   const attendanceCourses = useAttendanceStore((state) => state.courses);
   const bunkCourses = useBunkStore((state) => state.courses);
   const hiddenCourses = useBunkStore((state) => state.hiddenCourses);
+  const [now] = useState(() => Date.now());
+  const [month, setMonth] = useState(() => new Date(new Date(now).getFullYear(), new Date(now).getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
-  // build absence map: date -> array of absence info
-  const { markedDates, absenceMap } = useMemo(() => {
-    const marked: MarkedDates = {};
-    const absMap = new Map<string, AbsenceInfo[]>();
-
+  const absencesByDay = useMemo(() => {
+    const byDay = new Map<string, AbsenceInfo[]>();
     for (const course of attendanceCourses) {
       if (hiddenCourses[course.courseId]) continue;
-
-      const bunkCourse = bunkCourses.find(
-        (c) => c.courseId === course.courseId,
-      );
-      const courseName = bunkCourse?.config?.alias || course.courseName;
-      const courseColor = bunkCourse?.config?.color || Colors.courseColors[0];
-
+      const bunkCourse = bunkCourses.find((item) => item.courseId === course.courseId);
       for (const record of course.records) {
-        // confirmed absences only
-        if (record.status !== "Absent") continue;
-        const matchingBunk = bunkCourse?.bunks.find((b) =>
-          recordsReferToSameSession(b, record),
-        );
-
-        const { date, time } = parseDateString(record.date);
-        if (!date) continue;
-
-        if (!isAttendanceRecordCompleted(record)) continue;
-
-        if (!marked[date]) {
-          marked[date] = { dots: [] };
-        }
-        marked[date].dots.push({
-          key: `${course.courseId}-${marked[date].dots.length}`,
-          color: courseColor,
-        });
-
-        if (!absMap.has(date)) {
-          absMap.set(date, []);
-        }
-        absMap.get(date)!.push({
+        if (record.status !== "Absent" || !isAttendanceRecordCompleted(record)) continue;
+        const day = parseRecordDate(record.date);
+        if (!day) continue;
+        const bunk = bunkCourse?.bunks.find((item) => recordsReferToSameSession(item, record));
+        const date = localDate(day);
+        const absences = byDay.get(date) ?? [];
+        absences.push({
           courseId: course.courseId,
-          courseName,
-          courseColor,
+          courseName: bunkCourse?.config?.alias || course.courseName,
+          courseColor: bunkCourse?.config?.color || Colors.courseColors[0],
           attendanceModuleId: course.attendanceModuleId,
           record,
-          timeSlot: time,
-          isDutyLeave: matchingBunk?.isDutyLeave ?? false,
-          isMarkedPresent: matchingBunk?.isMarkedPresent ?? false,
-          bunkId: matchingBunk?.id ?? null,
+          timeSlot: parseTimeSlot(record.date),
+          isDutyLeave: bunk?.isDutyLeave ?? false,
+          isMarkedPresent: bunk?.isMarkedPresent ?? false,
+          bunkId: bunk?.id ?? null,
         });
+        byDay.set(date, absences);
       }
     }
-
-    return { markedDates: marked, absenceMap: absMap };
+    return byDay;
   }, [attendanceCourses, bunkCourses, hiddenCourses]);
 
-  const selectedAbsences = selectedDate
-    ? absenceMap.get(selectedDate) || []
-    : [];
+  const rings = useMemo(
+    () => new Map([...absencesByDay].map(([date, absences]) => [
+      date,
+      absences.map(({ courseColor, isDutyLeave, isMarkedPresent }) =>
+        isMarkedPresent ? Colors.gray[600] : isDutyLeave ? Colors.status.info : courseColor),
+    ])),
+    [absencesByDay],
+  );
 
-  // total absences count - exclude items marked as DL or Present
-  const totalAbsences = useMemo(() => {
-    let count = 0;
-    absenceMap.forEach((arr) => {
-      count += arr.filter((a) => !a.isDutyLeave && !a.isMarkedPresent).length;
-    });
-    return count;
-  }, [absenceMap]);
-
-  const handleDayPress = (day: DateData) => {
-    haptic("selection");
-    setSelectedDate((prev) =>
-      prev === day.dateString ? null : day.dateString,
-    );
-  };
+  const total = countBunks([...absencesByDay.values()].flat());
+  const monthKey = localDate(month).slice(0, 7);
+  const inMonth = countBunks([...absencesByDay].flatMap(([date, absences]) => date.startsWith(monthKey) ? absences : []));
+  const selectedAbsences = selectedDate ? absencesByDay.get(selectedDate) ?? [] : [];
 
   return (
-    <View className="flex-1">
-      {/* summary */}
-      <View
-        className="mb-4 items-center rounded-xl p-4"
-        style={{ backgroundColor: theme.backgroundSecondary }}
-      >
-        <Text className="text-[12px]" style={{ color: theme.textSecondary }}>
-          Total bunks
-        </Text>
-        <Text
-          className="text-[32px] font-bold"
-          style={{ color: Colors.status.danger }}
-        >
-          {totalAbsences}
-        </Text>
-      </View>
-
-      {/* calendar */}
-      <Calendar
-        key={`total-absence-calendar-${isDark ? "dark" : "light"}`}
-        markingType="multi-dot"
-        markedDates={markedDates}
-        onDayPress={handleDayPress}
-        enableSwipeMonths={false}
-        hideExtraDays
-        theme={{
-          calendarBackground: calTheme.calendarBackground,
-          dayTextColor: calTheme.dayTextColor,
-          textDisabledColor: calTheme.textDisabledColor,
-          textSectionTitleColor: calTheme.textDisabledColor,
-          monthTextColor: calTheme.monthTextColor,
-          arrowColor: calTheme.arrowColor,
-          todayTextColor: calTheme.todayTextColor,
-          textDayStyle: {
-            color: calTheme.dayTextColor,
-          },
-          textDayHeaderFontWeight: "600",
-          textDayFontSize: 14,
-          textMonthFontSize: 14,
-          textMonthFontWeight: "600",
+    <View>
+      <BunkMonth
+        month={month} rings={rings} selected={selectedDate} now={now}
+        onMonth={(next) => {
+          haptic("selection");
+          setMonth(next);
+          setSelectedDate(null);
+        }}
+        onSelect={(date) => {
+          haptic("selection");
+          setSelectedDate((current) => current === date ? null : date);
         }}
       />
 
-      {/* selected date absences - swipeable */}
-      {selectedDate && selectedAbsences.length > 0 && (
-        <View
-          className="mt-4 border-t pt-4"
-          style={{ borderTopColor: theme.border }}
-        >
-          <Text
-            className="mb-1 text-[14px] font-semibold"
-            style={{ color: theme.text }}
-          >
-            {new Date(selectedDate).toLocaleDateString("en-US", {
-              weekday: "short",
-              month: "short",
-              day: "numeric",
-            })}
-          </Text>
-          <Text
-            className="mb-2 text-[10px] opacity-60"
-            style={{ color: theme.textSecondary }}
-          >
-            Swipe left = Present · Swipe right = DL/Absent
-          </Text>
-          <ScrollView
-            className="max-h-[250px]"
-            showsVerticalScrollIndicator={false}
-            nestedScrollEnabled
-          >
-            {selectedAbsences.map((absence, idx) => (
-              <View key={idx} className="mb-2">
-                <Text
-                  className="mb-0.5 text-[11px] font-semibold"
-                  style={{ color: absence.courseColor }}
-                >
-                  {absence.courseName}
-                </Text>
-                <SwipeableAttendanceSlot
-                  record={absence.record}
-                  timeSlot={absence.timeSlot}
-                  courseColor={absence.courseColor}
-                  isDutyLeave={absence.isDutyLeave}
-                  isMarkedPresent={absence.isMarkedPresent}
-                  attendanceModuleId={absence.attendanceModuleId}
-                  onMarkPresent={() => {
-                    if (absence.isMarkedPresent && absence.bunkId) {
-                      onRemovePresent?.(absence.courseId, absence.bunkId);
-                    } else {
-                      onMarkPresent?.(absence.courseId, absence.record);
-                    }
-                  }}
-                  onMarkDL={() => {
-                    if (absence.isDutyLeave && absence.bunkId) {
-                      onRemoveDL?.(absence.courseId, absence.bunkId);
-                    } else {
-                      onMarkDL?.(absence.courseId, absence.record);
-                    }
-                  }}
-                />
-              </View>
-            ))}
-          </ScrollView>
+      {selectedDate ? (
+        <View className="mt-5">
+          <Text className="mb-1 text-[16px] font-bold" style={{ color: theme.text }}>{fullDay(selectedDate, now)}</Text>
+          {selectedAbsences.length === 0 && (
+            <Text className="py-2 text-[14px]" style={{ color: theme.textSecondary }}>No bunks</Text>
+          )}
+          {selectedAbsences.map((absence) => (
+            <SwipeableAttendanceSlot
+              key={`${absence.courseId}-${absence.record.sessionId}`}
+              title={absence.courseName}
+              record={absence.record}
+              timeSlot={absence.timeSlot}
+              courseColor={absence.courseColor}
+              isDutyLeave={absence.isDutyLeave}
+              isMarkedPresent={absence.isMarkedPresent}
+              attendanceModuleId={absence.attendanceModuleId}
+              onMarkPresent={() => {
+                if (absence.isMarkedPresent && absence.bunkId) onRemovePresent?.(absence.courseId, absence.bunkId);
+                else onMarkPresent?.(absence.courseId, absence.record);
+              }}
+              onMarkDL={() => {
+                if (absence.isDutyLeave && absence.bunkId) onRemoveDL?.(absence.courseId, absence.bunkId);
+                else onMarkDL?.(absence.courseId, absence.record);
+              }}
+            />
+          ))}
+          {selectedAbsences.length > 0 && (
+            <Text className="mt-3 text-center text-[12px]" style={{ color: theme.textSecondary }}>Swipe left for present, right for duty leave</Text>
+          )}
         </View>
-      )}
-
-      {selectedDate && selectedAbsences.length === 0 && (
-        <View className="items-center gap-2 py-6">
-          <Ionicons
-            name="checkmark-circle"
-            size={24}
-            color={Colors.status.success}
-          />
-          <Text className="text-[14px]" style={{ color: theme.textSecondary }}>
-            No absences on this day
-          </Text>
+      ) : (
+        <View className="mt-5 flex-row gap-10">
+          {[["This month", inMonth], ["All bunks", total]].map(([label, count]) => (
+            <View key={label}>
+              <Text className="text-[26px] font-bold" style={{ color: theme.text, fontVariant: ["tabular-nums"] }}>{count}</Text>
+              <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{label}</Text>
+            </View>
+          ))}
         </View>
       )}
     </View>

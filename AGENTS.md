@@ -37,7 +37,7 @@ ALWAYS USE NATIVEWIND (TAILWIND FOR REACT NATIVE) and preffer it over stylesheet
 - **Storage**: expo-secure-store (credentials), AsyncStorage (cache)
 - **Notifications**: expo-notifications
 - **Calendar**: react-native-calendars, expo-calendar
-- **Date Utils**: date-fns
+- **Date Utils**: small helpers in `src/utils/clock.ts`, `date-format.ts` and `leave.ts`. `date-fns` is not installed.
 - **UI**: react-native-paper (Material Design) + NativeWind (Tailwind)
 - **Search**: fuse.js (fuzzy search)
 - **Background tasks**: expo-background-task, expo-task-manager (WiFix auto reconnect)
@@ -376,7 +376,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 ### Leave
 
 1. The Leave segment in Bunks reads and sends leave requests on the attendance portal. Rules live in `src/utils/leave.ts`, the calls in `src/services/attendance/leave-api.ts`, and the last answer in `src/stores/leave-store.ts`. The web app needs the paths in the Worker's `ATTENDANCE_PATHS`.
-2. A request is real: the advisor calls the parents. Send only after the student confirms the whole request in `ConfirmLeave`, never resend one automatically, and never send, withdraw or repeat a leave on a real account while testing.
+2. A request is real: the advisor calls the parents. Send only after the student slides to confirm the whole request in `ConfirmLeave`, never resend one automatically, and never send, withdraw or repeat a leave on a real account while testing.
 3. After an unclear failure, read the list again before saying whether the request arrived.
 4. `day-slider.tsx` is the picker: the yellow block is the trip and its ends slide through days and hours. The height maths is in `src/utils/leave-slider.ts`. Animated views there use plain styles because class names do not reach them.
 5. The portal allows leaving the evening before the first leave day and returning the morning after the last, so `leaveDates` leaves those days out.

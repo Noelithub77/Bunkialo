@@ -95,7 +95,7 @@ export function LeaveSheet({ initial, details: known, calendar, onClose }: {
           )}
           <View className="mt-3.5">
             <TicketButton
-              label="Send" icon="send" disabled={problem !== null} busy={sending}
+              label="Review" disabled={problem !== null} busy={sending}
               onPress={() => {
                 setRefusal(null);
                 setConfirming(true);
