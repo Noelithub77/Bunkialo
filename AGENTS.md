@@ -388,6 +388,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 3. After an unclear failure, read the list again before saying whether the request arrived.
 4. `day-slider.tsx` is the picker: the yellow block is the trip and its ends slide through days and hours. The height maths is in `src/utils/leave-slider.ts`. Animated views there use plain styles because class names do not reach them.
 5. The portal allows leaving the evening before the first leave day and returning the morning after the last, so `leaveDates` leaves those days out.
+6. `leave-line.tsx` shows the leave on its way on the dashboard: who has it now, or Scan once everyone has agreed. It asks the portal only while a leave is live, and otherwise every six hours.
 
 ### Mess Menu
 

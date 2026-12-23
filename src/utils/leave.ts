@@ -144,6 +144,14 @@ export function leaveState(request: LeaveRequest, longLeaveDays: number, now: nu
   return { kind: request.exitedAt ? "out" : "approved" };
 }
 
+/** Who has to agree, in order, and how many of them already have. */
+export function reviewProgress(request: LeaveRequest, state: LeaveState, longLeaveDays: number) {
+  const reviewers = requestRoute(request, longLeaveDays);
+  const agreed = state.kind === "review" ? (state.waiting ? Math.max(0, reviewers.indexOf(state.waiting)) : 0)
+    : state.kind === "rejected" ? reviewers.indexOf(state.by) : reviewers.length;
+  return { reviewers, agreed };
+}
+
 /** Requests that still matter: in review, approved and not over, or turned down for days ahead. Soonest first. */
 export function currentLeaves(requests: LeaveRequest[], longLeaveDays: number, now: number) {
   return requests

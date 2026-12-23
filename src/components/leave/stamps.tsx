@@ -1,5 +1,5 @@
 import type { LeaveRequest } from "@/types";
-import { dateLabel, requestRoute, type LeaveState } from "@/utils/leave";
+import { dateLabel, reviewProgress, type LeaveState } from "@/utils/leave";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Text, View } from "react-native";
 import { REVIEWERS } from "./reviewers";
@@ -34,9 +34,7 @@ function Stamp({ name, date, color, tilt, icon }: {
 /** One stamp for each person who has to agree. A stamp lands when they do. */
 export function Stamps({ request, state, longLeaveDays }: { request: LeaveRequest; state: LeaveState; longLeaveDays: number }) {
   const { good, bad } = useTicketColors();
-  const reviewers = requestRoute(request, longLeaveDays);
-  const reached = state.kind === "review" ? (state.waiting ? reviewers.indexOf(state.waiting) : 0)
-    : state.kind === "rejected" ? reviewers.indexOf(state.by) : reviewers.length;
+  const { reviewers, agreed } = reviewProgress(request, state, longLeaveDays);
   const refused = state.kind === "rejected" ? state.by : null;
   return (
     <View className="flex-row items-start">
@@ -44,7 +42,7 @@ export function Stamps({ request, state, longLeaveDays }: { request: LeaveReques
       {reviewers.map((reviewer, index) => {
         const { at } = request.reviews[reviewer];
         const no = reviewer === refused;
-        const done = no || index < reached;
+        const done = no || index < agreed;
         const name = REVIEWERS[reviewer];
         return (
           <Stamp

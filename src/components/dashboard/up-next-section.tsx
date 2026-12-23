@@ -1,3 +1,4 @@
+import { LeaveLine } from "@/components/leave/leave-line";
 import { getCurrentMeal } from "@/data/mess";
 import { useClassDay } from "@/hooks/use-class-day";
 import { useFreeGap } from "@/hooks/use-free-gap";
@@ -37,6 +38,7 @@ export function UpNextSection() {
           onPress={() => router.push("/(tabs)/mess")}
         />
       </View>
+      <LeaveLine now={now} />
     </View>
   );
 }
