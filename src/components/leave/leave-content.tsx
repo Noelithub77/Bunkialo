@@ -8,6 +8,7 @@ import { haptic } from "@/utils/haptics";
 import {
   currentLeaves, leaveErrorText, leaveState, missedClasses, monthLabel, nextWeekend, repeatTrip, requestTrip, tripNote,
 } from "@/utils/leave";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
@@ -21,7 +22,7 @@ import { WithdrawSheet } from "./withdraw-sheet";
 const NO_DETAILS: LeaveDetails = { reason: "", destination: "", phone: "" };
 const detailsOf = ({ reason, destination, phone }: LeaveDetails): LeaveDetails => ({ reason, destination, phone });
 
-/** The next leave as a ticket, then every past one with its Repeat stub. */
+/** The leave on its way, or the next free weekend as a ticket, then every past leave with its Repeat stub. */
 export function LeaveContent() {
   const { theme, line, bad } = useTicketColors();
   const { requests, longLeaveDays, details, lastSyncAt, loading, failed, load } = useLeaveStore();
@@ -96,7 +97,16 @@ export function LeaveContent() {
             onChange={() => again(request)}
           />
         ))}
-        {!inReview && !refused && (
+        {!inReview && !refused && current.length > 0 && (
+          <Pressable
+            accessibilityRole="button" onPress={() => open(next, saved)} hitSlop={6}
+            className="h-11 flex-row items-center gap-2 self-center rounded-full border pl-4 pr-5 active:opacity-60" style={{ borderColor: line }}
+          >
+            <Ionicons name="add" size={18} color={theme.amberInk} />
+            <Text className="text-[14px] font-semibold" style={{ color: theme.text }}>Add a leave</Text>
+          </Pressable>
+        )}
+        {current.length === 0 && (
           <Ticket
             line={line} behind={theme.background}
             parts={[
