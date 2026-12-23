@@ -58,4 +58,6 @@ export interface PopupNotice {
   banner?: ComponentType;
   customContent?: ComponentType<PopupCustomContentProps>;
   prompt?: PopupPrompt;
+  /** Leaves the notice out while this is false, for one that asks for something already done. */
+  isNeeded?: () => boolean;
 }

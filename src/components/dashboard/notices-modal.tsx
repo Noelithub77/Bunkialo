@@ -1,4 +1,5 @@
 import { useNotificationPlacement } from "@/hooks/use-notification-placement";
+import LiveUpdates from "@/utils/live-updates/native";
 import { presentPortalNotification } from "@/utils/portal-notification";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { NotificationInboxControls } from "@/components/dashboard/notification-inbox-controls";
@@ -134,7 +135,9 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
               }
             : notice.ctaAction === "open-campus-map"
               ? { type: "openCampusMap" as const, label: notice.ctaLabel ?? "Open" }
-              : undefined,
+              : notice.ctaAction === "enable-live-updates"
+                ? { type: "openLiveUpdates" as const, label: notice.ctaLabel ?? "Open" }
+                : undefined,
     }));
 
     return [...attendanceItems, ...appItems].sort(
@@ -222,6 +225,10 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
     if (!item.action) return;
     if (item.action.type === "openUrl") {
       void Linking.openURL(item.action.url);
+      return;
+    }
+    if (item.action.type === "openLiveUpdates") {
+      LiveUpdates?.openPromotionSettings();
       return;
     }
     onClose();

@@ -16,14 +16,13 @@ import { PillButton } from "@/components/ui/pill-button";
 import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { useLiveUpdatesOffer } from "@/hooks/use-live-updates-offer";
+import { useLiveUpdatesSwitch } from "@/hooks/use-live-updates-switch";
 import { useNotificationPlacement } from "@/hooks/use-notification-placement";
 import { getDuePrompt, getUnseenAnnouncements, isAnnouncement } from "@/services/popup-queue";
 import { usePopupStore } from "@/stores/popup-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { PopupNotice } from "@/types";
 import { hasNotificationPermissions, sendImmediateNotification } from "@/utils/notifications";
-import { showLiveUpdatesSwitch } from "./live-updates-popup";
 import { SpotlightHero } from "./spotlight-hero";
 
 
@@ -148,15 +147,10 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
     },
     [current, dismissPopups, progress, snoozePopup],
   );
-  const { needsSwitch, reset: resetLiveUpdates, turnOn } = useLiveUpdatesOffer(close);
-
-  useEffect(() => {
-    if (!current) resetLiveUpdates();
-  }, [current, resetLiveUpdates]);
+  const openLiveUpdatesSwitch = useLiveUpdatesSwitch(current?.ctaAction === "enable-live-updates", close);
 
   if (!hasHydrated || !visible || !current) return null;
 
-  const notice = needsSwitch ? showLiveUpdatesSwitch(current) : current;
   const hasCta =
     (current.ctaAction === "open-url" && Boolean(current.ctaUrl)) ||
     current.ctaAction === "open-course-feedback" ||
@@ -164,7 +158,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
     current.ctaAction === "open-campus-map";
   const runCta = () => {
     if (current.ctaAction === "enable-live-updates") {
-      void turnOn();
+      void openLiveUpdatesSwitch();
       return;
     }
     if (current.ctaAction === "open-course-feedback") router.push("/course-feedback");
@@ -181,7 +175,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
   const card = (
     <View
       testID="announcement-panel"
-      accessibilityLabel={notice.title}
+      accessibilityLabel={current.title}
       className="w-full shrink overflow-hidden rounded-3xl border"
       style={{
         backgroundColor: theme.sheet,
@@ -194,12 +188,12 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
       }}
     >
       <ScrollView className="shrink" bounces={false}>
-        <NoticePage popup={notice} isDark={isDark} />
+        <NoticePage popup={current} isDark={isDark} />
       </ScrollView>
 
       <View className="gap-1 px-5 pt-3" style={{ paddingBottom: 16 }}>
         {hasCta ? (
-          <PillButton variant={current.ctaTint ? "tint" : "accent"} label={notice.ctaLabel ?? "Open"} icon={current.ctaIcon} onPress={runCta} />
+          <PillButton variant={current.ctaTint ? "tint" : "accent"} label={current.ctaLabel ?? "Open"} icon={current.ctaIcon} onPress={runCta} />
         ) : null}
         {current.secondaryCta ? (
           <PillButton

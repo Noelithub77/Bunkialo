@@ -1,8 +1,6 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import type { PopupNotice } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image } from "expo-image";
 import { Text, View } from "react-native";
 
 const MINT = "#36D988";
@@ -53,36 +51,3 @@ export function LiveUpdatesBanner() {
     </View>
   );
 }
-
-/** The switch to look for on the Android page that opens next. */
-function LiveUpdatesSwitchBanner() {
-  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
-  return (
-    <View className="mb-6 mt-16 w-full px-5">
-      <View className="gap-5 rounded-3xl border p-5" style={{ backgroundColor: theme.background, borderColor: theme.border }}>
-        <View className="flex-row items-center gap-3">
-          <Image
-            source={require("../../../../assets/images/icon.png")}
-            style={{ width: 36, height: 36, borderRadius: 18 }}
-          />
-          <Text className="text-[17px] font-semibold" style={{ color: theme.text }}>Bunkialo</Text>
-        </View>
-        <View className="flex-row items-center justify-between">
-          <Text className="text-[17px]" style={{ color: theme.text }}>Live updates</Text>
-          <View className="h-8 w-[52px] items-end justify-center rounded-full px-1" style={{ backgroundColor: MINT }}>
-            <View className="h-6 w-6 rounded-full" style={{ backgroundColor: Colors.white }} />
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/** Replaces the offer when Android's own switch is off, since an app cannot turn that on itself. */
-export const showLiveUpdatesSwitch = (offer: PopupNotice): PopupNotice => ({
-  ...offer,
-  title: "One switch left",
-  description: "Turn on live updates on the next page, then come back.",
-  ctaLabel: "Open settings",
-  banner: LiveUpdatesSwitchBanner,
-});

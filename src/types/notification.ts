@@ -23,7 +23,8 @@ export type NotificationReadFilter = "all" | "unread" | "read";
 export type NotificationInboxAction =
   | { type: "openUrl"; label: string; url: string }
   | { type: "openCourseFeedback"; label: string }
-  | { type: "openCampusMap"; label: string };
+  | { type: "openCampusMap"; label: string }
+  | { type: "openLiveUpdates"; label: string };
 
 export interface NotificationInboxItem {
   id: string;

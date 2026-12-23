@@ -61,7 +61,7 @@ async function plannedCards(): Promise<LiveCard[] | null> {
   const attendance = useAttendanceStore.getState().courses;
   const notices = usePortalNotificationStore.getState().items;
   const now = Date.now();
-  // The floor plans are large, so they load only for someone who turned this on.
+  // The floor plans are large, so they load only while the live bar is on.
   const { createWalks } = await import("@/utils/live-updates/walks");
 
   return buildLivePlan({
@@ -99,7 +99,7 @@ async function plannedCards(): Promise<LiveCard[] | null> {
   });
 }
 
-/** Turns the live bar on or off. Returns false when notifications are blocked. */
+/** Turns the live bar on or off, and says what the user still has to allow. */
 export async function setLiveUpdates(enabled: boolean): Promise<"done" | "needs-switch" | "no-permission"> {
   if (enabled && !(await hasNotificationPermissions()) && !(await requestNotificationPermissions())) return "no-permission";
   useSettingsStore.getState().setLiveUpdatesEnabled(enabled);
@@ -109,6 +109,7 @@ export async function setLiveUpdates(enabled: boolean): Promise<"done" | "needs-
 
 /** Whether a deadline countdown is close enough that the usual sync interval is too slow. */
 export const hasDeadlineSoon = (now = Date.now()): boolean =>
+  LiveUpdates !== null &&
   useSettingsStore.getState().liveUpdatesEnabled &&
   useDashboardStore.getState().upcomingEvents.some(({ modulename, timesort }) =>
     modulename === "assign" && timesort * 1000 > now && timesort * 1000 < now + 55 * 60_000);

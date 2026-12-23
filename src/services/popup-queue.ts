@@ -24,12 +24,13 @@ function isPromptUnlocked(
   return now >= opened + prompt.firstShowAfterDays * DAY_MS;
 }
 
-/** Announcements always list; a prompt lists once it is due or has been shown. */
+/** Announcements list while they are needed; a prompt lists once it is due or has been shown. */
 export function isNoticeListed(
   popup: PopupNotice,
   state: Pick<PopupQueueState, "seenPopupIds" | "firstOpenedAt">,
   now = Date.now(),
 ): boolean {
+  if (popup.isNeeded?.() === false) return false;
   if (!popup.prompt) return true;
   return state.seenPopupIds.includes(popup.id) || isPromptUnlocked(popup.prompt, state.firstOpenedAt, now);
 }
@@ -53,6 +54,7 @@ export function getUnseenAnnouncements(
     .filter(
       (popup) =>
         isAnnouncement(popup) &&
+        popup.isNeeded?.() !== false &&
         !state.seenPopupIds.includes(popup.id) &&
         !state.dismissedPopupIds.includes(popup.id),
     )

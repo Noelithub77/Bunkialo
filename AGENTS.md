@@ -437,7 +437,7 @@ background task uses the same portal check before attempting login.
 
 ## Live bar and notification looks
 
-- The live bar is Android only and off by default. Settings and a one-time invite turn it on. Android's own live updates switch cannot be turned on from the app, so say which switch to look for before opening that page. It shows the current or next class, the next meal, a deadline's last 30 minutes and a morning summary.
+- The live bar is Android only and on by default, and Settings turns it off. An app cannot turn on Android's own live updates switch, so one popup asks for it, only while that switch is off. It shows the current or next class, the next meal, a deadline's last 30 minutes and a morning summary.
 - `src/utils/live-updates/plan.ts` turns the timetable, mess menu and deadlines into a plan of cards. `modules/live-updates` saves that plan and posts it from alarms, so cards change while the app is closed. Decide what shows in the plan; keep the native side to drawing and timing.
 - Show cards only on class days. A term's `classes` range in `src/data/acad-cal.ts` marks when classes start and end, and holidays switch the day off. Set `classes` for every new term. Without it the live bar stays silent for the whole term.
 - Send the walking map only when a class is outside its usual room. Never send it for the usual room.

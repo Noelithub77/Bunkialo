@@ -38,6 +38,13 @@ test("announcements put important first, then newest, and skip prompts", () => {
     .toEqual(["important", "new"]);
 });
 
+test("a notice asking for something already done stays out of the popup, inbox and bell", () => {
+  const done = notice("switch", { isNeeded: () => false });
+  expect(getUnseenAnnouncements([done], state())).toEqual([]);
+  expect(isNoticeListed(done, state())).toBe(false);
+  expect(hasUnreadNotices([done], state())).toBe(false);
+});
+
 test("a prompt waits a day after first use", () => {
   expect(getDuePrompt([star], state(), opened + DAY - 1)).toBeNull();
   expect(getDuePrompt([star], state(), opened + DAY)?.id).toBe("star");

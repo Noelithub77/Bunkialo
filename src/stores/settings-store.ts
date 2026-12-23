@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS: DashboardSettings & {
   refreshIntervalMinutes: 30,
   reminders: [30, 10],
   notificationsEnabled: true,
-  liveUpdatesEnabled: false,
+  liveUpdatesEnabled: true,
   devDashboardSyncEnabled: false,
   themePreference: "system",
   devModeEnabled: false,
@@ -78,6 +78,9 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: "settings-storage-sqlite-v1",
       storage: createJSONStorage(() => zustandStorage),
+      version: 1,
+      // The live bar became on by default, so every saved "off" from before that is the old default.
+      migrate: (saved) => ({ ...(saved as SettingsState), liveUpdatesEnabled: true }),
     },
   ),
 );
