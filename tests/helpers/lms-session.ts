@@ -33,7 +33,7 @@ export interface LmsSession {
   getCookieCount: () => Promise<number>;
 }
 
-const getRepoRoot = (): string => path.resolve(__dirname, "..", "..");
+const getRepoRoot = (): string => path.resolve(import.meta.dirname, "..", "..");
 
 export const loadEnvFromRoot = (): void => {
   const envPath = path.join(getRepoRoot(), ".env");

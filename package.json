@@ -21,6 +21,7 @@
     "test": "vitest run tests/unit",
     "test:attendance-live": "tsx tests/integration/attendance-portal/test-attendance-portal.ts",
     "test:wifix:atomic": "tsx tests/integration/wifix/test-wifix-atomic.ts",
+    "test:wifix:android": "tsx tests/integration/wifix/bench-wifix-android.ts",
     "test:lms-scraper": "tsx tests/integration/lms/test-scraper.ts",
     "test:dashboard": "tsx tests/integration/lms/test-dashboard.ts",
     "test:feedback-api": "tsx tests/integration/lms/test-feedback-api.ts",
