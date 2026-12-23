@@ -25,6 +25,7 @@ ALWAYS USE NATIVEWIND (TAILWIND FOR REACT NATIVE) and preffer it over stylesheet
 - Use thin outlines, spacing and readable text to separate content. On a card lit from below use `RiseCard`, whose outline fades into the glow. Reserve stronger color for small accents, selected controls and status indicators. Pair status colors with a label or icon.
 - Use soft gray for repeated details such as dish names and times. Keep titles brighter. In Upcoming, keep yellow date dots, soft category colors and muted event titles. Show the day once per group. Keep class and meal summaries independent from the event layout.
 - The one yellow is `Colors.accent` (`#FFC562`), solid with dark ink (`onAmber`) on buttons and selected controls. Do not use darker yellow or brown fills on black.
+- In attendance and leave, good news (approved, present, bunks left) is `goodInk`, a soft teal, never green.
 - Keep light mode independent. Follow the Mess cards and About popup for examples of gradients over black.
 
 ## Tech Stack
@@ -316,7 +317,7 @@ components/
 
 1. A card in Bunks opens `/course/[courseid]?tab=attendance`. The page has two tabs, Attendance and Files, in `src/course/components`. The dashboard and assignments open it on Files. A custom course has only Attendance, with a plus to add a bunk by hand.
 2. Keep a card to its ring, name, count, one number and the chevron. The ring is the attendance in the course colour. The icon at the top right of the course page opens the attendance portal, or the LMS on Files. Tapping the number switches every course between bunks left this semester and distance from 80%.
-3. The page does not take the course colour. The arc, glow and selected tab use the accent. A missed class is red, duty leave blue and present green (`src/utils/missed-class.ts`), and each kind of file has its own colour (`module-looks.ts`).
+3. The page does not take the course colour. The arc, glow and selected tab use the accent. A missed class is red, duty leave blue and present teal (`src/utils/missed-class.ts`), and each kind of file has its own colour (`module-looks.ts`).
 4. `MissedClassRow` is the one sliding row for a missed class, here and in All bunks. Its arrows and undo do the same as the slide.
 5. Bunks stays mounted under the page, so the page keeps its own dialogs and never uses the shared `activeModal`.
 
@@ -426,7 +427,7 @@ background task uses the same portal check before attempting login.
 2. Background task: `background/wifix-background.ts` (expo-background-task + task manager).
 3. Service: `services/wifix.ts` handles connectivity detection, login/logout, URL normalization.
 4. Store: `stores/wifix-store.ts` for settings; `stores/wifix-log-store.ts` for logs; `components/wifix/wifix-log-modal.tsx` for viewing logs.
-5. Never show raw errors on the dashboard card. Say what happened in plain words and send the cause to the connection log.
+5. The dashboard line uses `StatusLine`, like the leave line. Never show raw errors on it. Say what happened in plain words and send the cause to the connection log.
 6. The quick settings tile (`WifixTileService` in `modules/wifix-network`) shows whether WiFi works and opens `bunkialo://wifix?connect=<time>`, which signs in at once.
 7. Constants: `constants/wifix.ts` presets and defaults; types in `types/wifix.ts`.
 

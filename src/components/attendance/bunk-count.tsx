@@ -9,7 +9,7 @@ export function BunkCount({ value, caption }: { value: number; caption: string }
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const toggle = useAttendanceUIStore((state) => state.toggleBunkBasis);
-  const tone = value > 3 ? (isDark ? "#9BE3B6" : "#15803D") : value >= 0 ? theme.amberInk : theme.dangerInk;
+  const tone = value > 3 ? theme.goodInk : value >= 0 ? theme.amberInk : theme.dangerInk;
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={`${Math.abs(value)} ${caption}`} accessibilityHint="Switches between this semester and 80%"

@@ -13,8 +13,8 @@ export function useTicketColors() {
   return {
     theme, dark,
     line: dark ? "#3A3A3A" : "#D9CFBF",
-    good: dark ? "#4ADE80" : "#15803D",
-    goodLine: dark ? "#2F7A4F" : "#8CCBA3",
+    good: theme.goodInk,
+    goodLine: dark ? "#35695F" : "#8CC5BD",
     bad: dark ? "#F87171" : "#B91C1C",
     badLine: dark ? "#7A3030" : "#E3A3A3",
   };

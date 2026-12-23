@@ -1,4 +1,5 @@
 import { scheduleDeferredTask } from "@/utils/scheduling";
+import { StatusLine, StatusMark } from "@/components/dashboard/status-line";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Colors } from "@/constants/theme";
 import { getCredentials } from "@/services/auth/lms-auth";
@@ -15,16 +16,9 @@ import {
 import { useWifixStore } from "@/stores/wifix-store";
 import type { WifixConnectionState, WifixConnectivityResult } from "@/types";
 import { summarizeWifixFailure, wifixLogger } from "@/utils/wifix-logger";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { Platform, View } from "react-native";
 
 interface WifixQuickActionProps {
   theme: typeof Colors.light;
@@ -34,10 +28,10 @@ type WifixAction = "startup" | "check" | "login" | "logout";
 type WifixPhase = "checking" | "auto-login" | "login" | "verifying" | "logout" | null;
 
 const getPhaseLabel = (phase: WifixPhase): string | null => {
-  if (phase === "checking") return "Checking campus WiFi...";
-  if (phase === "auto-login") return "Auto login in progress...";
+  if (phase === "checking") return "Checking...";
+  if (phase === "auto-login") return "Logging in...";
   if (phase === "login") return "Logging in...";
-  if (phase === "verifying") return "Verifying internet access...";
+  if (phase === "verifying") return "Checking the internet...";
   if (phase === "logout") return "Logging out...";
   return null;
 };
@@ -47,24 +41,25 @@ const getStatusLabel = (
   campusPortalAvailable: boolean,
   message: string | null,
 ): string => {
-  if (message === "WiFi turned off") return message;
-  if (status === "error") return "WiFix could not connect";
-  if (!campusPortalAvailable) return "Not in campus WiFi";
-  if (status === "online") return "Connected to campus WiFi";
-  if (status === "captive") return "Campus WiFi · Login required";
+  if (message) return message;
+  if (status === "error") return "Could not connect";
+  if (!campusPortalAvailable) return "Not on campus WiFi";
+  if (status === "online") return "Connected";
+  if (status === "captive") return "Login needed";
   return "Not connected";
 };
 
 const getStatusColor = (
   status: WifixConnectionState,
   campusPortalAvailable: boolean,
+  theme: typeof Colors.light,
 ): string => {
-  if (status === "error") return Colors.status.danger;
-  if (!campusPortalAvailable) return Colors.gray[400];
-  if (status === "online") return Colors.status.success;
-  if (status === "captive") return Colors.status.warning;
-  if (status === "offline") return Colors.status.danger;
-  return Colors.status.info;
+  if (status === "error") return theme.dangerInk;
+  if (!campusPortalAvailable) return theme.textSecondary;
+  if (status === "online") return theme.goodInk;
+  if (status === "captive") return theme.amberInk;
+  if (status === "offline") return theme.dangerInk;
+  return theme.textSecondary;
 };
 
 export function WifixQuickAction({ theme }: WifixQuickActionProps) {
@@ -141,7 +136,7 @@ export function WifixQuickAction({ theme }: WifixQuickActionProps) {
           autoReconnectEnabled &&
           isRecognizedCampusPortal(connectivity);
         if (action === "check" || (action === "startup" && !shouldAutoLogin)) {
-          // The title already says what is wrong. The cause goes to the WiFix log.
+          // The line already says what is wrong. The cause goes to the WiFix log.
           if (connectivity.message === "WiFi turned off") setMessage(connectivity.message);
           return;
         }
@@ -177,13 +172,12 @@ export function WifixQuickAction({ theme }: WifixQuickActionProps) {
           const verification = await verifyPortalLogin();
           applyConnectivity(verification);
           if (verification.state === "online") {
-            setMessage("Login verified · Internet is working");
             Toast.show("Logged in to campus WiFi", {
               type: "success",
               position: "top",
             });
           } else {
-            setMessage("Login sent · Internet is still connecting. Tap Login to check again.");
+            setMessage("Logged in, but the internet is not ready yet");
             wifixLogger.error("Home WiFix login was not verified by connectivity check");
           }
           return;
@@ -212,7 +206,6 @@ export function WifixQuickAction({ theme }: WifixQuickActionProps) {
 
         setStatus("captive");
         setCampusPortalAvailable(true);
-        setMessage("Logged out of campus WiFi");
         Toast.show("Logged out of campus WiFi", {
           type: "success",
           position: "top",
@@ -275,79 +268,22 @@ export function WifixQuickAction({ theme }: WifixQuickActionProps) {
       ? "login"
       : "check";
   const actionLabel = canShowLogout
-    ? "Logout"
+    ? "Log out"
     : canShowLogin
-      ? "Login"
+      ? "Log in"
       : status === "offline" || status === "error"
         ? "Retry"
         : null;
-  const phaseLabel = getPhaseLabel(phase);
-  const statusColor = phase
-    ? Colors.status.info
-    : getStatusColor(status, campusPortalAvailable);
+  const color = phase ? theme.textSecondary : getStatusColor(status, campusPortalAvailable, theme);
 
   return (
-    <View
-      className="mb-5 rounded-2xl border px-4 py-3"
-      style={{
-        backgroundColor: theme.backgroundSecondary,
-        borderColor: theme.border,
-      }}
-    >
-      <View className="flex-row items-center justify-between gap-3">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open WiFix"
-          onPress={() => router.push("/wifix")}
-          className="min-w-0 flex-1 flex-row items-center gap-2"
-        >
-          <Ionicons
-            name={status === "online" && !phase ? "checkmark-circle" : "wifi-outline"}
-            size={18}
-            color={statusColor}
-          />
-          <Text
-            className="shrink text-sm font-medium"
-            style={{ color: theme.text }}
-            numberOfLines={1}
-          >
-            {phaseLabel ?? getStatusLabel(status, campusPortalAvailable, message)}
-          </Text>
-        </Pressable>
-        {phase ? (
-          <ActivityIndicator size="small" color={Colors.status.info} />
-        ) : actionLabel ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${actionLabel} WiFix`}
-            onPress={() => void runAction(action)}
-            className="min-w-[88px] flex-row items-center justify-center gap-2 rounded-xl px-4 py-2"
-            style={{
-              backgroundColor:
-                action === "logout"
-                  ? Colors.status.danger
-                  : action === "login"
-                    ? Colors.status.success
-                    : Colors.status.warning,
-            }}
-          >
-            {action === "logout" && (
-              <Ionicons name="log-out" size={17} color={Colors.black} />
-            )}
-            <Text className="text-sm font-bold" style={{ color: Colors.black }}>
-              {actionLabel}
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {!phase && message && message !== "WiFi turned off" && (
-        <Text
-          className="mt-2 text-xs"
-          style={{ color: status === "online" ? Colors.status.success : Colors.status.warning }}
-        >
-          {message}
-        </Text>
-      )}
+    <View className="-mt-1.5 mb-5">
+      <StatusLine
+        mark={<StatusMark icon="wifi" color={color} />} title="Campus WiFi" opens="WiFix"
+        detail={getPhaseLabel(phase) ?? getStatusLabel(status, campusPortalAvailable, message)} busy={phase !== null}
+        action={actionLabel ? { label: actionLabel, hint: `${actionLabel}, campus WiFi`, quiet: action !== "login", onPress: () => void runAction(action) } : null}
+        onPress={() => router.push("/wifix")}
+      />
     </View>
   );
 }

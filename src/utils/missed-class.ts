@@ -9,10 +9,10 @@ export const missedState = ({ isMarkedPresent, isDutyLeave }: { isMarkedPresent:
 const LOOKS = {
   missed: { icon: "close", label: "Missed", dark: Colors.dark.dangerInk, light: Colors.light.dangerInk },
   "duty-leave": { icon: "briefcase", label: "Duty leave", dark: "#8AB8FF", light: "#1D4ED8" },
-  present: { icon: "checkmark", label: "Present", dark: "#9BE3B6", light: "#15803D" },
+  present: { icon: "checkmark", label: "Present", dark: Colors.dark.goodInk, light: Colors.light.goodInk },
 } as const;
 
-/** Red for missed, blue for duty leave and green for present, everywhere a missed class shows. */
+/** Red for missed, blue for duty leave and teal for present, everywhere a missed class shows. */
 export const missedLook = (state: MissedState, isDark: boolean) => {
   const { icon, label, dark, light } = LOOKS[state];
   return { icon, label, color: isDark ? dark : light };

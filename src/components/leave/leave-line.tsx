@@ -1,18 +1,18 @@
+import { MARK_SIZE, StatusLine, StatusMark } from "@/components/dashboard/status-line";
 import { Colors } from "@/constants/theme";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
 import { useLeaveStore } from "@/stores/leave-store";
 import { currentLeaves, dayLabel, requestTrip, reviewProgress, timeLabel } from "@/utils/leave";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, type ReactNode } from "react";
-import { AppState, Pressable, Text, View } from "react-native";
+import { AppState, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { openGate } from "./gate";
 import { REVIEWERS } from "./reviewers";
 import { useTicketColors } from "./ticket";
 
-const SIZE = 38;
+const SIZE = MARK_SIZE;
 const LINE = 2.5;
 const RADIUS = (SIZE - LINE) / 2;
 const AROUND = 2 * Math.PI * RADIUS;
@@ -37,12 +37,6 @@ function AgreedRing({ agreed, of }: { agreed: number; of: number }) {
     </View>
   );
 }
-
-const Mark = ({ icon, color }: { icon: "checkmark" | "home" | "close"; color: string }) => (
-  <View className="items-center justify-center rounded-full" style={{ width: SIZE, height: SIZE, backgroundColor: `${color}24` }}>
-    <Ionicons name={icon} size={18} color={color} />
-  </View>
-);
 
 /** The leave on its way, on the dashboard: who has it now, or Scan once everyone has agreed. */
 export function LeaveLine({ now }: { now: Date }) {
@@ -77,13 +71,13 @@ export function LeaveLine({ now }: { now: Date }) {
   const person = (name: keyof typeof REVIEWERS) => `${name === "advisor" ? "your" : "the"} ${REVIEWERS[name]}`;
   const canScan = state.kind === "approved" || state.kind === "out";
 
-  let mark: ReactNode = <Mark icon="checkmark" color={good} />;
+  let mark: ReactNode = <StatusMark icon="checkmark" color={good} />;
   let [title, detail] = ["Leave approved", goes];
   if (state.kind === "out") {
-    mark = <Mark icon="home" color={dark ? "#8AB8FF" : "#1D4ED8"} />;
+    mark = <StatusMark icon="home" color={dark ? "#8AB8FF" : "#1D4ED8"} />;
     [title, detail] = [`Back by ${timeLabel(returnAt)}`, dayLabel(returnAt)];
   } else if (state.kind === "rejected") {
-    mark = <Mark icon="close" color={bad} />;
+    mark = <StatusMark icon="close" color={bad} />;
     [title, detail] = [`${state.by === "advisor" ? "Your" : "The"} ${REVIEWERS[state.by]} said no`, `Leave on ${goes}`];
   } else if (state.kind === "review") {
     mark = <AgreedRing agreed={agreed} of={reviewers.length} />;
@@ -91,29 +85,15 @@ export function LeaveLine({ now }: { now: Date }) {
   }
 
   return (
-    <Pressable
-      accessibilityRole="button" accessibilityLabel={`${title}, ${detail}`} accessibilityHint="Opens Leave"
-      onPress={() => {
-        useAttendanceUIStore.getState().setActiveTab("leave");
-        router.push("/(tabs)/attendance");
-      }}
-      className="mt-2.5 flex-row items-center gap-3 rounded-full border py-2 pl-2.5 active:opacity-80"
-      style={{ borderColor: theme.border, backgroundColor: theme.background, paddingRight: canScan ? 8 : 16 }}
-    >
-      {mark}
-      <View className="flex-1">
-        <Text className="text-[15px] font-semibold" numberOfLines={1} style={{ color: theme.text }}>{title}</Text>
-        <Text className="text-[12.5px]" numberOfLines={1} style={{ color: theme.textSecondary }}>{detail}</Text>
-      </View>
-      {canScan ? (
-        <Pressable
-          accessibilityRole="button" accessibilityLabel="Scan at the gate" onPress={openGate} hitSlop={{ top: 8, bottom: 8, right: 8 }}
-          className="h-10 flex-row items-center gap-2 rounded-full px-4 active:opacity-80" style={{ backgroundColor: Colors.accent }}
-        >
-          <Ionicons name="qr-code-outline" size={16} color={Colors.dark.onAmber} />
-          <Text className="text-[14px] font-bold" style={{ color: Colors.dark.onAmber }}>Scan</Text>
-        </Pressable>
-      ) : <Ionicons name="chevron-forward" size={17} color={theme.textSecondary} />}
-    </Pressable>
+    <View className="mt-2.5">
+      <StatusLine
+        mark={mark} title={title} detail={detail} opens="Leave"
+        action={canScan ? { label: "Scan", hint: "Scan at the gate", icon: "qr-code-outline", onPress: openGate } : null}
+        onPress={() => {
+          useAttendanceUIStore.getState().setActiveTab("leave");
+          router.push("/(tabs)/attendance");
+        }}
+      />
+    </View>
   );
 }

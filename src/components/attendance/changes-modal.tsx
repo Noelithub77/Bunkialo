@@ -215,11 +215,11 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
                   {bunk.isMarkedPresent && (
                     <View
                       className="rounded-lg px-2 py-0.5"
-                      style={{ backgroundColor: Colors.status.success + "20" }}
+                      style={{ backgroundColor: `${theme.goodInk}20` }}
                     >
                       <Text
                         className="text-[10px] font-bold"
-                        style={{ color: Colors.status.success }}
+                        style={{ color: theme.goodInk }}
                       >
                         Present
                       </Text>
@@ -314,11 +314,11 @@ export function ChangesModal({ visible, onClose }: ChangesModalProps) {
                 <Pressable
                   onPress={() => handleRestoreCourse(hiddenCourse)}
                   className="rounded-lg px-2 py-1"
-                  style={{ backgroundColor: Colors.status.success + "20" }}
+                  style={{ backgroundColor: `${theme.goodInk}20` }}
                 >
                   <Text
                     className="text-[11px] font-semibold"
-                    style={{ color: Colors.status.success }}
+                    style={{ color: theme.goodInk }}
                   >
                     Restore
                   </Text>
