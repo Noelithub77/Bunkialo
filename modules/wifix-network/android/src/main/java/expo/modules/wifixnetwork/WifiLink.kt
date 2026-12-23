@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL
 import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN
 import android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED
+import android.net.NetworkCapabilities.TRANSPORT_VPN
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -37,6 +38,9 @@ internal class WifiLink private constructor(private val manager: ConnectivityMan
   val capabilities: NetworkCapabilities? get() = manager.getNetworkCapabilities(network)
   val validated get() = capabilities?.hasCapability(NET_CAPABILITY_VALIDATED) == true
   val captive get() = capabilities?.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL) == true
+
+  @Suppress("DEPRECATION")
+  val behindVpn get() = manager.allNetworks.any { manager.getNetworkCapabilities(it)?.hasTransport(TRANSPORT_VPN) == true }
 
   /** Android keeps an old answer for minutes. A report that disagrees makes it check again now. */
   fun report(online: Boolean) = manager.reportNetworkConnectivity(network, online)

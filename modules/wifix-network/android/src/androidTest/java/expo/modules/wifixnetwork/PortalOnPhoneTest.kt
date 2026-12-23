@@ -40,6 +40,7 @@ class PortalOnPhoneTest {
     waitUntil("Wi-Fi", 20_000) { WifiLink.find(context) != null }
     val status = Wifix.signIn(context, byHand = true)
     assertEquals("The phone must be on campus Wi-Fi", WifiStatus(WifiState.ONLINE, campus = true), status)
+    waitUntilTrusted()
   }
 
   @After
@@ -89,10 +90,9 @@ class PortalOnPhoneTest {
       armed()
       endSession()
       val signedInAt = store.signedInAt
-      timed("portal ended the session, Android noticed") {
-        WifiLink.find(context)?.report(false)
-        waitUntil("the sign-in", 20_000) { store.signedInAt != signedInAt }
-      }
+      WifiLink.find(context)?.report(false)
+      waitUntil("Android to notice", 90_000) { WifiLink.find(context)?.captive == true || store.signedInAt != signedInAt }
+      timed("Android noticed the portal") { waitUntil("the sign-in", 20_000) { store.signedInAt != signedInAt } }
     }
   }
 
@@ -119,7 +119,7 @@ class PortalOnPhoneTest {
   @Test
   fun signsInFromAndroidsScreen() {
     PortalSignInActivity.setEnabled(context, true)
-    Wifix.signOut(context)
+    assertEquals(WifiState.CAPTIVE, Wifix.signOut(context).state)
     val signedInAt = store.signedInAt
     lateinit var screen: Activity
     timed("Android's sign-in screen") {
@@ -137,10 +137,12 @@ class PortalOnPhoneTest {
     test()
   }
 
-  /** Android must agree that Wi-Fi is fine, and private DNS can hold that up for 40 seconds. */
+  /** With private DNS on the phone, Android can take 40 seconds over its own check. */
+  private fun waitUntilTrusted() = waitUntil("Android to trust Wi-Fi", 90_000) { WifiLink.find(context)?.validated == true }
+
   private fun armed() {
     val listener = store.listener
-    waitUntil("Android to trust Wi-Fi", 60_000) { WifiLink.find(context)?.validated == true }
+    waitUntilTrusted()
     WifixWatch.wake(context)
     waitUntil("the listener", 30_000) { store.listener != listener && !working() }
   }
@@ -159,7 +161,7 @@ class PortalOnPhoneTest {
     val manager = context.getSystemService(ConnectivityManager::class.java)
     val callback = object : ConnectivityManager.NetworkCallback() {
       override fun onAvailable(network: Network) {
-        at = SystemClock.elapsedRealtime()
+        if (at == 0L) at = SystemClock.elapsedRealtime()
       }
     }
     manager.registerNetworkCallback(

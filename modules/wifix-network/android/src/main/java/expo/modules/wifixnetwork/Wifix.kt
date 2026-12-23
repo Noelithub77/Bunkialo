@@ -170,13 +170,20 @@ internal object Wifix {
    * that starts only when the first is slow, and the first clear answer counts.
    */
   private fun look(link: WifiLink, store: WifixStore): WifiStatus {
-    val status = ask(link, store)
+    var answer = ask(link, store)
+    for (again in 1..5) {
+      if (answer != null) break
+      Thread.sleep(300)
+      answer = ask(link, store)
+    }
+    val status = answer ?: WifiStatus(WifiState.NO_INTERNET, false)
     if (status.state != last) onChange?.invoke()
     last = status.state
     return status
   }
 
-  private fun ask(link: WifiLink, store: WifixStore): WifiStatus {
+  /** Null while Android does not let apps on this Wi-Fi yet, for a moment after it connects. */
+  private fun ask(link: WifiLink, store: WifixStore): WifiStatus? {
     val portal = workers.submit<Boolean> { portalAddress(link) != null }
     val answers = ExecutorCompletionService<PortalPages.Probe>(workers)
     val probes = PROBES.mapIndexed { index, host -> answers.submit { probe(link, host, index * SPARE_AFTER_MS) } }
@@ -199,7 +206,8 @@ internal object Wifix {
     // Wi-Fi went away while it was asked.
     if (link.capabilities == null) return WifiStatus(WifiState.NO_WIFI, false)
     val campus = portal.get()
-    if (blockedByVpn(failure)) {
+    if (refused(failure)) {
+      if (!link.behindVpn) return null
       store.log("A VPN keeps apps off Wi-Fi, so WiFix cannot look for itself", "error")
       return WifiStatus(if (link.validated) WifiState.ONLINE else WifiState.NO_INTERNET, campus, Problem.VPN)
     }
@@ -230,7 +238,7 @@ internal object Wifix {
     return link.request(PortalPages.HOST, address, PortalPages.PORT, path, secure = true, form, timeoutMs)
   }
 
-  private fun blockedByVpn(error: Throwable?): Boolean =
+  private fun refused(error: Throwable?): Boolean =
     generateSequence(error) { it.cause }.any { it is ErrnoException && it.errno == OsConstants.EPERM } ||
       error?.message?.contains("EPERM") == true
 

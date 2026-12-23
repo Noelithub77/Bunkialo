@@ -4,6 +4,8 @@
  *
  *   pnpm run test:wifix:android                          everything
  *   pnpm run test:wifix:android signsInAndOut 20         one test, 20 rounds
+ *
+ * With more than one device connected, set ANDROID_SERIAL.
  */
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
