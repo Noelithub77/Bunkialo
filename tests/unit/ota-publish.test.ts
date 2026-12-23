@@ -28,12 +28,8 @@ describe("ota-publish CLI helpers", () => {
     }
   });
 
-  it("refuses an older runtime without a source recipe", () => {
-    expect(() => parseOtaArgs(["-m", "Fix", "--runtime", "1.4.0"])).toThrow(/No older runtime recipe/);
-  });
-
   it("resolves the latest Play Store SDK 58 runtime", () => {
-    expect(resolveLatestRuntime("1.5.1")).toBe("1.5.1-sdk58-widgets-pdf-v1");
+    expect(resolveLatestRuntime("2.0.0")).toBe("2.0.0-sdk58-widgets-pdf-v1");
   });
 
   it("strips Hermes debug info on export while keeping EAS source-map upload opt-in", () => {

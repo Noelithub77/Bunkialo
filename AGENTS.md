@@ -449,7 +449,7 @@ background task uses the same portal check before attempting login.
 - Every card uses the Bunkialo logo. A marker on the progress line shows what is happening: walking to class, in class or running out of time.
 - Each card has its own group so Android does not stack them. Swiping a card away keeps it away; "Hide today" clears the day.
 - Settings, Test notifications, sends a sample of every notice and live card. Add new ones to `src/services/test-notifications.ts`, built with the same code as the real notice. Live samples come from the real plan for a made-up day (`samples.ts`) and end by themselves.
-- Never import from `modules/live-updates` in `src`. Use `src/utils/live-updates/native.ts`, which returns null on builds without the module, because updates to older builds carry only `src` and `assets`.
+- Never import from `modules/live-updates` in `src`. Use `src/utils/live-updates/native.ts`, which returns null on builds without the module.
 - After a background sync, an assignment that left the list before its due time is checked once on the LMS. If it was submitted, a green tick notice says so (`submitted-notice.ts`).
 - Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". Pictures need expo-notifications 58.1.12 in the installed build, and are ignored before that.
 
@@ -588,7 +588,6 @@ pnpm run ota -- --message "<summary>"
 - Run the checks appropriate to the change during development. For an update-only request, go straight to the local command. Avoid repeating tests, type checks or builds as part of publishing.
 - [The publisher](scripts/ota-publish.ts) exports Android once and sends that bundle to the `production` branch with `eas update --skip-bundler`. Report its runtime, update group and elapsed time. Use `--dry-run` only for an export without publication.
 - Target only the latest Play Store runtime, derived from the package version as `<version>-sdk58-widgets-pdf-v1`. Users on older builds should update through the Play Store. Leave the package version and runtime unchanged for over-the-air updates.
-- While a newer Play build is in review, publish to the build users still run with `pnpm run ota -- --runtime 1.5.1 --message "<summary>"`. It rebuilds that build's source and lockfile, applies later `src` and `assets` changes plus same-version dependency patches, and refuses to publish if another update for that runtime appeared during the run. Keep the recipe in `OLDER_RUNTIMES` in the publisher current and remove it once the newer build is live.
 - Changes that require new native code need a new Android build with a matching runtime. Never set `OTA_RUNTIME_VERSION` for native builds.
 - Keep the optional AttachmentPreview fallback for builds without native PDF rendering and public Android Downloads. Use an external viewer and persistent app-local downloads there.
 
