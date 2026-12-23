@@ -14,6 +14,9 @@ const ROW_SPACE = 44;
 const FOOTROOM = 12;
 const NAME_SIZE = 14;
 const STOP_SIZE = 12;
+// The same name the map gives this start.
+const START_NAME = "Your class";
+const START_NAME_WIDTH = 72;
 
 const STOP_NAMES: Record<CampusLinkKind, string> = { bridge: "Bridge", lift: "Lift", stairs: "Stairs", outside: "Walk" };
 
@@ -24,12 +27,11 @@ const pill = (center: number, width: number, height: number) => {
 };
 
 /** The walk as a line in the colours of its buildings, with a stop for each lift, stairs or bridge. */
-function stopRow({ legs, links }: CampusRoute, from: string, to: string, palette: MapPalette): Pick<LivePicture, "shapes" | "labels"> {
+function stopRow({ legs, links }: CampusRoute, to: string, palette: MapPalette): Pick<LivePicture, "shapes" | "labels"> {
   // Bold text cannot be measured here, so room codes get a little spare width.
-  const nameWidth = (name: string) => name.length * NAME_SIZE * 0.6;
-  const goalWidth = nameWidth(to) + 20;
+  const goalWidth = to.length * NAME_SIZE * 0.6 + 20;
   const goal = WIDTH - 10 - goalWidth / 2;
-  const left = nameWidth(from) + 28;
+  const left = START_NAME_WIDTH + 28;
   const named = links.map((kind, index) => {
     const a = legs[index].floor;
     const b = legs[index + 1].floor;
@@ -37,7 +39,7 @@ function stopRow({ legs, links }: CampusRoute, from: string, to: string, palette
     const arrow = floors[a].building !== floors[b].building ? "→" : order.indexOf(b) < order.indexOf(a) ? "↑" : "↓";
     // Three stops fit only without their arrows.
     const name = links.length > 2 ? STOP_NAMES[kind] : `${STOP_NAMES[kind]} ${arrow}`;
-    return { name, width: name.length * STOP_SIZE * 0.56 + 16 };
+    return { name, width: name.length * STOP_SIZE * 0.56 + (links.length > 2 ? 10 : 16) };
   });
   const taken = named.reduce((sum, { width }) => sum + width, 0);
   const gap = (goal - goalWidth / 2 - left - taken) / (links.length + 1);
@@ -60,7 +62,7 @@ function stopRow({ legs, links }: CampusRoute, from: string, to: string, palette
       { d: pill(goal, goalWidth, 27), fill: palette.goal.top },
     ],
     labels: [
-      { x: 12, y: ROW + 5, text: from, size: NAME_SIZE, color: palette.start.top, plain: true },
+      { x: 12, y: ROW + 5, text: START_NAME, size: NAME_SIZE, color: palette.start.top, plain: true },
       ...stops.map(({ x, name }) => ({
         x, y: ROW + 4.2, text: name, size: STOP_SIZE, color: palette.start.top, align: "center" as const, plain: true,
       })),
@@ -126,7 +128,7 @@ export function walkPicture(from: CampusPlace, to: CampusPlace): { text: string;
 
   // Without a lift or bridge the walk starts at a room on this floor, which is already white.
   if (route.links.length) shapes.push({ d: circle(...project(...leg.points[0], 2), 5), fill: palette.start.top, stroke: palette.hollow, width: 2 });
-  const row = stopRow(route, from.tag, to.tag, palette);
+  const row = stopRow(route, to.tag, palette);
 
   return {
     text: `${to.tag} · ${buildings[floor.building]}, ${floor.level}`,

@@ -75,15 +75,23 @@ const week = [
   slot(1, "09:00", "09:55", "BD-401"), slot(1, "11:00", "11:55", "AA-111"), slot(2, "09:00", "09:55", "BD-401"),
 ];
 
-test("the start is the class in progress, then today's next one, then the usual room", () => {
-  const at = (time: string) => classPlace(week, new Date(`2026-12-21T${time}:00`));
+test("the start is the class in progress, then today's last one, then the next one, then the usual room", () => {
+  const at = (time: string, day = 21) => classPlace(week, undefined, new Date(`2026-12-${day}T${time}:00`));
+  expect(at("08:50")).toMatchObject({ moment: "Next class", place: { tag: "BD 401" } });
   expect(at("09:30")).toMatchObject({ moment: "Your class", place: { tag: "BD 401" } });
-  expect(at("09:55")).toMatchObject({ moment: "Next class", place: { tag: "AA 111" } });
-  expect(at("18:00")).toMatchObject({ moment: "Your classroom", place: { tag: "BD 401" } });
+  expect(at("09:55")).toMatchObject({ moment: "Your class", place: { tag: "BD 401" } });
+  expect(at("18:00")).toMatchObject({ moment: "Your class", place: { tag: "AA 111" } });
+  expect(at("18:00", 23)).toMatchObject({ moment: "Your classroom", place: { tag: "BD 401" } });
+});
+
+test("the way to a class starts at the last one, before and after it begins", () => {
+  for (const time of ["10:59", "11:01"]) {
+    expect(classPlace(week, "AA 111", new Date(`2026-12-21T${time}:00`))).toMatchObject({ place: { tag: "BD 401" } });
+  }
 });
 
 test("attendance-only timetables have no rooms, so nothing is prefilled", () => {
-  expect(classPlace([{ ...week[0], room: undefined }], new Date("2026-12-21T09:30:00"))).toBeNull();
+  expect(classPlace([{ ...week[0], room: undefined }], undefined, new Date("2026-12-21T09:30:00"))).toBeNull();
 });
 
 test("corridor nodes and paths stay inside their floor's lists", () => {

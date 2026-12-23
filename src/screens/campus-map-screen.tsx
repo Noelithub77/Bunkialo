@@ -48,11 +48,9 @@ export default function CampusMapScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<RouteEnd | null>(null);
 
-  const suggested = useMemo(() => classPlace(slots), [slots]);
+  const suggested = useMemo(() => classPlace(slots, to?.id), [slots, to]);
   const teachers = useMemo(() => teacherIds(slots), [slots]);
-  // The class you are in can be the destination, so it cannot also be the start.
-  const start = suggested && suggested.place.id !== to?.id ? suggested.place : null;
-  const from = chosenFrom === undefined ? start : chosenFrom;
+  const from = chosenFrom === undefined ? suggested?.place ?? null : chosenFrom;
   const fromLabel = suggested && from?.id === suggested.place.id ? suggested.moment : null;
 
   const route = useMemo(() => (from && to ? findRoute(from.roomIds, to.roomIds) : null), [from, to]);
