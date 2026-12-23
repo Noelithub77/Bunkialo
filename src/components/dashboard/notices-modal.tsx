@@ -115,7 +115,6 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
       priority: getNotificationPriority("APP", notice.isImportant),
       title: notice.title,
       body: notice.description,
-      highlights: notice.highlights,
       createdAt: notice.timestamp,
       isRead: seenPopupIds.includes(notice.id),
       imageSource: isDark

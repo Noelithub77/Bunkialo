@@ -100,12 +100,11 @@ async function plannedCards(): Promise<LiveCard[] | null> {
 }
 
 /** Turns the live bar on or off. Returns false when notifications are blocked. */
-export async function setLiveUpdates(enabled: boolean): Promise<boolean> {
-  if (enabled && !(await hasNotificationPermissions()) && !(await requestNotificationPermissions())) return false;
+export async function setLiveUpdates(enabled: boolean): Promise<"done" | "needs-switch" | "no-permission"> {
+  if (enabled && !(await hasNotificationPermissions()) && !(await requestNotificationPermissions())) return "no-permission";
   useSettingsStore.getState().setLiveUpdatesEnabled(enabled);
   await syncLiveUpdates();
-  if (enabled && LiveUpdates && !LiveUpdates.isPromotionAllowed()) LiveUpdates.openPromotionSettings();
-  return true;
+  return enabled && LiveUpdates && !LiveUpdates.isPromotionAllowed() ? "needs-switch" : "done";
 }
 
 /** Whether a deadline countdown is close enough that the usual sync interval is too slow. */

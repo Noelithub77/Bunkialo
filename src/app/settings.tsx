@@ -34,6 +34,7 @@ import { DeveloperSettingsSection } from "@/components/settings/developer-settin
 import { usePwaInstallStore } from "@/stores/pwa-install-store";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { getErrorMessage } from "@/utils/error-details";
+import LiveUpdates from "@/utils/live-updates/native";
 
 export default function SettingsScreen() {
   const colorScheme = useColorScheme();
@@ -86,6 +87,7 @@ export default function SettingsScreen() {
   const [showWifixIntervalModal, setShowWifixIntervalModal] = useState(false);
   const [showNotificationPermissionModal, setShowNotificationPermissionModal] =
     useState(false);
+  const [showLiveUpdatesSwitchModal, setShowLiveUpdatesSwitchModal] = useState(false);
 
   const expoConfig = Constants.expoConfig;
   const configBuildNumber =
@@ -125,7 +127,9 @@ export default function SettingsScreen() {
 
   const handleToggleLiveUpdates = async (enabled: boolean) => {
     const { setLiveUpdates } = await import("@/services/live-updates");
-    if (!(await setLiveUpdates(enabled))) setShowNotificationPermissionModal(true);
+    const result = await setLiveUpdates(enabled);
+    if (result === "no-permission") setShowNotificationPermissionModal(true);
+    else if (result === "needs-switch") setShowLiveUpdatesSwitchModal(true);
   };
 
   const handleSetRefreshInterval = () => {
@@ -396,6 +400,19 @@ export default function SettingsScreen() {
         icon="notifications-outline"
         onCancel={() => setShowNotificationPermissionModal(false)}
         onConfirm={handleRetryNotificationPermission}
+      />
+
+      <ConfirmModal
+        visible={showLiveUpdatesSwitchModal}
+        title="One switch left"
+        message="Turn on live updates on the next page, then come back."
+        confirmText="Open settings"
+        icon="timer-outline"
+        onCancel={() => setShowLiveUpdatesSwitchModal(false)}
+        onConfirm={() => {
+          setShowLiveUpdatesSwitchModal(false);
+          LiveUpdates?.openPromotionSettings();
+        }}
       />
     </Container>
   );

@@ -3,7 +3,6 @@ import { COLLEGE_URL } from "@/constants/dashboard";
 import { CampusMapBanner, CampusMapPopupContent } from "@/components/dashboard/popup/campus-map-popup";
 import { LiveUpdatesBanner } from "@/components/dashboard/popup/live-updates-popup";
 import { AllpyqLaunchPopupContent } from "@/components/dashboard/popup/allpyq-launch-popup-content";
-import { ReleasePopupContent } from "@/components/dashboard/popup/release-popup-content";
 import { StarHero } from "@/components/dashboard/popup/star-hero";
 import { Colors } from "@/constants/theme";
 import type { PopupNotice } from "@/types";
@@ -13,7 +12,7 @@ const liveUpdatesNotice: PopupNotice[] = LiveUpdates
   ? [{
       id: "live-updates-2026-12",
       title: "Your class, always in view",
-      description: "See the room and time left without opening the app. It also counts down the last 30 minutes of anything you haven't submitted.",
+      description: "Room and time left on your lock screen and status bar.",
       timestamp: "2026-12-23T12:00:00+05:30",
       iconColor: Colors.accent,
       isImportant: true,
@@ -40,42 +39,6 @@ export const POPUP_NOTICES: PopupNotice[] = [
     closeButton: true,
     banner: CampusMapBanner,
     customContent: CampusMapPopupContent,
-  },
-  {
-    id: "bunkialo-v1-5-2026-10",
-    title: "Bunkialo v1.5",
-    description: "Faster assignments and file previews in v1.5, plus new ways to use Bunkialo.",
-    timestamp: "2026-10-19T12:00:00+05:30",
-    icon: "sparkles",
-    iconColor: Colors.status.info,
-    isImportant: true,
-    ctaLabel: "Update",
-    ctaIcon: "download-outline",
-    ctaAction: "open-url",
-    ctaUrl: "https://github.com/Noelithub77/Bunkialo/releases/tag/v1.5.0(64)",
-    highlights: [
-      {
-        title: "Android widgets", reference: "PR #34",
-        description: "Timetable and mess menu on your home screen.",
-        url: "https://github.com/Noelithub77/Bunkialo/pull/34",
-      },
-      {
-        title: "Wear OS app", reference: "PR #32",
-        description: "Timetable, mess menu and rotary scrolling on your watch.",
-        url: "https://github.com/Noelithub77/Bunkialo/pull/32",
-      },
-      {
-        title: "New: Bunkialo CLI", reference: "PR #35",
-        description: "Courses, assignments and downloads from your terminal.",
-        url: "https://github.com/Noelithub77/Bunkialo/pull/35",
-      },
-      {
-        title: "New: landing page", reference: "Commit 75f7e6d",
-        description: "A fresh tour of the app, CLI and campus tools.",
-        url: "https://github.com/Noelithub77/Bunkialo/commit/75f7e6d7213fb17c1ce4d07057f5c47f61f1c048",
-      },
-    ],
-    customContent: ReleasePopupContent,
   },
   {
     id: "allpyq-launch-2026-04",

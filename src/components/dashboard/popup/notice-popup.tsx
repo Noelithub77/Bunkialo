@@ -7,27 +7,25 @@ import {
   ScrollView,
   Text,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Toast } from "@/components/shared/ui/molecules/toast";
 import { PillButton } from "@/components/ui/pill-button";
 import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useLiveUpdatesOffer } from "@/hooks/use-live-updates-offer";
 import { useNotificationPlacement } from "@/hooks/use-notification-placement";
 import { getDuePrompt, getUnseenAnnouncements, isAnnouncement } from "@/services/popup-queue";
 import { usePopupStore } from "@/stores/popup-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { PopupNotice } from "@/types";
 import { hasNotificationPermissions, sendImmediateNotification } from "@/utils/notifications";
+import { showLiveUpdatesSwitch } from "./live-updates-popup";
 import { SpotlightHero } from "./spotlight-hero";
 
-type CloseReason = "dismiss" | "cta";
 
 function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) {
   const theme = isDark ? Colors.dark : Colors.light;
@@ -39,7 +37,7 @@ function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) 
       {Banner ? <Banner /> : <SpotlightHero popup={popup} isDark={isDark} />}
       <View className="gap-3 px-5 pb-2">
         <Text
-          className="text-center text-[19px] font-bold tracking-tight"
+          className="text-center text-[21px] font-bold tracking-tight"
           style={{ color: theme.text }}
         >
           {popup.title}
@@ -48,7 +46,7 @@ function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) 
           <CustomContent popup={popup} />
         ) : (
           <Text
-            className="text-center text-[14px] leading-[21px]"
+            className="text-center text-[16px] leading-6"
             style={{ color: theme.textSecondary }}
           >
             {popup.description}
@@ -72,44 +70,29 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
   const snoozePopup = usePopupStore((state) => state.snoozePopup);
   const notificationsEnabled = useSettingsStore((state) => state.notificationsEnabled);
 
-  const [queue, setQueue] = useState<PopupNotice[]>([]);
-  const [page, setPage] = useState(0);
+  const [current, setCurrent] = useState<PopupNotice | null>(null);
   const [visible, setVisible] = useState(false);
-  const [pageWidth, setPageWidth] = useState(0);
-  const [pageHeights, setPageHeights] = useState<Record<string, number>>({});
-  const [scrollX] = useState(() => new Animated.Value(0));
-  const pagerRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  // Never stack the star prompt right after announcements in the same session.
-  const hasShownAnnouncementRef = useRef(false);
+  // One popup each time the app opens; the rest wait for the next times.
+  const hasShownRef = useRef(false);
 
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const insets = useSafeAreaInsets();
   const { anchored, style: anchoredStyle } = useNotificationPlacement(visible, anchorRef);
   const [progress] = useState(() => new Animated.Value(0));
-  const current = queue[page] ?? null;
 
   useEffect(() => {
-    if (!hasHydrated || visible) return;
-    const announcements = getUnseenAnnouncements(POPUP_NOTICES, { seenPopupIds, dismissedPopupIds });
-    const prompt =
-      announcements.length === 0 && !hasShownAnnouncementRef.current
-        ? getDuePrompt(
-            POPUP_NOTICES,
-            { seenPopupIds, dismissedPopupIds, snoozedUntil, firstOpenedAt },
-            Date.now(),
-          )
-        : null;
-    const next = prompt ? [prompt] : announcements;
-    if (next.length === 0) return;
+    if (!hasHydrated || visible || hasShownRef.current) return;
+    const next =
+      getUnseenAnnouncements(POPUP_NOTICES, { seenPopupIds, dismissedPopupIds })[0] ??
+      getDuePrompt(POPUP_NOTICES, { seenPopupIds, dismissedPopupIds, snoozedUntil, firstOpenedAt }, Date.now());
+    if (!next) return;
 
-    if (!prompt) hasShownAnnouncementRef.current = true;
+    hasShownRef.current = true;
     progress.setValue(0);
-    scrollX.setValue(0);
-    setQueue(next);
-    setPage(0);
+    setCurrent(next);
     setVisible(true);
-  }, [dismissedPopupIds, firstOpenedAt, hasHydrated, progress, scrollX, seenPopupIds, snoozedUntil, visible]);
+  }, [dismissedPopupIds, firstOpenedAt, hasHydrated, progress, seenPopupIds, snoozedUntil, visible]);
 
   useEffect(() => {
     if (!visible) return;
@@ -153,55 +136,42 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
   }, [current, markAsNotified, notificationsEnabled, notifiedPopupIds]);
 
   const close = useCallback(
-    (reason: CloseReason) => {
-      for (const popup of queue) {
-        if (isAnnouncement(popup)) markAsSeen(popup.id);
-        else if (reason === "cta") dismissPopups([popup.id]);
-        else if (popup.prompt) snoozePopup(popup.id, popup.prompt.snoozeDays);
+    (reason: "dismiss" | "cta" = "cta") => {
+      if (current?.prompt) {
+        if (reason === "cta") dismissPopups([current.id]);
+        else snoozePopup(current.id, current.prompt.snoozeDays);
       }
       Animated.timing(progress, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => {
         setVisible(false);
-        setQueue([]);
+        setCurrent(null);
       });
     },
-    [dismissPopups, markAsSeen, progress, queue, snoozePopup],
+    [current, dismissPopups, progress, snoozePopup],
   );
+  const { needsSwitch, reset: resetLiveUpdates, turnOn } = useLiveUpdatesOffer(close);
+
+  useEffect(() => {
+    if (!current) resetLiveUpdates();
+  }, [current, resetLiveUpdates]);
 
   if (!hasHydrated || !visible || !current) return null;
 
+  const notice = needsSwitch ? showLiveUpdatesSwitch(current) : current;
   const hasCta =
     (current.ctaAction === "open-url" && Boolean(current.ctaUrl)) ||
     current.ctaAction === "open-course-feedback" ||
     current.ctaAction === "enable-live-updates" ||
     current.ctaAction === "open-campus-map";
   const runCta = () => {
+    if (current.ctaAction === "enable-live-updates") {
+      void turnOn();
+      return;
+    }
     if (current.ctaAction === "open-course-feedback") router.push("/course-feedback");
     else if (current.ctaAction === "open-campus-map") router.push("/campus-map");
-    else if (current.ctaAction === "enable-live-updates") {
-      void import("@/services/live-updates").then(async ({ setLiveUpdates }) => {
-        if (await setLiveUpdates(true)) Toast.show("Live class bar is on", { type: "success" });
-        else Toast.show("Allow notifications for Bunkialo first", { type: "error" });
-      });
-    }
     else if (current.ctaUrl) void Linking.openURL(current.ctaUrl);
     close("cta");
   };
-  const goToPage = (index: number) => {
-    pagerRef.current?.scrollTo({ x: index * pageWidth, animated: true });
-    setPage(index);
-  };
-
-  const measurePage = (id: string, height: number) =>
-    setPageHeights((heights) => (heights[id] === height ? heights : { ...heights, [id]: height }));
-  // Follow the swipe so short pages don't inherit the tallest page's height.
-  const pagerHeight =
-    pageWidth > 0 && queue.every((popup) => pageHeights[popup.id] !== undefined)
-      ? scrollX.interpolate({
-          inputRange: queue.map((_, index) => index * pageWidth),
-          outputRange: queue.map((popup) => pageHeights[popup.id] ?? 0),
-          extrapolate: "clamp",
-        })
-      : undefined;
 
   // Announcements sit over the page like other sheets; only a prompt hides it.
   const backdrop = isAnnouncement(current)
@@ -211,7 +181,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
   const card = (
     <View
       testID="announcement-panel"
-      accessibilityLabel={current.title}
+      accessibilityLabel={notice.title}
       className="w-full shrink overflow-hidden rounded-3xl border"
       style={{
         backgroundColor: theme.sheet,
@@ -223,66 +193,13 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
         elevation: 16,
       }}
     >
-      <ScrollView
-        className="shrink"
-        bounces={false}
-        onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
-      >
-        {queue.length > 1 ? (
-          <Animated.ScrollView
-            ref={pagerRef}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            scrollEventThrottle={16}
-            style={pagerHeight ? { height: pagerHeight } : undefined}
-            contentContainerStyle={{ alignItems: "flex-start" }}
-            onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-              useNativeDriver: false,
-              listener: (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-                if (pageWidth === 0) return;
-                const next = Math.round(event.nativeEvent.contentOffset.x / pageWidth);
-                if (next !== page && next >= 0 && next < queue.length) setPage(next);
-              },
-            })}
-          >
-            {queue.map((popup) => (
-              <View
-                key={popup.id}
-                style={{ width: pageWidth }}
-                onLayout={(event) => measurePage(popup.id, event.nativeEvent.layout.height)}
-              >
-                <NoticePage popup={popup} isDark={isDark} />
-              </View>
-            ))}
-          </Animated.ScrollView>
-        ) : (
-          <NoticePage popup={current} isDark={isDark} />
-        )}
+      <ScrollView className="shrink" bounces={false}>
+        <NoticePage popup={notice} isDark={isDark} />
       </ScrollView>
 
       <View className="gap-1 px-5 pt-3" style={{ paddingBottom: 16 }}>
-        {queue.length > 1 ? (
-          <View className="mb-2 flex-row items-center justify-center gap-1.5">
-            {queue.map((popup, index) => (
-              <Pressable
-                key={popup.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Show ${popup.title}`}
-                accessibilityState={{ selected: index === page }}
-                hitSlop={8}
-                onPress={() => goToPage(index)}
-                className="h-1.5 rounded-full"
-                style={{
-                  width: index === page ? 18 : 6,
-                  backgroundColor: index === page ? theme.text : theme.border,
-                }}
-              />
-            ))}
-          </View>
-        ) : null}
         {hasCta ? (
-          <PillButton variant={current.ctaTint ? "tint" : "accent"} label={current.ctaLabel ?? "Open"} icon={current.ctaIcon} onPress={runCta} />
+          <PillButton variant={current.ctaTint ? "tint" : "accent"} label={notice.ctaLabel ?? "Open"} icon={current.ctaIcon} onPress={runCta} />
         ) : null}
         {current.secondaryCta ? (
           <PillButton

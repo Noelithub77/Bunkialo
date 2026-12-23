@@ -16,13 +16,6 @@ export type PopupIconType =
 
 export type PopupCtaAction = "enable-live-updates" | "open-campus-map" | "open-course-feedback" | "open-url";
 
-export interface PopupHighlight {
-  title: string;
-  description: string;
-  reference: string;
-  url: string;
-}
-
 export interface PopupCustomContentProps {
   popup: PopupNotice;
 }
@@ -64,6 +57,5 @@ export interface PopupNotice {
   /** Full-width artwork that replaces the spotlight and its glow. */
   banner?: ComponentType;
   customContent?: ComponentType<PopupCustomContentProps>;
-  highlights?: PopupHighlight[];
   prompt?: PopupPrompt;
 }
