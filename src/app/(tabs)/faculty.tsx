@@ -11,7 +11,9 @@ import {
   useFacultyStore,
 } from "@/stores/faculty-store";
 import { useHostelPreferenceStore } from "@/stores/hostel-preference-store";
+import { usePortalContactsStore } from "@/stores/portal-contacts-store";
 import type { Faculty } from "@/types";
+import { facultyOf } from "@/utils/portal-contacts";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -57,6 +59,9 @@ export default function FacultyScreen() {
   const selectedHostel =
     hostelGroups.find((hostel) => hostel.id === selectedHostelId) ||
     hostelGroups.find((hostel) => hostel.id === "manimala")!;
+  const contacts = usePortalContactsStore((state) => state.contacts);
+  const advisor = contacts?.advisor ? facultyOf(contacts.advisor, faculties) : null;
+  useFocusEffect(useCallback(() => void usePortalContactsStore.getState().load(), []));
   const [hostelMenuOpen, setHostelMenuOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -403,6 +408,14 @@ export default function FacultyScreen() {
         initialNumToRender={8}
         maxToRenderPerBatch={10}
         windowSize={7}
+        ListFooterComponent={
+          !isSearching && advisor ? (
+            <View className="mt-6">
+              <Text accessibilityRole="header" className="mb-2 text-base font-semibold" style={{ color: theme.text }}>Your faculty advisor</Text>
+              <FacultyCard faculty={advisor} role={advisor.designation} onPress={() => handleFacultyPress(advisor)} />
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={
           isSearching && searchResults.length === 0 ? (
             <View className="items-center gap-4 py-8">

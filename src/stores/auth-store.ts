@@ -143,6 +143,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         courseLinkStoreMod,
         portalNotificationStoreMod,
         leaveStoreMod,
+        contactsStoreMod,
       ] = await Promise.all([
         import("@/background/dashboard-background"),
         import("@/background/wifix-background"),
@@ -159,6 +160,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         import("@/stores/course-link-store"),
         import("@/stores/portal-notification-store"),
         import("@/stores/leave-store"),
+        import("@/stores/portal-contacts-store"),
       ]);
 
       dashboardBg.stopBackgroundRefresh();
@@ -185,6 +187,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
       assignmentShareStoreMod.useAssignmentShareStore.getState().clearSharedFiles();
       attendanceUiStoreMod.useAttendanceUIStore.getState().resetUI();
       leaveStoreMod.useLeaveStore.getState().clear();
+      contactsStoreMod.usePortalContactsStore.getState().clear();
 
       courseLinkStoreMod.useCourseLinkStore.getState().clearCourseLinks();
       portalNotificationStoreMod.usePortalNotificationStore

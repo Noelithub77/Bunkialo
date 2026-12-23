@@ -1,10 +1,12 @@
 import type { LeaveRequest } from "@/types";
 import { nightsLabel, requestTrip, type LeaveState } from "@/utils/leave";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
 import { openGate } from "./gate";
 import { Stamps } from "./stamps";
 import { Ticket, TripHeader, useTicketColors } from "./ticket";
 import { TicketButton } from "./ticket-button";
+import { useReviewerMail } from "./use-reviewer-mail";
 
 interface RequestTicketProps {
   request: LeaveRequest;
@@ -19,6 +21,7 @@ export function RequestTicket({ request, state, longLeaveDays, onWithdraw, onCha
   const { theme, line, good, goodLine, bad, badLine } = useTicketColors();
   const trip = requestTrip(request);
   const approved = state.kind === "approved" || state.kind === "out";
+  const mail = useReviewerMail(request, state);
   const refusal = state.kind === "rejected" ? request.reviews[state.by].comment : null;
 
   return (
@@ -34,6 +37,16 @@ export function RequestTicket({ request, state, longLeaveDays, onWithdraw, onCha
         <View key="stamps" className="gap-4 p-4">
           <Stamps request={request} state={state} longLeaveDays={longLeaveDays} />
           {refusal && <Text className="text-center text-[15px] leading-5" style={{ color: theme.text }}>{refusal}</Text>}
+          {mail && (
+            <Pressable
+              accessibilityRole="button" onPress={mail.open}
+              className="h-12 flex-row items-center justify-center gap-2 rounded-full border active:opacity-60" style={{ borderColor: line }}
+            >
+              <Ionicons name="mail-outline" size={18} color={theme.amberInk} />
+              <Text className="text-[15px] font-semibold" style={{ color: theme.text }}>{mail.label}</Text>
+            </Pressable>
+          )}
+          {mail?.picker}
           {approved && <TicketButton label="Scan at the gate" icon="qr-code-outline" onPress={openGate} />}
           {state.kind === "rejected" && <TicketButton label="Change and send again" onPress={onChange} />}
           {(state.kind === "review" || state.kind === "approved") && (

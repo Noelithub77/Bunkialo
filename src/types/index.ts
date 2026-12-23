@@ -21,6 +21,7 @@ export * from "./desktop";
 export * from "./faculty";
 export * from "./gpa";
 export * from "./leave";
+export * from "./portal-contacts";
 export * from "./lms";
 export * from "./lms-download";
 export * from "./login";

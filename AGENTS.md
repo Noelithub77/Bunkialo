@@ -356,6 +356,8 @@ Attendance inference remains selectable and is the default for unknown rolls.
 1. Faculty data stored in `data/faculty.ts`.
 2. Search functionality with recent searches.
 3. Faculty cards with contact details and courses.
+4. The portal names the student's advisor, wardens, hostel and head of department (`/api/students/me/contacts`). `portal-contacts-store.ts` keeps them for a week. They are matched to the faculty list by email. The first answer and a later hostel move pick the group in the Faculty tab, so a hostel chosen by hand after that stays.
+5. While a leave waits, Mail opens a ready email to whoever has it (`use-reviewer-mail.tsx`). The student picks one when there are several wardens, and sends it from their own mail app.
 
 ### Campus Map
 

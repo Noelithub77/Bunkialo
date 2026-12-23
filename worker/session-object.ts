@@ -65,7 +65,7 @@ const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 const ATTENDANCE_PATHS = [
   /^\/api\/auth\/(login(?:\/(?:email-otp|backup-code|totp))?|logout|me|refresh)$/,
   /^\/api\/notifications(?:\/read-all|\/[^/]+\/read)?$/,
-  /^\/api\/students\/me\/attendance$/,
+  /^\/api\/students\/me\/(?:attendance|contacts)$/,
   /^\/api\/students\/me\/leaves(?:\/[^/]+\/withdraw)?$/,
   /^\/api\/students\/me\/courses\/[^/]+\/sessions$/,
   /^\/api\/terms$/,

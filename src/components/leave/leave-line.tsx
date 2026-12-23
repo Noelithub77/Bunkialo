@@ -11,6 +11,7 @@ import Svg, { Circle } from "react-native-svg";
 import { openGate } from "./gate";
 import { REVIEWERS } from "./reviewers";
 import { useTicketColors } from "./ticket";
+import { useReviewerMail } from "./use-reviewer-mail";
 
 const SIZE = MARK_SIZE;
 const LINE = 2.5;
@@ -38,9 +39,9 @@ function AgreedRing({ agreed, of }: { agreed: number; of: number }) {
   );
 }
 
-/** The leave on its way, on the dashboard: who has it now, or Scan once everyone has agreed. */
+/** The leave on its way, on the dashboard: who has it now with a way to write to them, or Scan once everyone has agreed. */
 export function LeaveLine({ now }: { now: Date }) {
-  const { theme, dark, good, bad } = useTicketColors();
+  const { dark, good, bad } = useTicketColors();
   const requests = useLeaveStore((state) => state.requests);
   const longLeaveDays = useLeaveStore((state) => state.longLeaveDays);
 
@@ -62,6 +63,7 @@ export function LeaveLine({ now }: { now: Date }) {
     const current = currentLeaves(requests, longLeaveDays, now.getTime());
     return current.find(({ state }) => state.kind !== "rejected") ?? current[0];
   }, [requests, longLeaveDays, now]);
+  const mail = useReviewerMail(leave?.request, leave?.state);
   if (!leave) return null;
 
   const { request, state } = leave;
@@ -88,12 +90,14 @@ export function LeaveLine({ now }: { now: Date }) {
     <View className="mt-2.5">
       <StatusLine
         mark={mark} title={title} detail={detail} opens="Leave"
-        action={canScan ? { label: "Scan", hint: "Scan at the gate", icon: "qr-code-outline", onPress: openGate } : null}
+        action={canScan ? { label: "Scan", hint: "Scan at the gate", icon: "qr-code-outline", onPress: openGate }
+          : mail && { label: "Mail", hint: mail.label, icon: "mail-outline", quiet: true, onPress: mail.open }}
         onPress={() => {
           useAttendanceUIStore.getState().setActiveTab("leave");
           router.push("/(tabs)/attendance");
         }}
       />
+      {mail?.picker}
     </View>
   );
 }
