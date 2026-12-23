@@ -1,4 +1,3 @@
-import { Colors } from "@/constants/theme";
 import type { LmsResourceItemNode, LmsResourceSectionNode } from "@/types";
 
 export const sectionNodeKey = (section: LmsResourceSectionNode): string =>
@@ -6,18 +5,6 @@ export const sectionNodeKey = (section: LmsResourceSectionNode): string =>
 
 export const itemNodeKey = (item: LmsResourceItemNode): string =>
   `item:${item.id}`;
-
-export const resolveCourseColorFallback = (courseId: string): string => {
-  const parsedId = Number(courseId);
-  if (Number.isFinite(parsedId)) {
-    return Colors.courseColors[parsedId % Colors.courseColors.length];
-  }
-
-  const hash = courseId
-    .split("")
-    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  return Colors.courseColors[hash % Colors.courseColors.length];
-};
 
 /** A course colour with a little white in it, so it sits softly on black. */
 export const softCourseColor = (color: string, isDark: boolean): string => {

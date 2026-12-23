@@ -3,7 +3,7 @@ import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
 import { CourseAttendancePanel } from "@/course/components/course-attendance";
 import { CourseFiles } from "@/course/components/course-files";
-import { resolveCourseColorFallback, softCourseColor } from "@/course/utils/course-utils";
+import { TopGlow } from "@/course/components/top-glow";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { getCurrentBaseUrl } from "@/services/api";
 import { useAttendanceStore } from "@/stores/attendance-store";
@@ -19,14 +19,18 @@ import { Linking, Pressable, RefreshControl, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type Tab = "attendance" | "files";
-const TABS: { tab: Tab; label: string }[] = [{ tab: "attendance", label: "Attendance" }, { tab: "files", label: "Files" }];
+type IconName = ComponentProps<typeof Ionicons>["name"];
+const TABS: { tab: Tab; label: string; icon: IconName; selectedIcon: IconName }[] = [
+  { tab: "attendance", label: "Attendance", icon: "calendar-outline", selectedIcon: "calendar" },
+  { tab: "files", label: "Files", icon: "folder-outline", selectedIcon: "folder" },
+];
 
-function HeaderButton({ icon, label, onPress }: { icon: ComponentProps<typeof Ionicons>["name"]; label: string; onPress: () => void }) {
+function HeaderButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      className="h-11 w-11 items-center justify-center rounded-full border active:opacity-60" style={{ borderColor: theme.border }}
+      className="h-11 w-11 items-center justify-center rounded-full border active:opacity-60" style={{ borderColor: theme.border, backgroundColor: theme.background }}
     >
       <Ionicons name={icon} size={19} color={theme.text} />
     </Pressable>
@@ -35,8 +39,7 @@ function HeaderButton({ icon, label, onPress }: { icon: ComponentProps<typeof Io
 
 /** One course: attendance and LMS files. The id is the LMS course, or the Bunks course when it has no LMS page. */
 export default function CourseScreen() {
-  const isDark = useColorScheme() === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
+  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   const params = useLocalSearchParams<{ courseid: string; tab?: Tab }>();
   const id = params.courseid;
 
@@ -49,7 +52,6 @@ export default function CourseScreen() {
   const filesId = attendance ? attendance.lmsCourseId ?? (attendance.courseId === id ? null : id) : isCustom ? null : id;
   const title = useLmsResourcesStore((state) => filesId ? state.cacheByCourseId[filesId]?.tree.courseTitle : undefined);
   const name = bunkData?.config?.alias?.trim() || attendance?.courseName || bunkData?.courseName || (title ? extractCourseName(title) : "Course");
-  const color = softCourseColor(bunkData?.config?.color ?? resolveCourseColorFallback(id), isDark);
 
   const hasAttendance = attendance !== null || isCustom;
   const [picked, setPicked] = useState<Tab>(params.tab ?? "files");
@@ -70,8 +72,29 @@ export default function CourseScreen() {
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48 }} showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={tab === "files" ? isLoadingFiles : isSyncing} onRefresh={refresh} tintColor={theme.text} />}
       >
-        <View className="flex-row justify-between">
+        <TopGlow {...(tab === "files" ? { top: 0, height: 250 } : { top: 36, height: 410 })} />
+        <View className="flex-row items-center justify-between">
           <HeaderButton icon="arrow-back" label="Back" onPress={() => router.canGoBack() ? router.back() : router.replace("/")} />
+          {hasAttendance && filesId && (
+            <View accessibilityRole="tablist" className="flex-row rounded-full border p-[3px]" style={{ borderColor: theme.border, backgroundColor: theme.background }}>
+              {TABS.map((item) => {
+                const selected = item.tab === tab;
+                return (
+                  <Pressable
+                    key={item.tab} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected }}
+                    onPress={() => {
+                      haptic("selection");
+                      setPicked(item.tab);
+                    }}
+                    hitSlop={{ top: 6, bottom: 6 }} className="h-9 flex-row items-center justify-center gap-2 rounded-full px-4" style={selected ? { backgroundColor: Colors.accent } : undefined}
+                  >
+                    <Ionicons name={selected ? item.selectedIcon : item.icon} size={17} color={selected ? Colors.dark.onAmber : theme.textSecondary} />
+                    {selected && <Text className="text-[13px] font-semibold" style={{ color: Colors.dark.onAmber }}>{item.label}</Text>}
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
           {isCustom ? (
             <HeaderButton icon="add" label="Add bunk" onPress={() => setAdding(true)} />
           ) : filesId ? (
@@ -79,34 +102,14 @@ export default function CourseScreen() {
               icon="open-outline" label="Open in LMS"
               onPress={() => Linking.openURL(`${getCurrentBaseUrl()}/course/view.php?id=${filesId}`).catch(() => Toast.show("Could not open LMS link", { type: "error" }))}
             />
-          ) : null}
+          ) : <View className="w-11" />}
         </View>
-        <Text accessibilityRole="header" className="mt-5 text-[26px] font-semibold leading-8" style={{ color: theme.text, letterSpacing: -0.5 }}>{name}</Text>
-
-        {hasAttendance && filesId ? (
-          <View accessibilityRole="tablist" className="mb-6 mt-5 flex-row rounded-full border p-1" style={{ borderColor: theme.border }}>
-            {TABS.map((item) => {
-              const selected = item.tab === tab;
-              return (
-                <Pressable
-                  key={item.tab} accessibilityRole="tab" accessibilityState={{ selected }}
-                  onPress={() => {
-                    haptic("selection");
-                    setPicked(item.tab);
-                  }}
-                  className="flex-1 items-center rounded-full py-2" style={selected ? { backgroundColor: isDark ? "#1C1C1C" : theme.text } : undefined}
-                >
-                  <Text className="text-[13px] font-semibold" style={{ color: selected ? (isDark ? theme.text : theme.background) : theme.textSecondary }}>{item.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : <View className="h-6" />}
+        <Text accessibilityRole="header" className="mb-8 mt-6 text-center text-[22px] font-semibold leading-7" style={{ color: theme.text, letterSpacing: -0.4 }}>{name}</Text>
 
         {tab === "files" && filesId ? (
-          <CourseFiles courseId={filesId} color={color} />
+          <CourseFiles courseId={filesId} />
         ) : (
-          <CourseAttendancePanel course={attendance} bunkData={bunkData} name={name} color={color} adding={adding} onAdded={() => setAdding(false)} />
+          <CourseAttendancePanel course={attendance} bunkData={bunkData} name={name} adding={adding} onAdded={() => setAdding(false)} />
         )}
       </KeyboardAwareScrollView>
     </Container>

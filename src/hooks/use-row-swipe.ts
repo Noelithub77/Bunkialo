@@ -38,7 +38,7 @@ export function useRowSwipe({ width, threshold, onLeft, onRight }: RowSwipe) {
         else if (translationX > threshold && onRight) runOnJS(onRight)();
       }
       lastCue.value = 0;
-      translateX.value = withSpring(0, { damping: 20, reduceMotion: ReduceMotion.System });
+      translateX.value = withSpring(0, { mass: 1, stiffness: 260, damping: 30, reduceMotion: ReduceMotion.System });
     });
 
   return { translateX, panGesture };

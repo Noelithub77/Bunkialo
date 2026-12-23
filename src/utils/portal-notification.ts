@@ -4,7 +4,7 @@ import type {
   PortalNotificationPresentation,
 } from "../types";
 import { extractCourseName } from "./course-name";
-import { REQUIRED_PERCENT } from "./skip-forecast";
+import { REQUIRED_PERCENT } from "./attendance-limits";
 import type { NotificationLook } from "../types";
 
 

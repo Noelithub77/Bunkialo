@@ -1,11 +1,11 @@
 import { AddBunkModal } from "@/components/attendance/add-bunk-modal";
 import { AttendanceNoteModal } from "@/components/attendance/attendance-note-modal";
-import { BunkCount } from "@/components/attendance/bunk-count";
 import { BunkMonth } from "@/components/attendance/bunk-month";
-import { SkipForecast } from "@/components/attendance/skip-forecast";
-import { SwipeableBunkItem } from "@/components/attendance/swipeable-bunk-item";
+import { MissedClassRow } from "@/components/attendance/missed-class-row";
 import { ConfirmModal } from "@/components/modals/confirm-modal";
+import { RowCard } from "@/components/ui/row-card";
 import { Colors } from "@/constants/theme";
+import { AttendanceArc } from "@/course/components/attendance-arc";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCourseStanding } from "@/hooks/use-course-standing";
 import { useBunkStore } from "@/stores/bunk-store";
@@ -13,23 +13,50 @@ import type { BunkRecord, CourseAttendance, CourseBunkData } from "@/types";
 import { parseRecordDate } from "@/utils/attendance-helpers";
 import { localDate } from "@/utils/clock";
 import { haptic } from "@/utils/haptics";
-import { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { missedLook, missedState, startOf } from "@/utils/missed-class";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { Text, TextInput, View } from "react-native";
 
 type Dialog = { kind: "duty-leave" | "presence" | "remove-duty-leave" | "remove-presence"; bunkId: string };
 
-/** Everything about attendance in one course: the standing, what a skip costs and each missed class. */
-export function CourseAttendancePanel({ course, bunkData, name, color, adding, onAdded }: {
+/** "Tue 15 Dec 2026 10AM - 11AM" becomes "15 Dec". */
+const shortDate = (date: string) => /\d{1,2}\s+[A-Z][a-z]{2}/i.exec(date)?.[0] ?? date;
+
+/** Why a class was marked, and a note that saves when the field or the row closes. */
+function BunkNote({ bunk, onSave }: { bunk: BunkRecord; onSave: (note: string) => void }) {
+  const isDark = useColorScheme() === "dark";
+  const theme = isDark ? Colors.dark : Colors.light;
+  const [note, setNote] = useState(bunk.note);
+  const save = useEffectEvent(() => {
+    if (note !== bunk.note) onSave(note);
+  });
+  useEffect(() => () => save(), []);
+  const reason = bunk.isMarkedPresent ? bunk.presenceNote : bunk.isDutyLeave ? bunk.dutyLeaveNote : "";
+  return (
+    <>
+      {reason ? <Text className="text-[14px]" style={{ color: missedLook(missedState(bunk), isDark).color }}>{reason}</Text> : null}
+      <TextInput
+        accessibilityLabel="Note" placeholder="Add a note" placeholderTextColor={theme.textSecondary}
+        value={note} onChangeText={setNote} onBlur={() => note !== bunk.note && onSave(note)} multiline
+        className="min-h-[48px] rounded-lg border px-3.5 py-3 text-[14px]" style={{ borderColor: theme.border, color: theme.text }}
+      />
+    </>
+  );
+}
+
+/** Attendance in one course: where it stands, a month of rings and each missed class. */
+export function CourseAttendancePanel({ course, bunkData, name, adding, onAdded }: {
   course: CourseAttendance | null;
   bunkData: CourseBunkData | undefined;
   name: string;
-  color: string;
   /** Whether the form for a bunk typed in by hand is open. */
   adding: boolean;
   onAdded: () => void;
 }) {
-  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
-  const { attended, total, percent, bunks, count } = useCourseStanding(course, bunkData);
+  const isDark = useColorScheme() === "dark";
+  const theme = isDark ? Colors.dark : Colors.light;
+  const standing = useCourseStanding(course, bunkData);
+  const { bunks } = standing;
   // One at a time: the Bunks tab stays open underneath, so its shared popups are not used here.
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [now] = useState(() => Date.now());
@@ -45,10 +72,10 @@ export function CourseAttendancePanel({ course, bunkData, name, color, adding, o
     }
     return new Map([...days].sort(([first], [second]) => second.localeCompare(first)));
   }, [bunks]);
-  const rings = useMemo(() => new Map([...byDay].map(([date, missed]) => [
-    date,
-    missed.map(({ isMarkedPresent, isDutyLeave }) => isMarkedPresent ? Colors.gray[600] : isDutyLeave ? Colors.status.info : color),
-  ])), [byDay, color]);
+  const rings = useMemo(
+    () => new Map([...byDay].map(([date, missed]) => [date, missed.map((bunk) => missedLook(missedState(bunk), isDark).color)])),
+    [byDay, isDark],
+  );
 
   // It opens on the month of the latest missed class.
   const [month, setMonth] = useState(() => {
@@ -75,23 +102,10 @@ export function CourseAttendancePanel({ course, bunkData, name, color, adding, o
 
   return (
     <View>
-      <View className="flex-row gap-10">
-        {count && <BunkCount {...count} large />}
-        {total > 0 && (
-          <View>
-            <Text className="text-[34px] leading-[38px]" style={{ color: theme.text, letterSpacing: -0.8, fontVariant: ["tabular-nums"] }}>{`${Math.round(percent)}%`}</Text>
-            <Text className="mt-0.5 text-[13px]" style={{ color: theme.textSecondary }}>{`${attended} of ${total}`}</Text>
-          </View>
-        )}
-      </View>
-      {total > 0 && (
-        <View className="mt-7">
-          <SkipForecast attended={attended} total={total} />
-        </View>
-      )}
-      <View className="mt-6">
+      <AttendanceArc standing={standing} />
+      <View className="mt-8">
         <BunkMonth
-          month={month} rings={rings} selected={selected} now={now}
+          month={month} rings={rings} strength={0.75} selected={selected} now={now}
           onMonth={(next) => {
             haptic("selection");
             setMonth(next);
@@ -103,22 +117,23 @@ export function CourseAttendancePanel({ course, bunkData, name, color, adding, o
           }}
         />
       </View>
-      <View className="mt-4">
-        {shown.length === 0 && (
-          <Text className="py-2 text-[14px]" style={{ color: theme.textSecondary }}>{selected ? "No bunks this day" : "No bunks yet"}</Text>
-        )}
-        {shown.map((bunk) => (
-          <SwipeableBunkItem
-            key={bunk.id} bunk={bunk} attendanceModuleId={course?.attendanceModuleId ?? null}
-            onMarkDL={() => setDialog({ kind: "duty-leave", bunkId: bunk.id })}
-            onRemoveDL={() => setDialog({ kind: "remove-duty-leave", bunkId: bunk.id })}
-            onMarkPresent={() => setDialog({ kind: "presence", bunkId: bunk.id })}
-            onRemovePresent={() => setDialog({ kind: "remove-presence", bunkId: bunk.id })}
-            onUpdateNote={(note) => courseId && updateBunkNote(courseId, bunk.id, note)}
-          />
-        ))}
-        {shown.length > 0 && (
-          <Text className="mt-3 text-center text-[12px]" style={{ color: theme.textSecondary }}>Swipe left for present, right for duty leave</Text>
+      <View className="mt-5">
+        {shown.length === 0 ? (
+          <Text className="py-2 text-center text-[14px]" style={{ color: theme.textSecondary }}>{selected ? "No bunks this day" : "No bunks yet"}</Text>
+        ) : (
+          <RowCard>
+            {shown.map((bunk) => (
+              <MissedClassRow
+                key={bunk.id} state={missedState(bunk)} title={shortDate(bunk.date)} time={startOf(bunk.timeSlot)}
+                hasNote={Boolean(bunk.note || bunk.presenceNote || bunk.dutyLeaveNote)}
+                onPresent={() => setDialog({ kind: "presence", bunkId: bunk.id })}
+                onDutyLeave={() => setDialog({ kind: "duty-leave", bunkId: bunk.id })}
+                onUndo={() => setDialog({ kind: bunk.isMarkedPresent ? "remove-presence" : "remove-duty-leave", bunkId: bunk.id })}
+              >
+                <BunkNote bunk={bunk} onSave={(note) => courseId && updateBunkNote(courseId, bunk.id, note)} />
+              </MissedClassRow>
+            ))}
+          </RowCard>
         )}
       </View>
 

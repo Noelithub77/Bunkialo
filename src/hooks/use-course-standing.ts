@@ -20,8 +20,8 @@ export function useCourseStanding(course: CourseAttendance | null, bunkData: Cou
     /** Null until the course has its credits. */
     const count = !stats ? null
       : basis === "from-80" && margin !== null
-        ? { value: margin, caption: margin < 0 ? "below 80%" : "above 80%" }
-        : { value: stats.heuristicBunksLeft, caption: stats.heuristicBunksLeft < 0 ? "over this sem" : "left this sem" };
+        ? { basis, value: margin, caption: margin < 0 ? "below 80%" : "above 80%" }
+        : { basis: "semester" as const, value: stats.heuristicBunksLeft, caption: stats.heuristicBunksLeft < 0 ? "over this sem" : "left this sem" };
     return { attended, total, percent, bunks, count };
   }, [basis, bunkData, course]);
 }

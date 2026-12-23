@@ -32,11 +32,13 @@ function DayRing({ colors, strength }: { colors: string[]; strength: number }) {
 }
 
 /** One month, Monday first, with a ring around every day that has a bunk. */
-export function BunkMonth({ month, rings, selected, now, onMonth, onSelect }: {
+export function BunkMonth({ month, rings, strength, selected, now, onMonth, onSelect }: {
   /** The first day of the month shown. */
   month: Date;
   /** Slice colours for each `yyyy-MM-dd`. */
   rings: ReadonlyMap<string, string[]>;
+  /** How solid the rings are, from 0 to 1. */
+  strength?: number;
   selected: string | null;
   now: number;
   onMonth: (month: Date) => void;
@@ -91,7 +93,7 @@ export function BunkMonth({ month, rings, selected, now, onMonth, onSelect }: {
               className="h-12 items-center justify-center active:opacity-60" style={{ width: `${100 / 7}%` }}
             >
               <View className="items-center justify-center" style={{ width: SIZE, height: SIZE }}>
-                {colors && <DayRing colors={colors} strength={isDark ? 0.5 : 0.7} />}
+                {colors && <DayRing colors={colors} strength={strength ?? (isDark ? 0.5 : 0.7)} />}
                 <View className="h-8 w-8 items-center justify-center rounded-full" style={isSelected ? { backgroundColor: Colors.accent } : undefined}>
                   <Text
                     className={colors || date === today ? "text-[15px] font-bold" : "text-[15px]"}

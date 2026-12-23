@@ -52,7 +52,7 @@ export function CourseCard({ course, bunkData, isEditMode, onEdit }: {
               <Ionicons name="open-outline" size={18} color={theme.textSecondary} />
             </Pressable>
           )}
-          {count ? <BunkCount {...count} /> : (
+          {count ? <BunkCount value={count.value} caption={count.caption} /> : (
             <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={8} className="rounded-full px-3.5 py-2 active:opacity-70" style={{ backgroundColor: theme.amberSoft }}>
               <Text className="text-[13px] font-semibold" style={{ color: theme.onAmber }}>Set up</Text>
             </Pressable>

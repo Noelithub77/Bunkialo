@@ -10,7 +10,9 @@ import {
 import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
+import { IconTile } from "@/components/ui/icon-tile";
 import { Colors } from "@/constants/theme";
+import { moduleLook } from "@/course/constants/module-looks";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useLmsAttachmentScope } from "@/hooks/use-lms-attachment-scope";
 import { useSavedLmsFileStore } from "@/stores/saved-lms-file-store";
@@ -45,7 +47,8 @@ export function LmsAttachmentCard({
   /** A plain line in a list, which loads no preview. */
   row?: boolean;
 }) {
-  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
+  const isDark = useColorScheme() === "dark";
+  const theme = isDark ? Colors.dark : Colors.light;
   const scope = useLmsAttachmentScope();
   const kind =
     kindHint || attachmentPreviewKind(attachment.name, attachment.url);
@@ -154,14 +157,15 @@ export function LmsAttachmentCard({
   };
   const isSaved = saved && saved.location !== "preview-cache";
   if (row) {
+    const look = moduleLook(kind === "image" ? "image" : "resource", isDark);
     return (
       <Pressable
         accessibilityRole="button" accessibilityLabel={`Open ${attachment.name}`} onPress={() => void open()}
-        className="min-h-[52px] flex-row items-center gap-3.5 border-b py-3 active:opacity-60" style={{ borderBottomColor: theme.border }}
+        className="flex-row items-center gap-3 px-3.5 py-2.5 active:opacity-60"
       >
-        <Ionicons name={kind === "image" ? "image-outline" : "document-text-outline"} size={19} color={color} />
-        <Text className="flex-1 text-[15px] leading-5" numberOfLines={2} style={{ color: theme.text }}>{attachment.name}</Text>
-        {busy ? <ActivityIndicator size="small" color={color} /> : isSaved ? <Ionicons name="checkmark-circle-outline" size={17} color={color} /> : null}
+        <IconTile icon={look.icon} color={look.color} />
+        <Text className="flex-1 text-[15px] font-medium leading-5" numberOfLines={2} style={{ color: theme.text }}>{attachment.name}</Text>
+        {busy ? <ActivityIndicator size="small" color={theme.textSecondary} /> : isSaved ? <Ionicons accessibilityLabel="Saved" name="checkmark-circle" size={18} color={theme.textSecondary} /> : null}
       </Pressable>
     );
   }

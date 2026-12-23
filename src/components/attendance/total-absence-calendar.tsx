@@ -1,5 +1,6 @@
 import { BunkMonth } from "@/components/attendance/bunk-month";
-import { SwipeableAttendanceSlot } from "@/components/attendance/swipeable-attendance-slot";
+import { MissedClassRow } from "@/components/attendance/missed-class-row";
+import { RowCard } from "@/components/ui/row-card";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAttendanceStore } from "@/stores/attendance-store";
@@ -14,6 +15,7 @@ import {
 import { localDate } from "@/utils/clock";
 import { haptic } from "@/utils/haptics";
 import { dayLabel, monthLabel } from "@/utils/leave";
+import { missedState, startOf } from "@/utils/missed-class";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
@@ -21,7 +23,6 @@ interface AbsenceInfo {
   courseId: string;
   courseName: string;
   courseColor: string;
-  attendanceModuleId: string | null;
   record: AttendanceRecord;
   timeSlot: string | null;
   isDutyLeave: boolean;
@@ -75,7 +76,6 @@ export function TotalAbsenceCalendar({
           courseId: course.courseId,
           courseName: bunkCourse?.config?.alias || course.courseName,
           courseColor: bunkCourse?.config?.color || Colors.courseColors[0],
-          attendanceModuleId: course.attendanceModuleId,
           record,
           timeSlot: parseTimeSlot(record.date),
           isDutyLeave: bunk?.isDutyLeave ?? false,
@@ -123,28 +123,27 @@ export function TotalAbsenceCalendar({
           {selectedAbsences.length === 0 && (
             <Text className="py-2 text-[14px]" style={{ color: theme.textSecondary }}>No bunks</Text>
           )}
-          {selectedAbsences.map((absence) => (
-            <SwipeableAttendanceSlot
-              key={`${absence.courseId}-${absence.record.sessionId}`}
-              title={absence.courseName}
-              record={absence.record}
-              timeSlot={absence.timeSlot}
-              courseColor={absence.courseColor}
-              isDutyLeave={absence.isDutyLeave}
-              isMarkedPresent={absence.isMarkedPresent}
-              attendanceModuleId={absence.attendanceModuleId}
-              onMarkPresent={() => {
-                if (absence.isMarkedPresent && absence.bunkId) onRemovePresent?.(absence.courseId, absence.bunkId);
-                else onMarkPresent?.(absence.courseId, absence.record);
-              }}
-              onMarkDL={() => {
-                if (absence.isDutyLeave && absence.bunkId) onRemoveDL?.(absence.courseId, absence.bunkId);
-                else onMarkDL?.(absence.courseId, absence.record);
-              }}
-            />
-          ))}
           {selectedAbsences.length > 0 && (
-            <Text className="mt-3 text-center text-[12px]" style={{ color: theme.textSecondary }}>Swipe left for present, right for duty leave</Text>
+            <View className="mt-2">
+              <RowCard>
+                {selectedAbsences.map((absence) => {
+                  const { courseId, record, bunkId, isMarkedPresent } = absence;
+                  return (
+                    <MissedClassRow
+                      key={`${courseId}-${record.sessionId}`}
+                      state={missedState(absence)} title={absence.courseName} time={startOf(absence.timeSlot)} dot={absence.courseColor}
+                      onPresent={() => onMarkPresent?.(courseId, record)}
+                      onDutyLeave={() => onMarkDL?.(courseId, record)}
+                      onUndo={() => {
+                        if (bunkId) (isMarkedPresent ? onRemovePresent : onRemoveDL)?.(courseId, bunkId);
+                      }}
+                    >
+                      {record.remarks ? <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{record.remarks}</Text> : null}
+                    </MissedClassRow>
+                  );
+                })}
+              </RowCard>
+            </View>
           )}
         </View>
       ) : (

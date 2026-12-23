@@ -1,7 +1,9 @@
 import { LmsAttachmentCard } from "@/components/lms/attachment-card";
 import { Toast } from "@/components/shared/ui/molecules/toast";
+import { IconTile } from "@/components/ui/icon-tile";
+import { RowCard } from "@/components/ui/row-card";
 import { Colors } from "@/constants/theme";
-import { moduleIcon } from "@/course/constants/module-icons";
+import { moduleLook } from "@/course/constants/module-looks";
 import { itemNodeKey, sectionNodeKey } from "@/course/utils/course-utils";
 import { parseAssignmentIdFromUrl } from "@/course/utils/event-route";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -26,8 +28,9 @@ const openLink = async (url: string) => {
 };
 
 /** A course's LMS page as plain sections and rows. */
-export function CourseFiles({ courseId, color }: { courseId: string; color: string }) {
-  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
+export function CourseFiles({ courseId }: { courseId: string }) {
+  const isDark = useColorScheme() === "dark";
+  const theme = isDark ? Colors.dark : Colors.light;
   const isOffline = useAuthStore((state) => state.isOffline);
   const hasHydrated = useLmsResourcesStore((state) => state.hasHydrated);
   const entry = useLmsResourcesStore((state) => state.cacheByCourseId[courseId]);
@@ -46,7 +49,7 @@ export function CourseFiles({ courseId, color }: { courseId: string; color: stri
 
   const openItem = (item: LmsResourceItemNode) => {
     if (item.moduleType === "forum") {
-      router.push({ pathname: "/lms-forum", params: { url: item.url, title: item.title, color } });
+      router.push({ pathname: "/lms-forum", params: { url: item.url, title: item.title, color: theme.amberInk } });
       return;
     }
     const assignmentId = item.moduleType === "assign" ? parseAssignmentIdFromUrl(item.url) : null;
@@ -76,44 +79,35 @@ export function CourseFiles({ courseId, color }: { courseId: string; color: stri
     return <Text className="py-10 text-center text-[14px]" style={{ color: theme.textSecondary }}>No files yet</Text>;
   }
 
-  const row = (item: LmsResourceItemNode) => {
+  // One row for each item, and one for each file of an open folder.
+  const rows = (item: LmsResourceItemNode) => {
     if (item.moduleType === "resource") {
-      return <LmsAttachmentCard key={item.id} row attachment={{ id: item.id, name: item.title, url: item.url }} color={color} kindHint={item.fileTypeHint ?? undefined} />;
+      return [<LmsAttachmentCard key={item.id} row attachment={{ id: item.id, name: item.title, url: item.url }} color={theme.amberInk} kindHint={item.fileTypeHint ?? undefined} />];
     }
     const isFolder = item.moduleType === "folder" && item.children.length > 0;
     const key = itemNodeKey(item);
     const isOpen = isFolder && (expandedByNode[key] ?? !item.initiallyCollapsed);
-    return (
-      <View key={item.id}>
-        <Pressable
-          accessibilityRole="button" accessibilityState={isFolder ? { expanded: isOpen } : undefined}
-          onPress={() => isFolder ? toggleNodeExpanded(courseId, key) : openItem(item)}
-          className="min-h-[52px] flex-row items-center gap-3.5 border-b py-3 active:opacity-60" style={{ borderBottomColor: theme.border }}
-        >
-          <Ionicons name={moduleIcon(item.moduleType)} size={19} color={color} />
-          <View className="flex-1">
-            <Text className="text-[15px] leading-5" numberOfLines={2} style={{ color: theme.text }}>{item.title}</Text>
-            {item.availabilityText && <Text className="mt-0.5 text-[12.5px]" numberOfLines={2} style={{ color: theme.amberInk }}>{item.availabilityText}</Text>}
-          </View>
-          {isFolder && (
-            <>
-              <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{`${item.children.length} ${item.children.length === 1 ? "file" : "files"}`}</Text>
-              <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={15} color={theme.textSecondary} />
-            </>
-          )}
-        </Pressable>
-        {isOpen && (
-          <View className="pl-8">
-            {item.children.map((child) => <LmsAttachmentCard key={child.id} row attachment={child} color={color} />)}
-          </View>
-        )}
-      </View>
-    );
+    const look = moduleLook(item.moduleType, isDark);
+    return [
+      <Pressable
+        key={item.id} accessibilityRole="button" accessibilityState={isFolder ? { expanded: isOpen } : undefined}
+        onPress={() => isFolder ? toggleNodeExpanded(courseId, key) : openItem(item)}
+        className="flex-row items-center gap-3 px-3.5 py-2.5 active:opacity-60"
+      >
+        <IconTile icon={look.icon} color={look.color} />
+        <View className="flex-1">
+          <Text className="text-[15px] font-medium leading-5" numberOfLines={2} style={{ color: theme.text }}>{item.title}</Text>
+          {item.availabilityText && <Text className="mt-0.5 text-[13px]" numberOfLines={2} style={{ color: theme.amberInk }}>{item.availabilityText}</Text>}
+        </View>
+        {isFolder && <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={16} color={theme.textSecondary} />}
+      </Pressable>,
+      ...(isOpen ? item.children.map((child) => <View key={child.id} className="pl-6"><LmsAttachmentCard row attachment={child} color={theme.amberInk} /></View>) : []),
+    ];
   };
 
   return (
-    <View className="gap-5">
-      {isOffline && <Text className="text-[13px]" style={{ color: theme.amberInk }}>Offline, showing saved files</Text>}
+    <View className="gap-6">
+      {isOffline && <Text className="text-center text-[13px]" style={{ color: theme.amberInk }}>Offline, showing saved files</Text>}
       {sections.map((section) => {
         const key = sectionNodeKey(section);
         const isOpen = expandedByNode[key] ?? !section.initiallyCollapsed;
@@ -121,13 +115,12 @@ export function CourseFiles({ courseId, color }: { courseId: string; color: stri
           <View key={section.id}>
             <Pressable
               accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => toggleNodeExpanded(courseId, key)}
-              hitSlop={6} className="flex-row items-center gap-3 py-1.5 active:opacity-60"
+              hitSlop={8} className="flex-row items-center gap-3 px-0.5 active:opacity-60"
             >
-              <Text className="flex-1 text-[14px] font-medium" numberOfLines={2} style={{ color: isOpen ? theme.textSecondary : theme.text }}>{section.title}</Text>
-              {!isOpen && <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{section.items.length}</Text>}
-              <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={15} color={theme.textSecondary} />
+              <Text className="flex-1 text-[14px] font-semibold" numberOfLines={2} style={{ color: theme.text, opacity: 0.85 }}>{section.title}</Text>
+              <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={16} color={theme.textSecondary} />
             </Pressable>
-            {isOpen && section.items.map(row)}
+            {isOpen && <View className="mt-3"><RowCard>{section.items.flatMap(rows)}</RowCard></View>}
           </View>
         );
       })}

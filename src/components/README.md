@@ -19,8 +19,7 @@ components/
 │   ├── course-edit-modal.tsx
 │   ├── attendance-note-modal.tsx
 │   ├── duty-leave-modal.tsx
-│   ├── swipeable-attendance-slot.tsx
-│   ├── swipeable-bunk-item.tsx
+│   ├── missed-class-row.tsx
 │   ├── total-absence-calendar.tsx
 │   ├── unknown-status-modal.tsx
 │   └── index.ts

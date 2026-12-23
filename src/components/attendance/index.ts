@@ -1,4 +1,3 @@
-export { SwipeableAttendanceSlot } from "./swipeable-attendance-slot";
-export { SwipeableBunkItem } from "./swipeable-bunk-item";
+export { MissedClassRow } from "./missed-class-row";
 export { TotalAbsenceCalendar } from "./total-absence-calendar";
 export { CourseCard } from "./course-card";
