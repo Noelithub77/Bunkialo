@@ -14,7 +14,7 @@ import {
 } from "@/utils/attendance-helpers";
 import { localDate } from "@/utils/clock";
 import { haptic } from "@/utils/haptics";
-import { dayLabel, monthLabel } from "@/utils/leave";
+import { dayLabel } from "@/utils/leave";
 import { missedState, startOf } from "@/utils/missed-class";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
@@ -37,15 +37,7 @@ interface TotalAbsenceCalendarProps {
   onRemovePresent?: (courseId: string, bunkId: string) => void;
 }
 
-/** "Tue 22 Dec" */
-const fullDay = (date: string, now: number) => {
-  const time = new Date(`${date}T00:00:00`).getTime();
-  return `${dayLabel(time)} ${monthLabel(time, now)}`;
-};
-const countBunks = (absences: AbsenceInfo[]) =>
-  absences.filter(({ isDutyLeave, isMarkedPresent }) => !isDutyLeave && !isMarkedPresent).length;
-
-/** Every missed class across courses, month by month. */
+/** Every missed class across courses: a month, then its bunks by day. A tapped day shows only that day. */
 export function TotalAbsenceCalendar({
   onMarkPresent,
   onMarkDL,
@@ -100,15 +92,15 @@ export function TotalAbsenceCalendar({
     [absencesByDay],
   );
 
-  const total = countBunks([...absencesByDay.values()].flat());
   const monthKey = localDate(month).slice(0, 7);
-  const inMonth = countBunks([...absencesByDay].flatMap(([date, absences]) => date.startsWith(monthKey) ? absences : []));
-  const selectedAbsences = selectedDate ? absencesByDay.get(selectedDate) ?? [] : [];
+  const days = selectedDate
+    ? absencesByDay.has(selectedDate) ? [selectedDate] : []
+    : [...absencesByDay.keys()].filter((date) => date.startsWith(monthKey)).sort((a, b) => b.localeCompare(a));
 
   return (
     <View>
       <BunkMonth
-        month={month} rings={rings} selected={selectedDate} now={now}
+        tall month={month} rings={rings} selected={selectedDate} now={now}
         onMonth={(next) => {
           haptic("selection");
           setMonth(next);
@@ -120,45 +112,36 @@ export function TotalAbsenceCalendar({
         }}
       />
 
-      {selectedDate ? (
-        <View className="mt-5">
-          <Text className="mb-1 text-[16px] font-bold" style={{ color: theme.text }}>{fullDay(selectedDate, now)}</Text>
-          {selectedAbsences.length === 0 && (
-            <Text className="py-2 text-[14px]" style={{ color: theme.textSecondary }}>No bunks</Text>
-          )}
-          {selectedAbsences.length > 0 && (
-            <View className="mt-2">
-              <RowCard>
-                {selectedAbsences.map((absence) => {
-                  const { courseId, record, bunkId, isMarkedPresent } = absence;
-                  return (
-                    <MissedClassRow
-                      key={`${courseId}-${record.sessionId}`}
-                      state={missedState(absence)} title={absence.courseName} time={startOf(absence.timeSlot)} dot={absence.courseColor}
-                      onPresent={() => onMarkPresent?.(courseId, record)}
-                      onDutyLeave={() => onMarkDL?.(courseId, record)}
-                      onUndo={() => {
-                        if (bunkId) (isMarkedPresent ? onRemovePresent : onRemoveDL)?.(courseId, bunkId);
-                      }}
-                    >
-                      {record.remarks ? <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{record.remarks}</Text> : null}
-                    </MissedClassRow>
-                  );
-                })}
-              </RowCard>
-            </View>
-          )}
-        </View>
-      ) : (
-        <View className="mt-5 flex-row gap-10">
-          {[["This month", inMonth], ["All bunks", total]].map(([label, count]) => (
-            <View key={label}>
-              <Text className="text-[26px] font-bold" style={{ color: theme.text, fontVariant: ["tabular-nums"] }}>{count}</Text>
-              <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{label}</Text>
-            </View>
-          ))}
-        </View>
-      )}
+      <View className="mt-4 gap-[18px]">
+        {days.length === 0 && (
+          <Text className="py-4 text-center text-[14px]" style={{ color: theme.textSecondary }}>{selectedDate ? "No bunks this day" : "No bunks this month"}</Text>
+        )}
+        {days.map((date) => (
+          <View key={date} className="gap-2">
+            <Text accessibilityRole="header" className="px-0.5 text-[14px] font-semibold" style={{ color: theme.text, opacity: 0.85 }}>
+              {dayLabel(new Date(`${date}T00:00:00`).getTime())}
+            </Text>
+            <RowCard>
+              {(absencesByDay.get(date) ?? []).map((absence) => {
+                const { courseId, record, bunkId, isMarkedPresent } = absence;
+                return (
+                  <MissedClassRow
+                    key={`${courseId}-${record.sessionId}`}
+                    state={missedState(absence)} title={absence.courseName} time={startOf(absence.timeSlot)} dot={absence.courseColor}
+                    onPresent={() => onMarkPresent?.(courseId, record)}
+                    onDutyLeave={() => onMarkDL?.(courseId, record)}
+                    onUndo={() => {
+                      if (bunkId) (isMarkedPresent ? onRemovePresent : onRemoveDL)?.(courseId, bunkId);
+                    }}
+                  >
+                    {record.remarks ? <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{record.remarks}</Text> : null}
+                  </MissedClassRow>
+                );
+              })}
+            </RowCard>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

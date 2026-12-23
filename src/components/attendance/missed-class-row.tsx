@@ -59,7 +59,7 @@ export function MissedClassRow({ state, title, time, dot, hasNote = false, onPre
   state: MissedState;
   title: string;
   time?: string | null;
-  /** The course colour, where a list mixes courses. */
+  /** The course colour, where a list mixes courses. It sits beside the time, under the name. */
   dot?: string;
   hasNote?: boolean;
   onPresent: () => void;
@@ -103,12 +103,19 @@ export function MissedClassRow({ state, title, time, dot, hasNote = false, onPre
             className="flex-row items-center gap-3 py-2.5 pl-3.5 pr-2"
           >
             <IconTile icon={look.icon} color={look.color} />
-            <View className="flex-1 flex-row items-center gap-2">
-              {dot && <View className="h-2 w-2 rounded-full" style={{ backgroundColor: dot }} />}
-              <Text className="shrink text-[15px] font-medium" numberOfLines={2} style={{ color: theme.text }}>{title}</Text>
-              {hasNote && !open && <Ionicons accessibilityLabel="Has a note" name="chatbubble-outline" size={13} color={theme.textSecondary} />}
+            <View className="flex-1 gap-0.5">
+              <View className="flex-row items-center gap-2">
+                <Text className="shrink text-[15px] font-medium" numberOfLines={1} style={{ color: theme.text }}>{title}</Text>
+                {hasNote && !open && <Ionicons accessibilityLabel="Has a note" name="chatbubble-outline" size={13} color={theme.textSecondary} />}
+              </View>
+              {dot && (
+                <View className="flex-row items-center gap-2">
+                  <View className="h-[7px] w-[7px] rounded-full" style={{ backgroundColor: dot }} />
+                  {time && <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{time}</Text>}
+                </View>
+              )}
             </View>
-            {time && <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{time}</Text>}
+            {time && !dot && <Text className="text-[13px]" style={{ color: theme.textSecondary }}>{time}</Text>}
             <View className="w-14 flex-row justify-end">
               {state === "missed" ? (
                 ([["chevron-back", "Mark present", present.color, onPresent], ["chevron-forward", "Mark duty leave", dutyLeave.color, onDutyLeave]] as const).map(([icon, label, color, press]) => (

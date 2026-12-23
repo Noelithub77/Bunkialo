@@ -32,13 +32,15 @@ function DayRing({ colors, strength }: { colors: string[]; strength: number }) {
 }
 
 /** One month, Monday first, with a ring around every day that has a bunk. */
-export function BunkMonth({ month, rings, strength, selected, now, onMonth, onSelect }: {
+export function BunkMonth({ month, rings, strength, tall = false, selected, now, onMonth, onSelect }: {
   /** The first day of the month shown. */
   month: Date;
   /** Slice colours for each `yyyy-MM-dd`. */
   rings: ReadonlyMap<string, string[]>;
   /** How solid the rings are, from 0 to 1. */
   strength?: number;
+  /** Roomier weeks, where the calendar leads the page. */
+  tall?: boolean;
   selected: string | null;
   now: number;
   onMonth: (month: Date) => void;
@@ -85,12 +87,13 @@ export function BunkMonth({ month, rings, strength, selected, now, onMonth, onSe
           const colors = rings.get(date);
           const isSelected = date === selected;
           const isWeekend = (blanks + day - 1) % 7 > 4;
+          const isQuiet = !isSelected && date !== today && !colors && (isWeekend || date > today);
           return (
             <Pressable
               key={day} accessibilityRole="button" accessibilityState={{ selected: isSelected }}
               accessibilityLabel={`${dateLabel(time.getTime())}${colors ? `, ${colors.length} missed` : ""}`}
               onPress={() => onSelect(date)}
-              className="h-12 items-center justify-center active:opacity-60" style={{ width: `${100 / 7}%` }}
+              className="items-center justify-center active:opacity-60" style={{ width: `${100 / 7}%`, height: tall ? 54 : 48 }}
             >
               <View className="items-center justify-center" style={{ width: SIZE, height: SIZE }}>
                 {colors && <DayRing colors={colors} strength={strength ?? (isDark ? 0.5 : 0.7)} />}
@@ -98,7 +101,7 @@ export function BunkMonth({ month, rings, strength, selected, now, onMonth, onSe
                 {isSelected && <View style={{ position: "absolute", width: 32, height: 32, borderRadius: 16, backgroundColor: Colors.accent }} />}
                 <Text
                   className={colors || date === today ? "text-[15px] font-bold" : "text-[15px]"}
-                  style={{ color: isSelected ? Colors.dark.onAmber : date === today ? theme.amberInk : colors || !isWeekend ? theme.text : theme.textSecondary, opacity: isWeekend && !colors && !isSelected && date !== today ? 0.6 : 1 }}
+                  style={{ color: isSelected ? Colors.dark.onAmber : date === today ? theme.amberInk : isQuiet ? theme.textSecondary : theme.text, opacity: isQuiet && isWeekend ? 0.6 : 1 }}
                 >
                   {day}
                 </Text>
