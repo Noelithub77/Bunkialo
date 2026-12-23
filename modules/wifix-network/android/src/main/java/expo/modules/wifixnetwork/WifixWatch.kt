@@ -126,7 +126,11 @@ class WifixReceiver : BroadcastReceiver() {
 
 class SignInWork(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
   override fun doWork(): Result {
-    val status = Wifix.signIn(applicationContext, byHand = false)
+    var status: WifiStatus
+    var looks = 0
+    // The portal can end the session while Android still settles, and no event would tell.
+    do status = Wifix.signIn(applicationContext, byHand = false)
+    while (status.state == WifiState.ONLINE && !settled() && ++looks < 4 && !isStopped)
     if (isStopped) return Result.success()
     return when {
       status.state == WifiState.NO_WIFI || status.state == WifiState.ONLINE && settled() -> {
@@ -142,10 +146,10 @@ class SignInWork(context: Context, parameters: WorkerParameters) : Worker(contex
 
   /** Android checks Wi-Fi again after a report. Until it is done it would still call the Wi-Fi captive. */
   private fun settled(): Boolean {
-    repeat(40) {
+    repeat(30) {
       if (WifiLink.find(applicationContext)?.captive != true) return true
       if (isStopped) return false
-      Thread.sleep(250)
+      Thread.sleep(100)
     }
     return false
   }

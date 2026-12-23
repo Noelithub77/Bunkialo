@@ -101,13 +101,14 @@ internal object Wifix {
     }
 
     store.signedInAt = System.currentTimeMillis()
-    remember(context, store, link, accepted.keepalive?.let { path -> openKeepalive(link, path) })
+    val session = workers.submit<Session?> { accepted.keepalive?.let { path -> openKeepalive(link, path) } }
     var after = look(link, store)
     for (waitMs in listOf(500L, 1000L, 2000L)) {
       if (after.state == WifiState.ONLINE) break
       Thread.sleep(waitMs)
       after = look(link, store)
     }
+    remember(context, store, link, session.get())
     if (after.state == WifiState.ONLINE) store.log("Signed in to campus Wi-Fi in ${(System.nanoTime() - started) / 1_000_000} ms", "success")
     else store.log("The portal accepted the sign-in, but the internet does not answer yet", "error")
     return after
@@ -236,6 +237,6 @@ internal object Wifix {
   private fun describe(error: Throwable) = "${error.javaClass.simpleName}: ${error.message}".take(200)
 
   private const val LOOK_MS = 4000L
-  private const val SPARE_AFTER_MS = 600L
+  private const val SPARE_AFTER_MS = 300L
   private val PROBES = listOf("connectivitycheck.gstatic.com", "cp.cloudflare.com")
 }

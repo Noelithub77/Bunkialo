@@ -135,8 +135,8 @@ internal class WifiLink private constructor(private val manager: ConnectivityMan
     val denied = mutableSetOf<InetAddress>()
     DatagramSocket().use { socket ->
       network.bindSocket(socket)
-      // One lost packet is common on busy Wi-Fi, so the question goes out three times.
-      for (waitMs in listOf(700, 1000, 1500)) {
+      // One lost packet is common on busy Wi-Fi, so the question goes out again soon.
+      for (waitMs in listOf(250, 500, 1000, 1500)) {
         servers.filter { it !in denied }.forEach { server ->
           runCatching { socket.send(DatagramPacket(query, query.size, server, 53)) }
         }
