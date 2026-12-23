@@ -6,9 +6,8 @@ export const Colors = {
   black: "#000000",
   white: "#FFFFFF",
 
-  // Global accent
-  accent: "#FFAB00",
-  yellow: "#FFD45A",
+  // The one yellow, the same as the switches in Settings.
+  accent: "#FFC562",
 
   // Gray scale - premium tones
   gray: {
@@ -60,6 +59,7 @@ export const Colors = {
     group: "#F4EFE7",
     amberInk: "#844800",
     amberSoft: "#FFE9BF",
+    onAmber: "#844800",
     dangerInk: "#AD2525",
     text: "#171717",
     textSecondary: "#525252",
@@ -77,7 +77,8 @@ export const Colors = {
     sheetBorder: "#292929",
     group: "#000000",
     amberInk: "#FFC562",
-    amberSoft: "#301F06",
+    amberSoft: "#FFC562",
+    onAmber: "#1A1100",
     dangerInk: "#FF9993",
     text: "#FAFAFA",
     textSecondary: "#A3A3A3",
@@ -94,7 +95,7 @@ export const Colors = {
 
 // Gradient presets for LinearGradient
 export const Gradients = {
-  accent: ["#FFC94D", "#FF9800"] as const,
+  accent: ["#FFD48A", "#FFC562"] as const,
   graphite: ["#2C2C2C", "#121212"] as const,
   dark: {
     card: ["#171717", "#0A0A0A"],

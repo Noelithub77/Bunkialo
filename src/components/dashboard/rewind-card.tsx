@@ -28,7 +28,7 @@ function Offer({ now, termId }: { now: Date; termId: string }) {
       onPress={() => router.push("/rewind")}
       className="mb-2.5 active:opacity-80"
     >
-      <RiseCard color={Colors.accent} className="flex-row items-center gap-3 p-3.5">
+      <RiseCard color={null} className="flex-row items-center gap-3 p-3.5">
         <View className="flex-1">
           <Text className="text-[19px] font-bold leading-[22px]" style={{ color: theme.text, letterSpacing: -0.3 }}>Bunkialo Rewind</Text>
           <Text className="mt-1 text-[12.5px] font-medium" style={{ color: theme.textSecondary }}>{rewind.term.shortTitle}</Text>

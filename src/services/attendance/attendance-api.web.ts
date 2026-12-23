@@ -19,7 +19,7 @@ import {
 } from "./attendance-schemas";
 import { getErrorMessage } from "@/utils/error-details";
 
-const attendanceClient = axios.create({
+export const attendanceClient = axios.create({
   baseURL: "/api/attendance",
   headers: {
     Accept: "application/json",

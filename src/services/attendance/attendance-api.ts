@@ -29,7 +29,7 @@ import {
 } from "./attendance-schemas";
 import { getErrorMessage } from "@/utils/error-details";
 
-const attendanceClient = axios.create({
+export const attendanceClient = axios.create({
   baseURL: ATTENDANCE_PORTAL_URL,
   timeout: 15_000,
   headers: {

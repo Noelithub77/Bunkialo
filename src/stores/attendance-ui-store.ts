@@ -16,17 +16,11 @@ export type ModalState =
       type: "bunk-transfer";
       scope: "duty-leave" | "all-bunks";
     }
-  | { type: "unknown-status" }
   | { type: "confirm-remove-dl"; courseId: string; bunkId: string }
   | { type: "confirm-remove-present"; courseId: string; bunkId: string }
-  | {
-      type: "confirm-unknown-absent";
-      courseId: string;
-      record: AttendanceRecord;
-    }
   | null;
 
-export type TabType = "absences" | "courses";
+export type TabType = "absences" | "courses" | "leave";
 
 interface AttendanceUIState {
   activeTab: TabType;

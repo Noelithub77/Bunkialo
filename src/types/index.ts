@@ -20,6 +20,7 @@ export * from "./dashboard";
 export * from "./desktop";
 export * from "./faculty";
 export * from "./gpa";
+export * from "./leave";
 export * from "./lms";
 export * from "./lms-download";
 export * from "./login";

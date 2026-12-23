@@ -1,8 +1,10 @@
 import { haptic } from "@/utils/haptics";
+import { CourseCardHeader } from "@/components/attendance/course-card-header";
 import { AttendanceGrid, type GridCell } from "@/components/attendance/attendance-grid";
 import { SkipForecast } from "@/components/attendance/skip-forecast";
 import { SwipeableBunkItem } from "@/components/attendance/swipeable-bunk-item";
 import { Toast } from "@/components/shared/ui/molecules/toast";
+import { CardGlow } from "@/components/ui/card-glow";
 import { CalendarTheme, Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { filterPastBunks, selectCourseStats } from "@/stores/bunk-store";
@@ -37,20 +39,13 @@ interface UnifiedCourseCardProps {
   onMarkPresent: (bunkId: string) => void;
   onRemovePresent: (bunkId: string) => void;
   onUpdateNote: (bunkId: string, note: string) => void;
-  onShowUnknown: (courseId: string) => void;
 }
-
-// 80% threshold
-const getPercentageColor = (percentage: number) =>
-  percentage >= 80 ? Colors.status.success : Colors.status.danger;
 
 const getCurrentBufferColor = (buffer: number): string => {
   if (buffer > 0) return Colors.status.success;
   if (buffer < 0) return Colors.status.danger;
   return Colors.status.warning;
 };
-
-const formatMetric = (value: number): string => value.toString();
 
 const MONTH_TO_NUMBER: Record<string, string> = {
   jan: "01",
@@ -233,7 +228,6 @@ export function UnifiedCourseCard({
   onMarkPresent,
   onRemovePresent,
   onUpdateNote,
-  onShowUnknown,
 }: UnifiedCourseCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -283,8 +277,7 @@ export function UnifiedCourseCard({
     () => summarizeAttendance(pastRecords, pastBunks),
     [pastRecords, pastBunks],
   );
-  const { totalSessions, attended, unknownCount, percentage } = summary;
-  const percentageColor = getPercentageColor(percentage);
+  const { totalSessions, attended, percentage } = summary;
 
   // bunk stats
   const stats = bunkData
@@ -319,14 +312,6 @@ export function UnifiedCourseCard({
   const currentBuffer = stats?.bufferTo80Now ?? null;
   const hasCurrentBuffer = currentBuffer !== null;
   const showingFullSemMetric = !hasCurrentBuffer || showFullSemMetric;
-  const currentMetricDisplay =
-    hasCurrentBuffer && currentBuffer !== null
-      ? formatMetric(currentBuffer)
-      : heuristicBunksLeft.toString();
-  const heuristicMetricDisplay = heuristicBunksLeft.toString();
-  const metricDisplay = showingFullSemMetric
-    ? heuristicMetricDisplay
-    : currentMetricDisplay;
   const currentMetricColor = !isConfigured
     ? theme.textSecondary
     : hasCurrentBuffer && currentBuffer !== null
@@ -346,8 +331,13 @@ export function UnifiedCourseCard({
   const metricColor = showingFullSemMetric
     ? heuristicMetricColor
     : currentMetricColor;
-  const metricCaption = showingFullSemMetric ? "full sem" : "from 80%";
-  const metricMinWidth = 92;
+  const metric = isConfigured
+    ? {
+        value: showingFullSemMetric ? heuristicBunksLeft : currentBuffer,
+        caption: showingFullSemMetric ? "full sem" : "from 80%",
+        color: metricColor,
+      }
+    : null;
 
   // calendar data - duty leave dates only
   const markedDates = useMemo(
@@ -395,216 +385,26 @@ export function UnifiedCourseCard({
     });
   };
 
-  // for custom courses with no bunks yet, still show the card
-  if (!isCustomCourse && pastRecords.length === 0 && pastBunks.length === 0) {
-    return (
-      <View className="overflow-hidden rounded-2xl border p-4" style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
-        <View className="flex-row items-start justify-between">
-          <View className="flex-1">
-            <Text
-              className="text-base font-semibold"
-              style={{ color: theme.text }}
-              numberOfLines={2}
-            >
-              {courseAlias}
-            </Text>
-          </View>
-          <Text className="text-sm" style={{ color: theme.textSecondary }}>
-            No data
-          </Text>
-        </View>
-      </View>
-    );
-  }
+  const links = [
+    { label: "Add bunk", icon: "add", onPress: onAddBunk },
+    ...(course?.lmsCourseId ? [{ label: "Materials", icon: "folder-open-outline", onPress: handleOpenResources } as const] : []),
+    ...(course?.attendanceCourseId ? [{ label: "Portal", icon: "open-outline", onPress: handleOpenAttendancePortal } as const] : []),
+  ] as const;
 
   return (
-    <View className="overflow-hidden rounded-2xl border p-4" style={{ backgroundColor: theme.surface, borderColor: theme.border }}>
-      <View className="relative">
-        {courseColor && (
-          <View
-            className="absolute bottom-0 left-0 top-0 w-[6px] rounded-l-md"
-            style={{ backgroundColor: courseColor }}
-          />
-        )}
-        <Pressable
-          onPress={handleCardPress}
-          className="pl-4"
-          style={isEditMode ? { opacity: 0.85 } : undefined}
-        >
-          <View className="flex-row items-start justify-between gap-4">
-            <View className="flex-1">
-              <Text
-                className="text-base font-semibold"
-                style={{ color: theme.text }}
-                numberOfLines={2}
-              >
-                {courseAlias}
-              </Text>
-              <View className="mt-1 flex-row items-center gap-2">
-                {isCustomCourse ? (
-                  <View className="flex-row items-center gap-2">
-                    <View
-                      className="rounded px-1.5 py-[2px]"
-                      style={{ backgroundColor: `${Colors.status.success}20` }}
-                    >
-                      <Text
-                        className="text-[10px] font-semibold"
-                        style={{ color: Colors.status.success }}
-                      >
-                        Custom
-                      </Text>
-                    </View>
-                  </View>
-                ) : (
-                  <>
-                    <Text
-                      className="text-sm"
-                      style={{ color: theme.textSecondary }}
-                    >
-                      {attended} / {totalSessions} sessions
-                      <Text
-                        className="text-xs font-medium"
-                        style={{ color: percentageColor }}
-                      >
-                        {" "}
-                        ({percentage}%)
-                      </Text>
-                    </Text>
-                    {unknownCount > 0 && course && (
-                      <Pressable
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          onShowUnknown(course.courseId);
-                        }}
-                        className="flex-row items-center gap-1"
-                      >
-                        <Ionicons
-                          name="help"
-                          size={10}
-                          color={Colors.status.unknown}
-                        />
-                        <Text
-                          className="text-xs font-semibold"
-                          style={{ color: Colors.status.unknown }}
-                        >
-                          {unknownCount}
-                        </Text>
-                      </Pressable>
-                    )}
-                  </>
-                )}
-              </View>
-            </View>
-
-            <View className="flex-row items-start gap-2">
-              {!isCustomCourse && course?.lmsCourseId && (
-                <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    handleOpenResources();
-                  }}
-                  className="p-2"
-                >
-                  <Ionicons
-                    name="git-network-outline"
-                    size={18}
-                    color={theme.textSecondary}
-                  />
-                </Pressable>
-              )}
-
-              {!isCustomCourse && course?.attendanceCourseId && (
-                <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    handleOpenAttendancePortal();
-                  }}
-                  className="p-2"
-                >
-                  <Ionicons
-                    name="open-outline"
-                    size={18}
-                    color={theme.textSecondary}
-                  />
-                </Pressable>
-              )}
-
-              {isConfigured ? (
-                <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    handleMetricPress();
-                  }}
-                  className="items-center justify-center rounded-2xl px-3 py-2"
-                  style={{
-                    minWidth: metricMinWidth,
-                    backgroundColor: `${metricColor}12`,
-                  }}
-                >
-                  <View className="items-center">
-                    <Text
-                      className="text-[28px] font-bold leading-7"
-                      style={{ color: metricColor }}
-                    >
-                      {metricDisplay}
-                    </Text>
-                    <Text
-                      className="mt-0.5 text-[9px] font-semibold tracking-[0.8px]"
-                      style={{ color: theme.textSecondary }}
-                    >
-                      {metricCaption}
-                    </Text>
-                  </View>
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    onEdit();
-                  }}
-                  className="flex-row items-center gap-1 rounded-sm border px-2 py-1"
-                  style={{ borderColor: Colors.status.warning }}
-                >
-                  <Ionicons
-                    name="settings-outline"
-                    size={14}
-                    color={Colors.status.warning}
-                  />
-                  <Text
-                    className="text-xs font-medium"
-                    style={{ color: Colors.status.warning }}
-                  >
-                    Setup
-                  </Text>
-                </Pressable>
-              )}
-
-              {!isEditMode && (
-                <View
-                  className="mt-1 h-9 w-9 items-center justify-center rounded-full"
-                  style={{
-                    backgroundColor: `${theme.textSecondary}10`,
-                    borderWidth: 1,
-                    borderColor: `${theme.textSecondary}10`,
-                  }}
-                >
-                  <Ionicons
-                    name={expanded ? "chevron-up" : "chevron-down"}
-                    size={16}
-                    color={theme.textSecondary}
-                  />
-                </View>
-              )}
-            </View>
-          </View>
-        </Pressable>
-      </View>
-      {expanded && (
-        <View className="mt-4 pl-4">
-          <View
-            className="mb-4 h-px"
-            style={{ backgroundColor: theme.border }}
-          />
+    <View
+      className="overflow-hidden rounded-[20px] border"
+      style={{ backgroundColor: theme.background, borderColor: theme.border, borderLeftWidth: 3, borderLeftColor: courseColor ?? theme.border }}
+    >
+      {isDark && courseColor ? <CardGlow color={courseColor} muted /> : null}
+      <CourseCardHeader
+        name={courseAlias} custom={isCustomCourse} attended={attended} total={totalSessions} percent={percentage}
+        metric={metric} editing={isEditMode} expanded={expanded}
+        onPress={handleCardPress} onMetric={handleMetricPress} onSetup={onEdit}
+      />
+      {expanded && !isEditMode && (
+        <View className="px-4 pb-4">
+          <View className="mb-4 h-px" style={{ backgroundColor: theme.border }} />
 
           {totalSessions > 0 && <SkipForecast attended={attended} total={totalSessions} />}
 
@@ -656,78 +456,30 @@ export function UnifiedCourseCard({
 
           {selectedDate && displayedBunks.length === 0 && (
             <Text
-              className="mt-2 text-[12px] text-center"
+              className="mt-2 text-center text-[13px]"
               style={{ color: theme.textSecondary }}
             >
-              No bunks on selected date
+              No bunks on this day
             </Text>
           )}
 
-          <View className="mt-4 flex-row gap-2">
-            <Pressable
-              onPress={onAddBunk}
-              className="flex-1 flex-row items-center justify-center gap-1.5 border border-dashed rounded-sm py-2"
-              style={{ borderColor: theme.border }}
-            >
-              <Ionicons
-                name="add-circle-outline"
-                size={16}
-                color={theme.textSecondary}
-              />
-              <Text className="text-sm" style={{ color: theme.textSecondary }}>
-                Add Bunk
-              </Text>
-            </Pressable>
-          </View>
-
-          {displayedBunks.length > 0 && (
-            <Text
-              className="mt-2 text-[10px] text-center opacity-60"
-              style={{ color: theme.textSecondary }}
-            >
-              {selectedDate
-                ? "Showing bunks for selected date"
-                : "Swipe left = Present · Swipe right = DL"}
+          {displayedBunks.length > 0 && !selectedDate && (
+            <Text className="mt-2 text-center text-[11px]" style={{ color: theme.textSecondary }}>
+              Swipe left for present, right for duty leave
             </Text>
           )}
 
-          <View className="mt-4 flex-row items-center justify-center gap-4 pt-2">
-            <View className="flex-row items-center gap-1">
-              <View
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: Colors.status.danger }}
-              />
-              <Text
-                className="text-[10px]"
-                style={{ color: theme.textSecondary }}
+          <View className="mt-4 flex-row flex-wrap gap-2">
+            {links.map(({ label, icon, onPress }) => (
+              <Pressable
+                key={label} accessibilityRole="button" onPress={onPress}
+                className="h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-full border px-3 active:opacity-60"
+                style={{ borderColor: theme.border }}
               >
-                A
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-1">
-              <View
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: Colors.status.unknown }}
-              />
-              <Text
-                className="text-[10px]"
-                style={{ color: theme.textSecondary }}
-              >
-                ?
-              </Text>
-            </View>
-            <View className="flex-row items-center gap-1">
-              <View
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: Colors.status.info }}
-              />
-              <Text
-                className="text-[10px]"
-                style={{ color: theme.textSecondary }}
-              >
-                DL
-              </Text>
-            </View>
+                <Ionicons name={icon} size={16} color={theme.textSecondary} />
+                <Text className="text-[13px] font-semibold" style={{ color: theme.text }}>{label}</Text>
+              </Pressable>
+            ))}
           </View>
         </View>
       )}

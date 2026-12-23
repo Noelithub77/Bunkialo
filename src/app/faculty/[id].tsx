@@ -243,10 +243,10 @@ export default function FacultyDetailScreen() {
                         className="h-11 flex-row items-center gap-2 rounded-2xl px-4 active:opacity-70"
                         style={{ backgroundColor: theme.amberSoft }}
                       >
-                        <Text className="text-[15px] font-semibold" style={{ color: theme.amberInk }}>
+                        <Text className="text-[15px] font-semibold" style={{ color: theme.onAmber }}>
                           {cabin.tag}
                         </Text>
-                        <Ionicons name="navigate" size={15} color={theme.amberInk} />
+                        <Ionicons name="navigate" size={15} color={theme.onAmber} />
                       </Pressable>
                     ))}
                   </View>

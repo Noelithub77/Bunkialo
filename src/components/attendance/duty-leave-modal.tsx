@@ -1,101 +1,73 @@
 import { PopupSheet } from "@/components/ui/popup-sheet";
-import { View, Text, Pressable, FlatList } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { DutyLeaveInfo } from "@/types";
+import { getBunkDay } from "@/utils/duty-leave-days";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { FlatList, Pressable, Text, View } from "react-native";
 
-interface DutyLeaveModalProps {
-  visible: boolean;
+/** The day as a small calendar page. */
+function DayTile({ date }: { date: string }) {
+  const dark = useColorScheme() === "dark";
+  const theme = dark ? Colors.dark : Colors.light;
+  const [year, month, day] = date.split("-").map(Number);
+  const at = new Date(year, month - 1, day);
+  const ink = dark ? "#8AB8FF" : "#1D4ED8";
+  return (
+    <View className="w-[52px] items-center rounded-2xl border py-1.5" style={{ borderColor: Colors.status.info + "66" }}>
+      <Text className="text-[11px] font-semibold" style={{ color: ink }}>{at.toLocaleDateString("en-US", { month: "short" })}</Text>
+      <Text className="text-[20px] font-bold leading-[24px]" style={{ color: theme.text }}>{day}</Text>
+      <Text className="text-[11px]" style={{ color: theme.textSecondary }}>{at.toLocaleDateString("en-US", { weekday: "short" })}</Text>
+    </View>
+  );
+}
+
+export function DutyLeaveModal({ dutyLeaves, onClose, onRemove }: {
   dutyLeaves: DutyLeaveInfo[];
   onClose: () => void;
   onRemove: (courseId: string, bunkId: string) => void;
-}
-
-// parse date for display
-const formatDate = (dateStr: string): string => {
-  const match = dateStr.match(/(\w{3})\s+(\d{1,2})\s+(\w{3})/);
-  if (match) return `${match[2]} ${match[3]}`;
-  return dateStr.slice(0, 15);
-};
-
-export function DutyLeaveModal({
-  visible,
-  dutyLeaves,
-  onClose,
-  onRemove,
-}: DutyLeaveModalProps) {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
-
-  const renderItem = ({ item }: { item: DutyLeaveInfo }) => (
-    <View className="flex-row items-center border-b py-2" style={{ borderBottomColor: theme.border }}>
-      <View className="flex-1 gap-0.5">
-        <Text
-          className="text-[14px] font-medium"
-          style={{ color: theme.text }}
-          numberOfLines={1}
-        >
-          {item.courseName}
-        </Text>
-        <View className="flex-row gap-2">
-          <Text className="text-[12px]" style={{ color: theme.textSecondary }}>
-            {formatDate(item.date)}
-          </Text>
-          <Text className="text-[12px]" style={{ color: theme.textSecondary }}>
-            {item.timeSlot ?? "Full day"}
-          </Text>
-        </View>
-        {item.note && (
-          <Text
-            className="mt-0.5 text-[11px] italic"
-            style={{ color: theme.textSecondary }}
-            numberOfLines={2}
-          >
-            {item.note}
-          </Text>
-        )}
-      </View>
-      <Pressable
-        onPress={() => onRemove(item.courseId, item.bunkId)}
-        hitSlop={8}
-        className="p-1"
-      >
-        <Ionicons name="close-circle" size={22} color={Colors.status.danger} />
-      </Pressable>
-    </View>
-  );
-
-  const renderEmpty = () => (
-    <View className="items-center gap-2 py-8">
-      <Ionicons
-        name="checkmark-circle-outline"
-        size={48}
-        color={theme.textSecondary}
-      />
-      <Text className="text-[14px]" style={{ color: theme.textSecondary }}>
-        No duty leaves marked
-      </Text>
-    </View>
-  );
-
+}) {
+  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   return (
-    <PopupSheet visible={visible} onClose={onClose} title="Duty leave" icon="briefcase-outline">
-      {/* count */}
-      <Text className="mb-4 mt-1 text-[12px]" style={{ color: theme.textSecondary }}>
-        {dutyLeaves.length} duty leave{dutyLeaves.length !== 1 ? "s" : ""}{" "}
-        across all courses
-      </Text>
-
-      {/* list */}
+    <PopupSheet title="Duty leave" onClose={onClose}>
       <FlatList
         data={dutyLeaves}
         keyExtractor={(item) => `${item.courseId}-${item.bunkId}`}
-        renderItem={renderItem}
-        ListEmptyComponent={renderEmpty}
         className="flex-grow-0"
-        contentContainerClassName={dutyLeaves.length === 0 ? "flex-1" : ""}
+        showsVerticalScrollIndicator={false}
+        ItemSeparatorComponent={() => <View className="my-3 h-px" style={{ backgroundColor: theme.border }} />}
+        ListEmptyComponent={
+          <View className="items-center gap-2 py-8">
+            <Ionicons name="briefcase-outline" size={36} color={theme.textSecondary} />
+            <Text className="text-[16px] font-semibold" style={{ color: theme.text }}>No duty leave yet</Text>
+            <Text className="text-center text-[13px]" style={{ color: theme.textSecondary }}>Open a course and swipe a bunk right to mark it.</Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View className="flex-row items-center gap-3.5">
+            <DayTile date={getBunkDay(item) ?? item.date} />
+            <View className="flex-1 gap-1.5">
+              {item.note ? <Text className="text-[15px] font-semibold" numberOfLines={2} style={{ color: theme.text }}>{item.note}</Text> : null}
+              <View className="flex-row flex-wrap gap-1.5">
+                {item.courseName.split(", ").map((name) => (
+                  <Text
+                    key={name} numberOfLines={1} className="max-w-full rounded-full border px-2.5 py-1 text-[12px] font-medium"
+                    style={{ borderColor: theme.border, color: item.note ? theme.textSecondary : theme.text }}
+                  >
+                    {name}
+                  </Text>
+                ))}
+              </View>
+            </View>
+            <Pressable
+              accessibilityRole="button" accessibilityLabel="Remove duty leave" hitSlop={4}
+              onPress={() => onRemove(item.courseId, item.bunkId)}
+              className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
+            >
+              <Ionicons name="trash-outline" size={18} color={theme.textSecondary} />
+            </Pressable>
+          </View>
+        )}
       />
     </PopupSheet>
   );

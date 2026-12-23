@@ -16,7 +16,6 @@ export const useBunkActions = () => {
     removeDutyLeave,
     markAsPresent,
     removePresenceCorrection,
-    removeBunk,
     updateBunkNote,
   } = useBunkStore();
 
@@ -34,94 +33,17 @@ export const useBunkActions = () => {
     [bunkCourses],
   );
 
-  // unknown defaults to present; confirming present stores an explicit override
-  const applyUnknownPresent = useCallback(
-    (courseId: string, record: AttendanceRecord) => {
-      const existingBunk = findMatchingBunk(courseId, record);
-      if (existingBunk) {
-        if (existingBunk.isMarkedPresent) return;
-        markAsPresent(courseId, existingBunk.id, "");
-      } else {
-        addBunk(courseId, {
-          date: record.date,
-          description: record.description,
-          timeSlot: parseTimeSlot(record.date),
-          note: "",
-          isDutyLeave: false,
-          dutyLeaveNote: "",
-          isMarkedPresent: true,
-          presenceNote: "",
-        });
-      }
-
-      haptic("success");
-    },
-    [addBunk, findMatchingBunk, markAsPresent],
-  );
-
-  // apply unknown as absent
-  const applyUnknownAbsent = useCallback(
-    (courseId: string, record: AttendanceRecord) => {
-      const existingBunk = findMatchingBunk(courseId, record);
-      if (existingBunk) {
-        if (existingBunk.isMarkedPresent) {
-          removePresenceCorrection(courseId, existingBunk.id);
-          haptic("success");
-        }
-        return;
-      }
-      // Only add a bunk if there wasn't one already
-      addBunk(courseId, {
-        date: record.date,
-        description: record.description,
-        timeSlot: parseTimeSlot(record.date),
-        note: "",
-        isDutyLeave: false,
-        dutyLeaveNote: "",
-        isMarkedPresent: false,
-        presenceNote: "",
-      });
-      haptic("success");
-    },
-    [addBunk, findMatchingBunk, removePresenceCorrection],
-  );
-
-  // revert unknown status
-  const handleRevertUnknown = useCallback(
-    (courseId: string, record: AttendanceRecord) => {
-      const existingBunk = findMatchingBunk(courseId, record);
-      if (!existingBunk) return;
-      if (existingBunk.source === "user") {
-        removeBunk(courseId, existingBunk.id);
-      } else if (existingBunk.isMarkedPresent) {
-        removePresenceCorrection(courseId, existingBunk.id);
-      } else {
-        return;
-      }
-      haptic("success");
-    },
-    [findMatchingBunk, removeBunk, removePresenceCorrection],
-  );
-
   // handlers for All Bunks tab
   const handleMarkPresentAbsences = useCallback(
     (courseId: string, record: AttendanceRecord) => {
-      if (record.status === "Unknown") {
-        applyUnknownPresent(courseId, record);
-      } else {
-        openModal({ type: "presence-input", courseId, record });
-      }
+      openModal({ type: "presence-input", courseId, record });
     },
-    [applyUnknownPresent, openModal],
+    [openModal],
   );
 
   const handleMarkDLAbsences = useCallback(
     (courseId: string, record: AttendanceRecord) => {
-      if (record.status === "Unknown") {
-        openModal({ type: "confirm-unknown-absent", courseId, record });
-      } else {
-        openModal({ type: "dl-input", courseId, record });
-      }
+      openModal({ type: "dl-input", courseId, record });
     },
     [openModal],
   );
@@ -243,19 +165,8 @@ export const useBunkActions = () => {
     [closeModal, removePresenceCorrection],
   );
 
-  const handleConfirmUnknownAbsent = useCallback(
-    (courseId: string, record: AttendanceRecord) => {
-      applyUnknownAbsent(courseId, record);
-      closeModal();
-    },
-    [applyUnknownAbsent, closeModal],
-  );
-
   return {
     findMatchingBunk,
-    applyUnknownPresent,
-    applyUnknownAbsent,
-    handleRevertUnknown,
     handleMarkPresentAbsences,
     handleMarkDLAbsences,
     handleConfirmPresentAbsences,
@@ -266,7 +177,6 @@ export const useBunkActions = () => {
     handleConfirmPresenceCourses,
     handleConfirmRemoveDL,
     handleConfirmRemovePresent,
-    handleConfirmUnknownAbsent,
     updateBunkNote,
   };
 };

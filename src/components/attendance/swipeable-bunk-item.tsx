@@ -23,7 +23,6 @@ const formatDate = (dateStr: string): string => {
 
 interface SwipeableBunkItemProps {
   bunk: BunkRecord;
-  isUnknown?: boolean;
   attendanceModuleId: string | null;
   onMarkDL: () => void;
   onRemoveDL: () => void;
@@ -36,7 +35,6 @@ const ACTION_OPACITY_THRESHOLD = 20;
 
 export function SwipeableBunkItem({
   bunk,
-  isUnknown = false,
   attendanceModuleId,
   onMarkDL,
   onRemoveDL,
@@ -62,8 +60,8 @@ export function SwipeableBunkItem({
   const { translateX, panGesture } = useRowSwipe({
     width: 80,
     threshold: 80,
-    onLeft: !isUnknown && bunk.isMarkedPresent ? onRemovePresent : onMarkPresent,
-    onRight: !isUnknown && bunk.isDutyLeave ? onRemoveDL : onMarkDL,
+    onLeft: bunk.isMarkedPresent ? onRemovePresent : onMarkPresent,
+    onRight: bunk.isDutyLeave ? onRemoveDL : onMarkDL,
   });
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -86,7 +84,6 @@ export function SwipeableBunkItem({
   const isPresent = bunk.isMarkedPresent;
   const isDL = bunk.isDutyLeave;
   const itemOpacity = isPresent ? 0.5 : 1;
-  const rightHintColor = isUnknown ? Colors.status.danger : Colors.status.info;
 
   return (
     <View className="border-b" style={{ borderBottomColor: theme.border }}>
@@ -114,7 +111,7 @@ export function SwipeableBunkItem({
         </View>
       </Animated.View>
 
-      {/* right action (DL or Absent for unknown) - revealed on swipe right */}
+      {/* right action (duty leave) - revealed on swipe right */}
       <Animated.View
         className="absolute inset-y-0 left-0 w-20 justify-center pl-2"
         style={rightActionStyle}
@@ -122,20 +119,16 @@ export function SwipeableBunkItem({
         <View
           className="flex-row items-center justify-center gap-2 rounded-full px-3 py-2"
           style={{
-            backgroundColor: isUnknown
-              ? Colors.status.danger
-              : isDL
-                ? Colors.gray[600]
-                : Colors.status.info,
+            backgroundColor: isDL ? Colors.gray[600] : Colors.status.info,
           }}
         >
           <Ionicons
-            name={isUnknown ? "close-circle" : isDL ? "close" : "briefcase"}
+            name={isDL ? "close" : "briefcase"}
             size={20}
             color={Colors.white}
           />
           <Text className="text-xs font-semibold text-white">
-            {isUnknown ? "Absent" : isDL ? "Undo" : "DL"}
+            {isDL ? "Undo" : "DL"}
           </Text>
         </View>
       </Animated.View>
@@ -147,19 +140,17 @@ export function SwipeableBunkItem({
           style={[{ backgroundColor: theme.background }, animatedStyle]}
         >
           <Pressable
-            onPress={() => {
-              if (!isUnknown) setShowNote(!showNote);
-            }}
+            onPress={() => setShowNote(!showNote)}
             style={{ opacity: itemOpacity }}
           >
             <View className="flex-row items-center gap-3">
               <View
-                accessibilityLabel={isPresent ? "Present" : isDL ? "Duty leave" : isUnknown ? "Unknown" : "Absent"}
+                accessibilityLabel={isPresent ? "Present" : isDL ? "Duty leave" : "Absent"}
                 className="rounded-full px-2 py-0.5"
-                style={{ backgroundColor: isPresent ? Colors.status.success : isDL ? Colors.status.info : isUnknown ? Colors.status.warning : Colors.status.danger }}
+                style={{ backgroundColor: isPresent ? Colors.status.success : isDL ? Colors.status.info : Colors.status.danger }}
               >
                 <Text className="text-[10px] font-semibold text-white">
-                  {isPresent ? "Present" : isDL ? "DL" : isUnknown ? "Unknown" : "Abs"}
+                  {isPresent ? "Present" : isDL ? "DL" : "Absent"}
                 </Text>
               </View>
 
@@ -203,7 +194,7 @@ export function SwipeableBunkItem({
                 )}
 
               {/* Open in LMS button */}
-              {attendanceModuleId && !isUnknown && (
+              {attendanceModuleId && (
                 <Pressable
                   onPress={(e) => {
                     e.stopPropagation();
@@ -231,7 +222,7 @@ export function SwipeableBunkItem({
                   <Ionicons
                     name="chevron-forward"
                     size={12}
-                    color={rightHintColor}
+                    color={Colors.status.info}
                   />
                 </View>
               )}
@@ -239,7 +230,7 @@ export function SwipeableBunkItem({
           </Pressable>
 
           {/* expanded note section */}
-          {showNote && !isUnknown && (
+          {showNote && (
             <View className="mt-3 gap-2">
               {isPresent && bunk.presenceNote && (
                 <Text

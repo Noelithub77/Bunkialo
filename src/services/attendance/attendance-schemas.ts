@@ -13,12 +13,12 @@ type SafeParseResult<T> =
   | { success: true; data: T }
   | { success: false; error: Error };
 
-interface Parser<T> {
+export interface Parser<T> {
   parse: (value: unknown) => T;
   safeParse: (value: unknown) => SafeParseResult<T>;
 }
 
-const makeParser = <T>(parse: (value: unknown) => T): Parser<T> => ({
+export const makeParser = <T>(parse: (value: unknown) => T): Parser<T> => ({
   parse,
   safeParse(value) {
     try {
@@ -32,14 +32,14 @@ const makeParser = <T>(parse: (value: unknown) => T): Parser<T> => ({
   },
 });
 
-const expectRecord = (value: unknown, label: string): Record<string, unknown> => {
+export const expectRecord = (value: unknown, label: string): Record<string, unknown> => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error(`Expected object for ${label}`);
   }
   return value as Record<string, unknown>;
 };
 
-const expectString = (value: unknown, label: string): string => {
+export const expectString = (value: unknown, label: string): string => {
   if (typeof value !== "string") {
     throw new Error(`Expected string for ${label}`);
   }
@@ -65,7 +65,7 @@ const expectOptionalBoolean = (
   return value;
 };
 
-const expectNullableText = (value: unknown, label: string): string | null => {
+export const expectNullableText = (value: unknown, label: string): string | null => {
   if (value === null || value === undefined) return null;
   return expectString(value, label);
 };
@@ -76,7 +76,7 @@ const expectIdString = (value: unknown, label: string): string => {
   throw new Error(`Expected string or number for ${label}`);
 };
 
-const expectNumeric = (value: unknown, label: string): number => {
+export const expectNumeric = (value: unknown, label: string): number => {
   const num = Number(value);
   if (!Number.isFinite(num)) {
     throw new Error(`Expected finite number for ${label}`);

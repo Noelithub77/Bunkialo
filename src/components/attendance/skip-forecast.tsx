@@ -2,13 +2,12 @@ import { Ring } from "@/components/ui/ring";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
-import { percentAfterSkipping, REQUIRED_PERCENT, skipsLeft } from "@/utils/skip-forecast";
+import { percentAfterSkipping, REQUIRED_PERCENT, SAFE_PERCENT, skipsLeft } from "@/utils/skip-forecast";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 const MOST = 30;
-const SAFE_PERCENT = 80;
 
 function Step({ icon, label, disabled, onPress }: { icon: "add" | "remove"; label: string; disabled: boolean; onPress: () => void }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;

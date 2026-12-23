@@ -2,7 +2,7 @@ import {
   impactAsync, ImpactFeedbackStyle, notificationAsync, NotificationFeedbackType,
 } from "expo-haptics";
 
-type Feedback = "tab" | "selection" | "action" | "success" | "error";
+type Feedback = "tick" | "tab" | "selection" | "action" | "success" | "error";
 
 export function haptic(kind: Feedback) {
   // Optional hardware feedback must never interrupt an interaction.
@@ -11,6 +11,6 @@ export function haptic(kind: Feedback) {
     void notificationAsync(pattern).catch(() => {});
     return;
   }
-  const impact = kind === "selection" ? ImpactFeedbackStyle.Medium : ImpactFeedbackStyle.Heavy;
+  const impact = kind === "tick" ? ImpactFeedbackStyle.Light : kind === "selection" ? ImpactFeedbackStyle.Medium : ImpactFeedbackStyle.Heavy;
   void impactAsync(impact).catch(() => {});
 }

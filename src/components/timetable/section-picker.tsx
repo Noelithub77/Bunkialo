@@ -41,7 +41,7 @@ export function SectionPicker({
           >
             <Text
               className="rounded-full px-2 py-1 text-xs font-bold"
-              style={{ color: theme.amberInk, backgroundColor: theme.amberSoft }}
+              style={active ? { color: theme.onAmber, backgroundColor: theme.amberSoft } : { color: theme.text, backgroundColor: theme.group }}
             >
               {section}
             </Text>

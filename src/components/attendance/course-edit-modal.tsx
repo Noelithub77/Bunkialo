@@ -71,7 +71,7 @@ export function CourseEditModal({ course, onClose, onSave, onCreate, onDelete }:
               className="h-11 w-11 items-center justify-center rounded-full"
               style={{ backgroundColor: credits === value ? theme.amberSoft : theme.group }}
             >
-              <Text className="font-semibold" style={{ color: credits === value ? theme.amberInk : theme.text }}>{value}</Text>
+              <Text className="font-semibold" style={{ color: credits === value ? theme.onAmber : theme.text }}>{value}</Text>
             </Pressable>
           ))}
         </ScrollView>

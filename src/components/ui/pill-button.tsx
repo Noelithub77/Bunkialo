@@ -27,7 +27,7 @@ export function PillButton({
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const color =
-    variant === "accent" ? ACCENT_TEXT : variant === "tint" ? theme.amberInk : variant === "soft" ? theme.text : theme.textSecondary;
+    variant === "accent" ? ACCENT_TEXT : variant === "tint" ? theme.onAmber : variant === "soft" ? theme.text : theme.textSecondary;
 
   const content = (
     <View className="flex-row items-center justify-center gap-2">

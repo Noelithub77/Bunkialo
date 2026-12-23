@@ -66,7 +66,7 @@ export function WearTimetableModal({
       ? Colors.status.success + "1A"
       : status === "error"
         ? Colors.status.danger + "1A"
-        : theme.amberSoft;
+        : theme.group;
 
   const statusTitle =
     status === "syncing"

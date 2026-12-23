@@ -34,6 +34,9 @@ export function Input({
   autoComplete,
   inputMode,
   placeholder,
+  accessibilityLabel,
+  autoFocus,
+  maxLength,
 }: InputProps) {
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
@@ -51,9 +54,11 @@ export function Input({
         </Text>
       ) : null}
       <input
-        aria-label={label}
+        aria-label={accessibilityLabel ?? label}
         autoCapitalize={autoCapitalize}
         autoComplete={autoComplete}
+        autoFocus={autoFocus}
+        maxLength={maxLength}
         autoCorrect={autoCorrect ? "on" : "off"}
         className="min-h-[52px] rounded-xl border px-4 py-3 text-base leading-5"
         id={webId}

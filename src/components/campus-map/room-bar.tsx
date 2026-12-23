@@ -53,7 +53,7 @@ export function RoomBar({ room, onUse }: { room: CampusRoom; onUse: (end: RouteE
           className="h-11 flex-1 items-center justify-center rounded-full active:opacity-70"
           style={{ backgroundColor: theme.amberSoft }}
         >
-          <Text className="text-[14px] font-semibold" style={{ color: theme.amberInk }}>Go here</Text>
+          <Text className="text-[14px] font-semibold" style={{ color: theme.onAmber }}>Go here</Text>
         </Pressable>
       </View>
     </View>

@@ -367,7 +367,7 @@ export const BunkTransferModal = ({
               className="min-h-11 flex-1 items-center justify-center rounded-xl"
               style={{ backgroundColor: tab === activeSubTab ? theme.amberSoft : "transparent" }}
             >
-              <Text className="font-semibold" style={{ color: tab === activeSubTab ? theme.amberInk : theme.text }}>
+              <Text className="font-semibold" style={{ color: tab === activeSubTab ? theme.onAmber : theme.text }}>
                 {tab === "export" ? "Export" : "Import"}
               </Text>
             </Pressable>

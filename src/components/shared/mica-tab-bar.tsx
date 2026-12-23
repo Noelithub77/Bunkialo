@@ -15,8 +15,8 @@ const MICA = {
   dark: {
     surface: ["#1D1C1A", "#131313"] as const,
     edge: "rgba(255,255,255,0.07)",
-    indicator: "rgba(255,171,0,0.15)",
-    active: "#FFC94D",
+    indicator: "rgba(255,255,255,0.08)",
+    active: "#FFC562",
   },
   light: {
     surface: ["#FBFAF7", "#F1F0EC"] as const,

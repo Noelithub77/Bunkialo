@@ -201,8 +201,8 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
                   }}
                   className="min-h-[48px] flex-row items-center justify-center gap-2 rounded-full border px-7 py-3 active:opacity-75"
                   style={{
-                    backgroundColor: connected ? theme.background : Colors.yellow,
-                    borderColor: connected ? theme.sheetBorder : isDark ? "#FFE398" : "#C88608",
+                    backgroundColor: connected ? theme.background : Colors.accent,
+                    borderColor: connected ? theme.sheetBorder : isDark ? Colors.accent : "#C88608",
                   }}
                 >
                   <Ionicons name={actions[action].icon} size={19} color={buttonInk} />

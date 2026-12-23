@@ -199,7 +199,7 @@ export function NotificationInboxControls({
               {option.value === "all" ? (
                 <Text
                   className="text-[13px] font-semibold"
-                  style={{ color: selected ? theme.amberInk : theme.textSecondary }}
+                  style={{ color: selected ? theme.onAmber : theme.textSecondary }}
                 >
                   All
                 </Text>
@@ -211,13 +211,13 @@ export function NotificationInboxControls({
                       : "sparkles-outline"
                   }
                   size={18}
-                  color={selected ? theme.amberInk : theme.textSecondary}
+                  color={selected ? theme.onAmber : theme.textSecondary}
                 />
               )}
               <Text
                 className="text-[10px]"
                 style={{
-                  color: selected ? theme.amberInk : theme.textSecondary,
+                  color: selected ? theme.onAmber : theme.textSecondary,
                   fontVariant: ["tabular-nums"],
                 }}
               >

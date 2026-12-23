@@ -66,6 +66,7 @@ const ATTENDANCE_PATHS = [
   /^\/api\/auth\/(login(?:\/(?:email-otp|backup-code|totp))?|logout|me|refresh)$/,
   /^\/api\/notifications(?:\/read-all|\/[^/]+\/read)?$/,
   /^\/api\/students\/me\/attendance$/,
+  /^\/api\/students\/me\/leaves(?:\/[^/]+\/withdraw)?$/,
   /^\/api\/students\/me\/courses\/[^/]+\/sessions$/,
   /^\/api\/terms$/,
 ];

@@ -55,9 +55,9 @@ export function ConfirmModal({
           onPress={onConfirm}
           className="flex-1"
           style={variant === "default" ? {
-            backgroundColor: Colors.yellow,
+            backgroundColor: Colors.accent,
             borderWidth: 1,
-            borderColor: isDark ? "#FFE9A3" : "#C88608",
+            borderColor: isDark ? Colors.accent : "#C88608",
           } : undefined}
         />
       </View>

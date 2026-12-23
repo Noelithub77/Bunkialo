@@ -41,7 +41,7 @@ function Choices<T extends string | number>({
             onSelect(value);
           }}
         >
-          <Text className="text-center text-sm font-semibold" style={{ color: selected === value ? theme.amberInk : theme.text }}>
+          <Text className="text-center text-sm font-semibold" style={{ color: selected === value ? theme.onAmber : theme.text }}>
             {label(value)}
           </Text>
         </Pressable>

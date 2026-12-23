@@ -52,7 +52,7 @@ export function SelectionModal({
         {options.map((option) => {
           const selected = selectedValue === option.value;
           const selector = selectedValue !== undefined;
-          const ink = selected ? theme.amberInk : theme.text;
+          const ink = selected ? theme.onAmber : theme.text;
           return (
             <Pressable
               key={option.value}

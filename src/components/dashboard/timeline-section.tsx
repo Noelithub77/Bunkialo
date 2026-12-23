@@ -135,7 +135,7 @@ export const TimelineSection = ({ events }: TimelineSectionProps) => {
         return (
           <View key={date} className="gap-3">
             <View accessibilityRole="header" className="flex-row items-center gap-2.5">
-              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: Colors.yellow }} />
+              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: Colors.accent }} />
               <Text className="flex-1 text-sm font-semibold" style={{ color: theme.text }}>
                 {relativeDay ?? formatWeekday(date)}
               </Text>

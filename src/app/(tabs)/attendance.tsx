@@ -1,20 +1,19 @@
 import { scheduleDeferredTask } from "@/utils/scheduling";
 import { BunkTransferModal } from "@/components/attendance/bunk-transfer-modal";
+import { AttendanceDialogs } from "@/components/attendance/attendance-dialogs";
 import { AllBunksContent } from "@/components/attendance/sub_tabs/all-bunks-content";
 import { CoursesContent } from "@/components/attendance/sub_tabs/courses-content";
+import { LeaveContent } from "@/components/leave/leave-content";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCourseActions } from "@/hooks/use-course-actions";
 import { useAttendanceStore } from "@/stores/attendance-store";
-import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
+import { useAttendanceUIStore, type TabType } from "@/stores/attendance-ui-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { selectAllDutyLeaves, useBunkStore } from "@/stores/bunk-store";
 import { useSettingsStore } from "@/stores/settings-store";
-import {
-  computeUnknownCount,
-  formatSyncTime,
-} from "@/utils/attendance-helpers";
+import { formatSyncTime } from "@/utils/attendance-helpers";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { haptic } from "@/utils/haptics";
 import { useFocusEffect } from "expo-router";
@@ -26,6 +25,12 @@ import {
   View,
 } from "react-native";
 import { SelectionModal } from "@/components/modals/selection-modal";
+
+const TABS: { tab: TabType; label: string }[] = [
+  { tab: "courses", label: "Courses" },
+  { tab: "absences", label: "All bunks" },
+  { tab: "leave", label: "Leave" },
+];
 
 const OPTIONS = [
   { value: "edit", label: "Edit courses" },
@@ -90,11 +95,6 @@ export default function AttendanceScreen() {
     void fetchAttendance();
   }, [fetchAttendance]);
 
-  const visibleAttendanceCourses = useMemo(
-    () => courses.filter((course) => !hiddenCourses[course.courseId]),
-    [courses, hiddenCourses],
-  );
-
   const visibleBunkCourses = useMemo(
     () =>
       bunkCourses.filter(
@@ -106,11 +106,6 @@ export default function AttendanceScreen() {
   const allDutyLeaves = useMemo(
     () => selectAllDutyLeaves(visibleBunkCourses),
     [visibleBunkCourses],
-  );
-
-  const unknownCount = useMemo(
-    () => computeUnknownCount(visibleAttendanceCourses, visibleBunkCourses),
-    [visibleAttendanceCourses, visibleBunkCourses],
   );
 
   // Refresh whenever the tab becomes active and the cached portal data is stale.
@@ -162,7 +157,7 @@ export default function AttendanceScreen() {
     }
   }, [isOffline, lastSyncTime, setOffline]);
 
-  const handleTabChange = (tab: "absences" | "courses") => {
+  const handleTabChange = (tab: TabType) => {
     if (tab !== activeTab) haptic("selection");
     setActiveTab(tab);
   };
@@ -213,7 +208,7 @@ export default function AttendanceScreen() {
               </Pressable>
             )}
           </View>
-          <View className="min-w-[45%] flex-row flex-wrap items-center justify-end gap-1 gap-y-1">
+          <View className="min-w-[45%] flex-row flex-wrap items-center justify-end gap-2">
             {Platform.OS === "web" && (
               <Pressable
                 accessibilityLabel="Refresh attendance"
@@ -230,41 +225,14 @@ export default function AttendanceScreen() {
               </Pressable>
             )}
             <Pressable
+              accessibilityRole="button" accessibilityLabel={`Duty leave, ${allDutyLeaves.length}`}
               onPress={() => openModal({ type: "duty-leave-list" })}
-              className="flex-row items-center p-2"
+              className="h-10 flex-row items-center gap-2 rounded-full border px-3.5 active:opacity-60"
+              style={{ borderColor: theme.border }}
             >
-              <Ionicons
-                name="briefcase-outline"
-                size={20}
-                color={Colors.status.info}
-              />
+              <Ionicons name="briefcase" size={15} color={isDark ? "#8AB8FF" : Colors.status.info} />
               {allDutyLeaves.length > 0 && (
-                <View className="ml-1 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-blue-500">
-                  <Text className="text-[10px] font-semibold text-white">
-                    {allDutyLeaves.length}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-
-            <Pressable
-              onPress={() => openModal({ type: "unknown-status" })}
-              className="flex-row items-center p-2"
-            >
-              <Ionicons
-                name="help-circle-outline"
-                size={20}
-                color={Colors.status.unknown}
-              />
-              {unknownCount > 0 && (
-                <View
-                  className="ml-1 h-[18px] min-w-[18px] items-center justify-center rounded-full"
-                  style={{ backgroundColor: Colors.status.unknown }}
-                >
-                  <Text className="text-[10px] font-semibold text-white">
-                    {unknownCount}
-                  </Text>
-                </View>
+                <Text className="text-[14px] font-semibold" style={{ color: theme.text }}>{allDutyLeaves.length}</Text>
               )}
             </Pressable>
 
@@ -272,19 +240,20 @@ export default function AttendanceScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={handleToggleEditMode}
-                className="rounded-full px-3.5 py-2 active:opacity-70"
+                className="h-10 items-center justify-center rounded-full px-4 active:opacity-70"
                 style={{ backgroundColor: theme.amberSoft }}
               >
-                <Text className="text-[13px] font-semibold" style={{ color: theme.amberInk }}>Done</Text>
+                <Text className="text-[14px] font-semibold" style={{ color: theme.onAmber }}>Done</Text>
               </Pressable>
             ) : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Bunks options"
                 onPress={() => setOptionsOpen(true)}
-                className="p-2"
+                className="h-10 w-10 items-center justify-center rounded-full border active:opacity-60"
+                style={{ borderColor: theme.border }}
               >
-                <Ionicons name="options-outline" size={20} color={theme.textSecondary} />
+                <Ionicons name="options-outline" size={18} color={theme.text} />
               </Pressable>
             )}
           </View>
@@ -302,66 +271,27 @@ export default function AttendanceScreen() {
           </Pressable>
         ) : null}
 
-        {/* Tab Switcher */}
-        <View
-          className="flex-row rounded-xl p-1"
-          style={{ backgroundColor: theme.backgroundSecondary }}
-        >
-          <Pressable
-            onPress={() => handleTabChange("courses")}
-            className="flex-1 flex-row items-center justify-center gap-1 rounded-lg py-2"
-            style={
-              activeTab === "courses"
-                ? { backgroundColor: theme.background }
-                : undefined
-            }
-          >
-            <Ionicons
-              name="list"
-              size={16}
-              color={activeTab === "courses" ? theme.text : theme.textSecondary}
-            />
-            <Text
-              className="text-[13px] font-medium"
-              style={{
-                color:
-                  activeTab === "courses" ? theme.text : theme.textSecondary,
-              }}
-            >
-              Courses
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => handleTabChange("absences")}
-            className="flex-1 flex-row items-center justify-center gap-1 rounded-lg py-2"
-            style={
-              activeTab === "absences"
-                ? { backgroundColor: theme.background }
-                : undefined
-            }
-          >
-            <Ionicons
-              name="calendar"
-              size={16}
-              color={
-                activeTab === "absences" ? theme.text : theme.textSecondary
-              }
-            />
-            <Text
-              className="text-[13px] font-medium"
-              style={{
-                color:
-                  activeTab === "absences" ? theme.text : theme.textSecondary,
-              }}
-            >
-              All Bunks
-            </Text>
-          </Pressable>
+        <View className="flex-row rounded-full border p-1" style={{ borderColor: theme.border }}>
+          {TABS.map(({ tab, label }) => {
+            const selected = tab === activeTab;
+            return (
+              <Pressable
+                key={tab} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => handleTabChange(tab)}
+                className="flex-1 items-center rounded-full py-2"
+                style={selected ? { backgroundColor: isDark ? "#1C1C1C" : theme.text } : undefined}
+              >
+                <Text className="text-[13px] font-semibold" style={{ color: selected ? (isDark ? theme.text : theme.background) : theme.textSecondary }}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 
-      {/* Tab Content */}
-      {activeTab === "absences" ? <AllBunksContent /> : <CoursesContent />}
+      {activeTab === "leave" ? <LeaveContent /> : activeTab === "absences" ? <AllBunksContent /> : <CoursesContent />}
+
+      <AttendanceDialogs dutyLeaves={allDutyLeaves} />
 
       {activeModal?.type === "bunk-transfer" && (
         <BunkTransferModal

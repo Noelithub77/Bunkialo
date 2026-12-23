@@ -24,6 +24,7 @@ ALWAYS USE NATIVEWIND (TAILWIND FOR REACT NATIVE) and preffer it over stylesheet
 - Fade a soft accent gradient from an edge or behind a focal point into pure black. Avoid solid color fills across cards and gray or blue-tinted backgrounds.
 - Use thin outlines, spacing and readable text to separate content. On a card lit from below use `RiseCard`, whose outline fades into the glow. Reserve stronger color for small accents, selected controls and status indicators. Pair status colors with a label or icon.
 - Use soft gray for repeated details such as dish names and times. Keep titles brighter. In Upcoming, keep yellow date dots, soft category colors and muted event titles. Show the day once per group. Keep class and meal summaries independent from the event layout.
+- The one yellow is `Colors.accent` (`#FFC562`), solid with dark ink (`onAmber`) on buttons and selected controls. Do not use darker yellow or brown fills on black.
 - Keep light mode independent. Follow the Mess cards and About popup for examples of gradients over black.
 
 ## Tech Stack
@@ -71,6 +72,7 @@ components/            # React components organized by tab
   ├── campus-map/      # Floor drawings, route card and place picker
   ├── dashboard/
   ├── faculty/
+  ├── leave/           # Leave tickets, day slider and confirmation (Leave segment in Bunks)
   ├── mess/
   ├── timetable/
   ├── wifix/           # WiFix log modal + exports
@@ -370,6 +372,14 @@ Attendance inference remains selectable and is the default for unknown rolls.
 1. `src/utils/rewind.ts` turns saved attendance into a short story of a semester. Dates decide the term, because the portal's own term ids say nothing about time.
 2. The dashboard offers it for three weeks after classes end, until it is opened. A notice goes out at 6 pm on the last day of classes. More always has it, with "so far" while the semester runs.
 3. Each page holds one idea and is shared as a picture. Keep buttons outside the captured view.
+
+### Leave
+
+1. The Leave segment in Bunks reads and sends leave requests on the attendance portal. Rules live in `src/utils/leave.ts`, the calls in `src/services/attendance/leave-api.ts`, and the last answer in `src/stores/leave-store.ts`. The web app needs the paths in the Worker's `ATTENDANCE_PATHS`.
+2. A request is real: the advisor calls the parents. Send only after the student confirms the whole request in `ConfirmLeave`, never resend one automatically, and never send, withdraw or repeat a leave on a real account while testing.
+3. After an unclear failure, read the list again before saying whether the request arrived.
+4. `day-slider.tsx` is the picker: the yellow block is the trip and its ends slide through days and hours. The height maths is in `src/utils/leave-slider.ts`. Animated views there use plain styles because class names do not reach them.
+5. The portal allows leaving the evening before the first leave day and returning the morning after the last, so `leaveDates` leaves those days out.
 
 ### Mess Menu
 

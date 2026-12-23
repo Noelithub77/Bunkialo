@@ -168,7 +168,7 @@ export function AddBunkModal({
                   style={[
                     { color: theme.textSecondary },
                     isSelected && {
-                      color: theme.amberInk,
+                      color: theme.onAmber,
                       fontWeight: "500",
                     },
                   ]}

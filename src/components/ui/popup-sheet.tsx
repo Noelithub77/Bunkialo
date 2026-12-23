@@ -78,7 +78,7 @@ export function PopupSheet({
                   className="mr-1 h-10 w-10 items-center justify-center rounded-full"
                   style={{ backgroundColor: destructive ? Colors.status.danger + "20" : theme.amberSoft }}
                 >
-                  <Ionicons name={icon} size={21} color={destructive ? theme.dangerInk : theme.amberInk} />
+                  <Ionicons name={icon} size={21} color={destructive ? theme.dangerInk : theme.onAmber} />
                 </View>
               )}
               <Text accessibilityRole="header" className="flex-1 text-xl font-semibold tracking-tight" style={{ color: theme.text }}>

@@ -50,14 +50,10 @@ test("Android cancellation beyond the threshold resets the row without applying 
   expect(r.events).toEqual(["cue", "cue", "right"]);
 });
 
-test("a disabled read action and an attendance action with its own confirmation stay quiet", () => {
+test("a disabled read action stays quiet", () => {
   const read = row({ onRight: undefined });
   read.move(100);
   expect(read.translateX.value).toBe(0);
   read.end(100);
   expect(read.events).toEqual([]);
-  const attendance = row({ leftConfirmsImmediately: true });
-  attendance.move(-100);
-  attendance.end(-100);
-  expect(attendance.events).toEqual(["left"]);
 });

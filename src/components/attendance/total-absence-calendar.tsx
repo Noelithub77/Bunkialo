@@ -100,17 +100,10 @@ export function TotalAbsenceCalendar({
 
       for (const record of course.records) {
         // confirmed absences only
-        if (record.status !== "Absent" && record.status !== "Unknown") continue;
+        if (record.status !== "Absent") continue;
         const matchingBunk = bunkCourse?.bunks.find((b) =>
           recordsReferToSameSession(b, record),
         );
-        // Unknown is assumed present unless user explicitly marked it
-        if (
-          record.status === "Unknown" &&
-          (!matchingBunk || matchingBunk.isMarkedPresent)
-        ) {
-          continue;
-        }
 
         const { date, time } = parseDateString(record.date);
         if (!date) continue;
@@ -173,7 +166,7 @@ export function TotalAbsenceCalendar({
         style={{ backgroundColor: theme.backgroundSecondary }}
       >
         <Text className="text-[12px]" style={{ color: theme.textSecondary }}>
-          Total Bunks
+          Total bunks
         </Text>
         <Text
           className="text-[32px] font-bold"

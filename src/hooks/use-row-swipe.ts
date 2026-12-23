@@ -7,17 +7,15 @@ type RowSwipe = {
   threshold: number;
   onLeft: () => void;
   onRight?: () => void;
-  leftConfirmsImmediately?: boolean;
 };
 
-export function useRowSwipe({ width, threshold, onLeft, onRight, leftConfirmsImmediately }: RowSwipe) {
+export function useRowSwipe({ width, threshold, onLeft, onRight }: RowSwipe) {
   const translateX = useSharedValue(0);
   const lastCue = useSharedValue(0);
 
   function cue(x: number) {
     "worklet";
     const direction = x < -threshold ? -1 : x > threshold ? 1 : 0;
-    if (direction < 0 && leftConfirmsImmediately) return;
     if (direction > 0 && !onRight) return;
     // Keep the cue latched through finger jitter near the threshold.
     if (direction && direction !== lastCue.value) {

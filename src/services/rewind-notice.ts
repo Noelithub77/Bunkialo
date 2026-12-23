@@ -7,7 +7,7 @@ import {
 import { rewindNotice } from "@/utils/rewind";
 import { Platform } from "react-native";
 
-const COLOR = "#FFAB00";
+const COLOR = "#FFC562";
 export const REWIND_CHANNEL = { id: "rewind", name: "Bunkialo Rewind" } as const;
 export const REWIND_LOOK = { color: COLOR, group: REWIND_CHANNEL.id, picture: { color: COLOR, glyph: "rewind" } } as const;
 export const rewindText = (term: string) => ({ title: "Your Bunkialo Rewind is ready", body: term });

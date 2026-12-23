@@ -92,7 +92,6 @@ export function SwipeableAttendanceSlot({
     threshold: 80,
     onLeft: onMarkPresent,
     onRight: onMarkDL,
-    leftConfirmsImmediately: record.status === "Unknown" && !isMarkedPresent,
   });
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -113,7 +112,6 @@ export function SwipeableAttendanceSlot({
 
   const statusColor = getStatusColor(record.status);
   const statusIcon = getStatusIcon(record.status);
-  const isUnknown = record.status === "Unknown";
   const isAbsent = record.status === "Absent";
 
   // left action: Present or Undo Present
@@ -123,18 +121,9 @@ export function SwipeableAttendanceSlot({
     ? Colors.gray[600]
     : Colors.status.success;
 
-  // right action: DL/Absent or Undo DL
-  const rightActionLabel = isUnknown ? "Absent" : isDutyLeave ? "Undo" : "DL";
-  const rightActionIcon = isUnknown
-    ? "close-circle"
-    : isDutyLeave
-      ? "close"
-      : "briefcase";
-  const rightActionColor = isUnknown
-    ? Colors.status.danger
-    : isDutyLeave
-      ? Colors.gray[600]
-      : Colors.status.info;
+  const rightActionLabel = isDutyLeave ? "Undo" : "DL";
+  const rightActionIcon = isDutyLeave ? "close" : "briefcase";
+  const rightActionColor = isDutyLeave ? Colors.gray[600] : Colors.status.info;
   const itemOpacity = isMarkedPresent ? 0.5 : 1;
 
   return (
@@ -155,7 +144,7 @@ export function SwipeableAttendanceSlot({
         </View>
       </Animated.View>
 
-      {/* right action (mark DL or Absent for Unknown) */}
+      {/* right action (duty leave) */}
       <Animated.View
         className="absolute inset-y-0 left-0 w-20 items-start justify-center"
         style={rightActionStyle}
@@ -259,8 +248,8 @@ export function SwipeableAttendanceSlot({
                 </Pressable>
               )}
 
-              {/* swipe hints for absent/unknown */}
-              {(isAbsent || isUnknown) && (
+              {/* swipe hints */}
+              {isAbsent && (
                 <View className="flex-row items-center gap-0.5 opacity-40">
                   <Ionicons
                     name="chevron-back"
@@ -270,9 +259,7 @@ export function SwipeableAttendanceSlot({
                   <Ionicons
                     name="chevron-forward"
                     size={12}
-                    color={
-                      isUnknown ? Colors.status.danger : Colors.status.info
-                    }
+                    color={Colors.status.info}
                   />
                 </View>
               )}
