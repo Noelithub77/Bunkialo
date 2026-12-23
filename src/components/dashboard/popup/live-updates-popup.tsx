@@ -1,5 +1,6 @@
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { isLiveBarOn } from "@/utils/live-updates/is-on";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -83,6 +84,7 @@ export function LiveUpdatesBanner() {
 /** The popup's button, drawn as the Android switch it leads to. */
 export function LiveUpdatesButton({ onPress }: { onPress: () => void }) {
   const { ink, fill } = useColorScheme() === "dark" ? SWITCH_ROW.dark : SWITCH_ROW.light;
+  const isOn = isLiveBarOn();
   return (
     <Pressable
       accessibilityRole="button"
@@ -92,8 +94,8 @@ export function LiveUpdatesButton({ onPress }: { onPress: () => void }) {
       style={{ backgroundColor: fill }}
     >
       <Text className="text-[18px] font-bold" style={{ color: ink }}>Live updates</Text>
-      <View className="h-8 w-[54px] justify-center rounded-full px-1" style={{ backgroundColor: `${ink}40` }}>
-        <View className="h-6 w-6 rounded-full" style={{ backgroundColor: Colors.white }} />
+      <View className={`h-8 w-[54px] justify-center rounded-full px-1 ${isOn ? "items-end" : "items-start"}`} style={{ backgroundColor: isOn ? ink : `${ink}40` }}>
+        <View className="h-6 w-6 rounded-full" style={{ backgroundColor: isOn ? fill : Colors.white }} />
       </View>
     </Pressable>
   );

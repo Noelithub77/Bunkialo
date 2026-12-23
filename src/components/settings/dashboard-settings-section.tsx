@@ -8,6 +8,7 @@ type DashboardSettingsSectionProps = {
   isTestingNotification: boolean;
   liveUpdatesEnabled: boolean;
   notificationsEnabled: boolean;
+  onPressLiveUpdates: () => void;
   onPressRefreshInterval: () => void;
   onTestNotification: () => void;
   onToggleLiveUpdates: (enabled: boolean) => void;
@@ -20,6 +21,7 @@ export const DashboardSettingsSection = ({
   isTestingNotification,
   liveUpdatesEnabled,
   notificationsEnabled,
+  onPressLiveUpdates,
   onPressRefreshInterval,
   onTestNotification,
   onToggleLiveUpdates,
@@ -58,6 +60,7 @@ export const DashboardSettingsSection = ({
       <SettingRow
         icon="timer-outline"
         label="Live class bar"
+        onPress={notificationsEnabled ? onPressLiveUpdates : undefined}
         theme={theme}
         rightElement={
           <Switch

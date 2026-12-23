@@ -10,8 +10,9 @@ import type { PopupNotice } from "@/types";
 
 // The live bar is on by default. Only Android's own switch, when it is off, needs the user.
 const liveUpdates = LiveUpdates;
-const liveUpdatesNotice: PopupNotice[] = liveUpdates
-  ? [{
+/** Also opened from Settings. Null on builds without live updates. */
+export const LIVE_UPDATES_NOTICE: PopupNotice | null = liveUpdates
+  ? {
       id: "live-updates-switch-2026-12",
       title: "See your class without unlocking",
       description: "Turn this on in the page that opens.",
@@ -24,11 +25,11 @@ const liveUpdatesNotice: PopupNotice[] = liveUpdates
       closeButton: true,
       banner: LiveUpdatesBanner,
       isNeeded: () => useSettingsStore.getState().liveUpdatesEnabled && !liveUpdates.isPromotionAllowed(),
-    }]
-  : [];
+    }
+  : null;
 
 export const POPUP_NOTICES: PopupNotice[] = [
-  ...liveUpdatesNotice,
+  ...(LIVE_UPDATES_NOTICE ? [LIVE_UPDATES_NOTICE] : []),
   {
     id: "campus-map-2026-12",
     title: "Find any cabin",

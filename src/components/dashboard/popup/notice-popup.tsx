@@ -4,16 +4,11 @@ import {
   Linking,
   Modal,
   Pressable,
-  ScrollView,
-  Text,
   View,
 } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PillButton } from "@/components/ui/pill-button";
-import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useLiveUpdatesSwitch } from "@/hooks/use-live-updates-switch";
@@ -23,38 +18,7 @@ import { usePopupStore } from "@/stores/popup-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { PopupNotice } from "@/types";
 import { hasNotificationPermissions, sendImmediateNotification } from "@/utils/notifications";
-import { SpotlightHero } from "./spotlight-hero";
-
-
-function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) {
-  const theme = isDark ? Colors.dark : Colors.light;
-  const CustomContent = popup.customContent;
-  const Banner = popup.banner;
-
-  return (
-    <View>
-      {Banner ? <Banner /> : <SpotlightHero popup={popup} isDark={isDark} />}
-      <View className="gap-2 px-5 pb-2">
-        <Text
-          className="text-[23px] font-bold leading-7 tracking-tight"
-          style={{ color: theme.text }}
-        >
-          {popup.title}
-        </Text>
-        {CustomContent ? (
-          <CustomContent popup={popup} />
-        ) : (
-          <Text
-            className="text-[16px] leading-6"
-            style={{ color: theme.textSecondary }}
-          >
-            {popup.description}
-          </Text>
-        )}
-      </View>
-    </View>
-  );
-}
+import { NoticeCard } from "./notice-card";
 
 export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<typeof View> | null> }) {
   const hasHydrated = usePopupStore((state) => state.hasHydrated);
@@ -75,7 +39,6 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
   const hasShownRef = useRef(false);
 
   const isDark = useColorScheme() === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
   const insets = useSafeAreaInsets();
   const { anchored, style: anchoredStyle } = useNotificationPlacement(visible, anchorRef);
   const [progress] = useState(() => new Animated.Value(0));
@@ -151,7 +114,6 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
 
   if (!hasHydrated || !visible || !current) return null;
 
-  const CtaButton = current.ctaButton;
   const hasCta =
     (current.ctaAction === "open-url" && Boolean(current.ctaUrl)) ||
     current.ctaAction === "open-course-feedback" ||
@@ -173,61 +135,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
     ? isDark ? "rgba(0,0,0,0.64)" : "rgba(32,23,14,0.36)"
     : isDark ? "rgba(0,0,0,0.94)" : "rgba(15,15,15,0.72)";
 
-  const card = (
-    <View
-      testID="announcement-panel"
-      accessibilityLabel={current.title}
-      className="w-full shrink overflow-hidden rounded-3xl border"
-      style={{
-        backgroundColor: theme.sheet,
-        borderColor: theme.sheetBorder,
-        shadowColor: Colors.black,
-        shadowOffset: { width: 0, height: 20 },
-        shadowOpacity: isDark ? 0.5 : 0.16,
-        shadowRadius: 40,
-        elevation: 16,
-      }}
-    >
-      <ScrollView className="shrink" bounces={false}>
-        <NoticePage popup={current} isDark={isDark} />
-      </ScrollView>
-
-      <View className="gap-1 px-5 pt-3" style={{ paddingBottom: 16 }}>
-        {hasCta && CtaButton ? <CtaButton onPress={runCta} /> : hasCta ? (
-          <PillButton variant={current.ctaTint ? "tint" : "accent"} label={current.ctaLabel ?? "Open"} icon={current.ctaIcon} onPress={runCta} />
-        ) : null}
-        {current.secondaryCta ? (
-          <PillButton
-            variant="soft"
-            accessibilityRole="link"
-            className="mt-1.5"
-            label={current.secondaryCta.label}
-            icon={current.secondaryCta.icon}
-            onPress={() => {
-              if (current.secondaryCta) void Linking.openURL(current.secondaryCta.url);
-              close("dismiss");
-            }}
-          />
-        ) : null}
-        {current.closeButton ? null : (
-          <PillButton variant="ghost" label="Got it" onPress={() => close("dismiss")} />
-        )}
-      </View>
-
-      {current.closeButton ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          hitSlop={8}
-          onPress={() => close("dismiss")}
-          className="absolute right-3.5 top-3.5 h-8 w-8 items-center justify-center rounded-full active:opacity-70"
-          style={{ backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)" }}
-        >
-          <Ionicons name="close" size={18} color={theme.textSecondary} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
+  const card = <NoticeCard popup={current} onCta={hasCta ? runCta : undefined} onClose={() => close("dismiss")} />;
 
   const motion = {
     opacity: progress,
