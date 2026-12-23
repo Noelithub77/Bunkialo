@@ -4,12 +4,10 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useCourseStanding } from "@/hooks/use-course-standing";
 import type { CourseAttendance, CourseBunkData } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { BunkCount } from "./bunk-count";
-
-const PORTAL = "https://attendance.iiitkottayam.ac.in/student";
+import { PercentRing } from "./percent-ring";
 
 /** One course in Bunks. It opens the course page, or the course's details while editing. */
 export function CourseCard({ course, bunkData, isEditMode, onEdit }: {
@@ -33,30 +31,26 @@ export function CourseCard({ course, bunkData, isEditMode, onEdit }: {
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={isEditMode ? `Edit ${name}` : name} onPress={open}
-      className="flex-row items-center gap-3 rounded-lg border py-3.5 pl-3.5 pr-4 active:opacity-70"
-      style={{ backgroundColor: theme.background, borderColor: theme.border, borderLeftWidth: 3, borderLeftColor: color ? softCourseColor(color, isDark) : theme.border }}
+      className="flex-row items-center gap-3.5 rounded-xl border py-[18px] pl-4 pr-3 active:opacity-70"
+      style={{ backgroundColor: theme.background, borderColor: theme.border }}
     >
+      <PercentRing percent={total > 0 ? percent : null} color={color ? softCourseColor(color, isDark) : theme.textSecondary} />
       <View className="flex-1 gap-1">
         <Text className="text-[16px] font-medium leading-[21px]" numberOfLines={3} style={{ color: theme.text }}>{name}</Text>
         <Text className="text-[13px]" style={{ color: theme.textSecondary }}>
           {bunkData?.isCustomCourse ? "Custom course" : total > 0 ? `${attended} of ${total}` : "No classes yet"}
-          {total > 0 && <Text className="font-medium" style={{ color: theme.text }}>{`  ${Math.round(percent)}%`}</Text>}
         </Text>
       </View>
       {isEditMode ? (
         <Ionicons name="pencil" size={18} color={theme.amberInk} />
       ) : (
         <>
-          {course?.attendanceCourseId && (
-            <Pressable accessibilityRole="link" accessibilityLabel="Attendance portal" onPress={() => void Linking.openURL(PORTAL)} hitSlop={14} className="active:opacity-50">
-              <Ionicons name="open-outline" size={18} color={theme.textSecondary} />
-            </Pressable>
-          )}
           {count ? <BunkCount value={count.value} caption={count.caption} /> : (
             <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={8} className="rounded-full px-3.5 py-2 active:opacity-70" style={{ backgroundColor: theme.amberSoft }}>
               <Text className="text-[13px] font-semibold" style={{ color: theme.onAmber }}>Set up</Text>
             </Pressable>
           )}
+          <Ionicons name="chevron-forward" size={18} color={theme.text} style={{ marginLeft: -2, opacity: 0.7 }} />
         </>
       )}
     </Pressable>

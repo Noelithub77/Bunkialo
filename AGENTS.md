@@ -315,7 +315,7 @@ components/
 ### Course page
 
 1. A card in Bunks opens `/course/[courseid]?tab=attendance`. The page has two tabs, Attendance and Files, in `src/course/components`. The dashboard and assignments open it on Files. A custom course has only Attendance, with a plus to add a bunk by hand.
-2. Keep a card to its name, count, portal icon and one number. Tapping the number switches every course between bunks left this semester and distance from 80%.
+2. Keep a card to its ring, name, count, one number and the chevron. The ring is the attendance in the course colour. The icon at the top right of the course page opens the attendance portal, or the LMS on Files. Tapping the number switches every course between bunks left this semester and distance from 80%.
 3. The page does not take the course colour. The arc, glow and selected tab use the accent. A missed class is red, duty leave blue and present green (`src/utils/missed-class.ts`), and each kind of file has its own colour (`module-looks.ts`).
 4. `MissedClassRow` is the one sliding row for a missed class, here and in All bunks. Its arrows and undo do the same as the slide.
 5. Bunks stays mounted under the page, so the page keeps its own dialogs and never uses the shared `activeModal`.

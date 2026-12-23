@@ -85,6 +85,9 @@ export function TotalAbsenceCalendar({
         byDay.set(date, absences);
       }
     }
+    for (const absences of byDay.values()) {
+      absences.sort((a, b) => a.record.startTime.localeCompare(b.record.startTime, undefined, { numeric: true }));
+    }
     return byDay;
   }, [attendanceCourses, bunkCourses, hiddenCourses]);
 

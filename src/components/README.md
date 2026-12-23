@@ -16,6 +16,7 @@ components/
 │   ├── bunk-count.tsx
 │   ├── bunk-month.tsx
 │   ├── course-card.tsx
+│   ├── percent-ring.tsx
 │   ├── course-edit-modal.tsx
 │   ├── attendance-note-modal.tsx
 │   ├── duty-leave-modal.tsx

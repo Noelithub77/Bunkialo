@@ -18,6 +18,7 @@ import { useState, type ComponentProps } from "react";
 import { Linking, Pressable, RefreshControl, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
+const ATTENDANCE_PORTAL = "https://attendance.iiitkottayam.ac.in/student";
 type Tab = "attendance" | "files";
 type IconName = ComponentProps<typeof Ionicons>["name"];
 const TABS: { tab: Tab; label: string; icon: IconName; selectedIcon: IconName }[] = [
@@ -56,6 +57,9 @@ export default function CourseScreen() {
   const hasAttendance = attendance !== null || isCustom;
   const [picked, setPicked] = useState<Tab>(params.tab ?? "files");
   const tab: Tab = !filesId ? "attendance" : !hasAttendance ? "files" : picked;
+
+  const link = tab === "attendance" && attendance?.attendanceCourseId ? { label: "Attendance portal", url: ATTENDANCE_PORTAL }
+    : filesId ? { label: "Open in LMS", url: `${getCurrentBaseUrl()}/course/view.php?id=${filesId}` } : null;
 
   const [adding, setAdding] = useState(false);
   const isSyncing = useAttendanceStore((state) => state.isLoading);
@@ -97,10 +101,10 @@ export default function CourseScreen() {
           )}
           {isCustom ? (
             <HeaderButton icon="add" label="Add bunk" onPress={() => setAdding(true)} />
-          ) : filesId ? (
+          ) : link ? (
             <HeaderButton
-              icon="open-outline" label="Open in LMS"
-              onPress={() => Linking.openURL(`${getCurrentBaseUrl()}/course/view.php?id=${filesId}`).catch(() => Toast.show("Could not open LMS link", { type: "error" }))}
+              icon="open-outline" label={link.label}
+              onPress={() => Linking.openURL(link.url).catch(() => Toast.show("Could not open the link", { type: "error" }))}
             />
           ) : <View className="w-11" />}
         </View>

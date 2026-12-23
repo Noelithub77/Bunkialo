@@ -94,14 +94,14 @@ export function BunkMonth({ month, rings, strength, selected, now, onMonth, onSe
             >
               <View className="items-center justify-center" style={{ width: SIZE, height: SIZE }}>
                 {colors && <DayRing colors={colors} strength={strength ?? (isDark ? 0.5 : 0.7)} />}
-                <View className="h-8 w-8 items-center justify-center rounded-full" style={isSelected ? { backgroundColor: Colors.accent } : undefined}>
-                  <Text
-                    className={colors || date === today ? "text-[15px] font-bold" : "text-[15px]"}
-                    style={{ color: isSelected ? Colors.dark.onAmber : date === today ? theme.amberInk : colors || !isWeekend ? theme.text : theme.textSecondary, opacity: isWeekend && !colors && !isSelected && date !== today ? 0.6 : 1 }}
-                  >
-                    {day}
-                  </Text>
-                </View>
+                {/* Mounted only when picked: Android drops the rounding of a view that gains its background later. */}
+                {isSelected && <View style={{ position: "absolute", width: 32, height: 32, borderRadius: 16, backgroundColor: Colors.accent }} />}
+                <Text
+                  className={colors || date === today ? "text-[15px] font-bold" : "text-[15px]"}
+                  style={{ color: isSelected ? Colors.dark.onAmber : date === today ? theme.amberInk : colors || !isWeekend ? theme.text : theme.textSecondary, opacity: isWeekend && !colors && !isSelected && date !== today ? 0.6 : 1 }}
+                >
+                  {day}
+                </Text>
               </View>
             </Pressable>
           );
