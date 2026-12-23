@@ -411,7 +411,7 @@ export default function FacultyScreen() {
         ListFooterComponent={
           !isSearching && advisor ? (
             <View className="mt-6">
-              <Text accessibilityRole="header" className="mb-2 text-base font-semibold" style={{ color: theme.text }}>Your faculty advisor</Text>
+              <Text accessibilityRole="header" className="mb-2 text-base font-semibold" style={{ color: theme.text }}>Your FA</Text>
               <FacultyCard faculty={advisor} role={advisor.designation} onPress={() => handleFacultyPress(advisor)} />
             </View>
           ) : undefined
