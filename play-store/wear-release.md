@@ -25,6 +25,11 @@ If Google returns "Changes cannot be sent for review automatically", commit with
 send the saved changes for review. This is a server restriction; saving the edit
 does not submit it.
 
+A Wear rejection blocks every change in the same submission, phone release included.
+To ship the phone app alone, choose "Save for later" on "Production (Wear OS)" in
+Publishing overview, then submit the rest. After a submission the Wear change returns
+to the list, so save it for later again until a fixed build replaces it.
+
 Useful command help:
 
 ```sh

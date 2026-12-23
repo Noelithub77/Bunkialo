@@ -16,15 +16,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.lazy.TransformationSpec
 import com.codialo.bunkialo.schedule.Pastel
 
 @Immutable
@@ -53,7 +49,6 @@ object MicaPalette {
     // Translucent white reads as frosted grey over the glow and as plain #1C1C1C over black.
     val FrostSurface = Color(0x1CFFFFFF)
     val FrostSurfaceRaised = Color(0x26FFFFFF)
-    // Opaque so scrolling text never shows through the floating toggle.
     val FrostButton = Color(0xFF2A2A2A)
 
     val NowAccent = Color(0xFF7CD4AB)
@@ -64,14 +59,6 @@ object MicaPalette {
     val CardShape = RoundedCornerShape(20.dp)
     val LabChipShape = RoundedCornerShape(6.dp)
     val PillShape = RoundedCornerShape(50)
-
-    val TopScrimBrush: Brush = Brush.verticalGradient(
-        colorStops = arrayOf(
-            0.0f to Color(0xF2000000),
-            0.65f to Color(0x88000000),
-            1.0f to Color.Transparent,
-        ),
-    )
 
     fun outlineFor(highlight: CardHighlight): Color? = when (highlight) {
         CardHighlight.NOW -> NowOutline
@@ -133,10 +120,9 @@ fun AmbientGlow(color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TransformingLazyColumnItemScope.MicaCardContainer(
+fun MicaCardContainer(
     tone: MicaTone,
     highlight: CardHighlight,
-    transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
@@ -153,17 +139,6 @@ fun TransformingLazyColumnItemScope.MicaCardContainer(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer {
-                with(transformationSpec) {
-                    applyContainerTransformation(scrollProgress)
-                }
-                // Avoid per-card offscreen buffers while fully opaque.
-                compositingStrategy = if (alpha >= 0.99f) {
-                    CompositingStrategy.Auto
-                } else {
-                    CompositingStrategy.ModulateAlpha
-                }
-            }
             .clip(MicaPalette.CardShape)
             .background(surface)
             .then(outlineModifier)

@@ -1,10 +1,8 @@
 package com.codialo.bunkialo.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -29,8 +27,7 @@ fun DayHeader(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DayArrow(R.drawable.ic_chevron_left_24, "Previous day", onPreviousDay)

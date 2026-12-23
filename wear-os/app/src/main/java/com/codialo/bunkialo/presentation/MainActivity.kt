@@ -9,7 +9,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,9 +21,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -36,11 +35,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalScrollCaptureInProgress
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,18 +47,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.compose.foundation.hierarchicalFocusGroup
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.lazy.TransformationSpec
-import androidx.wear.compose.material3.lazy.rememberTransformationSpec
-import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.codialo.bunkialo.R
 import com.codialo.bunkialo.mess.DayMenu
@@ -73,28 +64,29 @@ import com.codialo.bunkialo.schedule.TimetableDay
 import com.codialo.bunkialo.schedule.TimetableEvent
 import com.codialo.bunkialo.schedule.WearTimetableData
 import com.codialo.bunkialo.schedule.WearTimetableRepository
-import com.codialo.bunkialo.schedule.importLatestSync
 import com.codialo.bunkialo.schedule.WearTimetableSource
 import com.codialo.bunkialo.schedule.breakLabelBetween
 import com.codialo.bunkialo.schedule.complicationEvent
 import com.codialo.bunkialo.schedule.events
 import com.codialo.bunkialo.schedule.focusedEventForToday
+import com.codialo.bunkialo.schedule.importLatestSync
 import com.codialo.bunkialo.schedule.nextScheduledEvent
+import com.codialo.bunkialo.ui.AmbientGlow
 import com.codialo.bunkialo.ui.CardHighlight
 import com.codialo.bunkialo.ui.DayHeader
-import com.codialo.bunkialo.ui.AmbientGlow
+import com.codialo.bunkialo.ui.DayList
 import com.codialo.bunkialo.ui.MicaCardContainer
 import com.codialo.bunkialo.ui.MicaPalette
 import com.codialo.bunkialo.ui.MicaStatusBadge
 import com.codialo.bunkialo.ui.ScreenModeToggle
-import com.codialo.bunkialo.ui.withToggleClearance
+import com.codialo.bunkialo.ui.rememberRoundFit
+import java.time.DayOfWeek
+import java.time.LocalDateTime
+import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.DayOfWeek
-import java.time.LocalDateTime
-import java.util.concurrent.Executors
 
 private val remoteActivityExecutor = Executors.newSingleThreadExecutor()
 
@@ -395,6 +387,10 @@ private fun TimetableApp(
 
             BackHandler(onBack = onToggleMode)
 
+            val modeToggle: @Composable (TransformingLazyColumnState) -> Unit = { listState ->
+                ScreenModeToggle(isMessSelected = isMessSelected, onToggle = onToggleMode, listState = listState)
+            }
+
             val glowColor = remember(isMessSelected, now, timetable, messMenu) {
                 ambientGlowColor(isMessSelected, now, timetable, messMenu)
             }
@@ -421,6 +417,7 @@ private fun TimetableApp(
                                 onNextDay = onNextMessDay,
                             )
                         },
+                        modeToggle = modeToggle,
                     )
                 } else {
                     HorizontalPager(
@@ -452,27 +449,11 @@ private fun TimetableApp(
                                         onNextDay = onNextTimetableDay,
                                     )
                                 },
+                                modeToggle = modeToggle,
                             )
                         }
                     }
                 }
-
-                // Subtle frosted top scrim keeps TimeText legible over scrolled cards.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(34.dp)
-                        .align(Alignment.TopCenter)
-                        .background(MicaPalette.TopScrimBrush),
-                )
-
-                ScreenModeToggle(
-                    isMessSelected = isMessSelected,
-                    onToggle = onToggleMode,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 10.dp),
-                )
             }
         }
     }
@@ -520,6 +501,7 @@ private fun DaySchedule(
     canResetTimetable: Boolean,
     onResetTimetable: () -> Unit,
     dayHeader: @Composable () -> Unit,
+    modeToggle: @Composable (TransformingLazyColumnState) -> Unit,
 ) {
     val context = LocalContext.current
     val events = remember(day, timetable) { day.events(timetable.timetable) }
@@ -578,103 +560,80 @@ private fun DaySchedule(
         }
     }
 
-    val transformationSpec = rememberTransformationSpec()
+    val roundFit = rememberRoundFit()
 
-    ScreenScaffold(
-        scrollState = listState,
-        scrollIndicator = {
-            if (!LocalScrollCaptureInProgress.current) {
-                ScrollIndicator(
-                    state = listState,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 6.dp),
-                )
-            }
-        },
-    ) { contentPadding ->
-        TransformingLazyColumn(
-            state = listState,
-            contentPadding = contentPadding.withToggleClearance(),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            item(key = "header", contentType = "header") {
+    DayList(
+        listState = listState,
+        roundFit = roundFit,
+        dayHeader = dayHeader,
+        modeToggle = modeToggle,
+    ) {
+        if (events.isEmpty()) {
+            item(key = "empty", contentType = "empty") {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp, bottom = 2.dp),
+                        .padding(vertical = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    dayHeader()
+                    Text(
+                        modifier = roundFit.modifier(this@item),
+                        text = if (isToday) "No classes scheduled today" else "No classes scheduled",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MicaPalette.TextMuted,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
+        }
 
-            if (events.isEmpty()) {
-                item(key = "empty", contentType = "empty") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 32.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = if (isToday) "No classes scheduled today" else "No classes scheduled",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MicaPalette.TextMuted,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-            }
-
-            events.forEachIndexed { index, event ->
-                if (index > 0) {
-                    breakLabelBetween(events[index - 1], event)?.let { label ->
-                        item(key = "break_$index", contentType = "break") {
-                            BreakLabel(label)
+        events.forEachIndexed { index, event ->
+            if (index > 0) {
+                breakLabelBetween(events[index - 1], event)?.let { label ->
+                    item(key = "break_$index", contentType = "break") {
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            BreakLabel(label, modifier = roundFit.modifier(this@item))
                         }
                     }
                 }
-                item(
-                    key = "${event.course.id}_${event.startMinutes}_${event.endMinutes}_$index",
-                    contentType = "class",
-                ) {
-                    val highlight = when {
-                        isToday && index == focus.currentEventIndex -> CardHighlight.NOW
-                        focus.nextPeriod?.day == day && focus.nextPeriod.event == event -> CardHighlight.NEXT
-                        else -> CardHighlight.NONE
-                    }
-                    TimetableCard(
-                        event = event,
-                        highlight = highlight,
-                        transformationSpec = transformationSpec,
-                        modifier = Modifier.transformedHeight(this, transformationSpec),
-                    )
-                }
             }
+            item(
+                key = "${event.course.id}_${event.startMinutes}_${event.endMinutes}_$index",
+                contentType = "class",
+            ) {
+                val highlight = when {
+                    isToday && index == focus.currentEventIndex -> CardHighlight.NOW
+                    focus.nextPeriod?.day == day && focus.nextPeriod.event == event -> CardHighlight.NEXT
+                    else -> CardHighlight.NONE
+                }
+                TimetableCard(
+                    event = event,
+                    highlight = highlight,
+                    modifier = roundFit.modifier(this),
+                )
+            }
+        }
 
-            item(key = "edit_action", contentType = "footer") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                ) {
+        item(key = "edit_action", contentType = "footer") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .wrapContentWidth()
+                    .then(roundFit.modifier(this)),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FooterPill(
+                    icon = R.drawable.ic_edit_24,
+                    label = "Edit on phone",
+                    onClick = { openTimetableEditorOnPhone(context) },
+                )
+                if (canResetTimetable) {
                     FooterPill(
-                        icon = R.drawable.ic_edit_24,
-                        label = "Edit on phone",
-                        onClick = { openTimetableEditorOnPhone(context) },
+                        icon = R.drawable.ic_reset_24,
+                        label = "Reset",
+                        onClick = onResetTimetable,
                     )
-                    if (canResetTimetable) {
-                        FooterPill(
-                            icon = R.drawable.ic_reset_24,
-                            label = "Reset",
-                            onClick = onResetTimetable,
-                        )
-                    }
                 }
             }
         }
@@ -719,17 +678,15 @@ private fun lazyListIndexForEvent(
 }
 
 @Composable
-private fun BreakLabel(label: String) {
+private fun BreakLabel(label: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 2.dp),
+        modifier = modifier.padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             modifier = Modifier
-                .weight(1f)
+                .width(16.dp)
                 .height(0.75.dp)
                 .background(MicaPalette.Hairline),
         )
@@ -741,7 +698,7 @@ private fun BreakLabel(label: String) {
         )
         Box(
             modifier = Modifier
-                .weight(1f)
+                .width(16.dp)
                 .height(0.75.dp)
                 .background(MicaPalette.Hairline),
         )
@@ -749,10 +706,9 @@ private fun BreakLabel(label: String) {
 }
 
 @Composable
-private fun TransformingLazyColumnItemScope.TimetableCard(
+private fun TimetableCard(
     event: TimetableEvent,
     highlight: CardHighlight,
-    transformationSpec: TransformationSpec,
     modifier: Modifier = Modifier,
 ) {
     val tone = MicaPalette.forPastel(event.course.pastel)
@@ -760,7 +716,6 @@ private fun TransformingLazyColumnItemScope.TimetableCard(
     MicaCardContainer(
         tone = tone,
         highlight = highlight,
-        transformationSpec = transformationSpec,
         modifier = modifier,
     ) {
         Row(

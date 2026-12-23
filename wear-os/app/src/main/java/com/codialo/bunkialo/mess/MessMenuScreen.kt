@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,30 +26,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.platform.LocalScrollCaptureInProgress
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.hierarchicalFocusGroup
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.lazy.TransformationSpec
-import androidx.wear.compose.material3.lazy.rememberTransformationSpec
-import androidx.wear.compose.material3.lazy.transformedHeight
 import com.codialo.bunkialo.R
 import com.codialo.bunkialo.schedule.TimetableDay
 import com.codialo.bunkialo.ui.CardHighlight
+import com.codialo.bunkialo.ui.DayList
 import com.codialo.bunkialo.ui.MicaCardContainer
 import com.codialo.bunkialo.ui.MicaPalette
 import com.codialo.bunkialo.ui.MicaStatusBadge
-import com.codialo.bunkialo.ui.withToggleClearance
+import com.codialo.bunkialo.ui.RoundFit
+import com.codialo.bunkialo.ui.rememberRoundFit
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 
@@ -60,6 +58,7 @@ fun MessMenuScreen(
     menu: Map<DayOfWeek, DayMenu>,
     focusTrigger: Int,
     dayHeader: @Composable (TimetableDay) -> Unit,
+    modeToggle: @Composable (TransformingLazyColumnState) -> Unit,
 ) {
     HorizontalPager(
         state = pagerState,
@@ -82,6 +81,7 @@ fun MessMenuScreen(
                 menu = menu,
                 focusTrigger = focusTrigger,
                 dayHeader = { dayHeader(day) },
+                modeToggle = modeToggle,
             )
         }
     }
@@ -94,6 +94,7 @@ private fun DayMessMenu(
     menu: Map<DayOfWeek, DayMenu>,
     focusTrigger: Int,
     dayHeader: @Composable () -> Unit,
+    modeToggle: @Composable (TransformingLazyColumnState) -> Unit,
 ) {
     val nowMinuteKey = now.dayOfWeek.value * 1440 + now.hour * 60 + now.minute
     val isToday = day.dayOfWeek == now.dayOfWeek
@@ -134,76 +135,49 @@ private fun DayMessMenu(
         }
     }
 
-    val transformationSpec = rememberTransformationSpec()
+    val roundFit = rememberRoundFit()
 
-    ScreenScaffold(
-        scrollState = listState,
-        scrollIndicator = {
-            if (!LocalScrollCaptureInProgress.current) {
-                ScrollIndicator(
-                    state = listState,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 6.dp),
+    DayList(
+        listState = listState,
+        roundFit = roundFit,
+        dayHeader = dayHeader,
+        modeToggle = modeToggle,
+    ) {
+        meals.forEach { meal ->
+            item(key = meal.type.name, contentType = "meal") {
+                val highlight = when {
+                    isToday && meal == mealFocus.currentMeal -> CardHighlight.NOW
+                    isToday && meal == mealFocus.nextMeal -> CardHighlight.NEXT
+                    else -> CardHighlight.NONE
+                }
+                val isExpanded = expandedMealType == meal.type
+
+                MealCard(
+                    meal = meal,
+                    highlight = highlight,
+                    isExpanded = isExpanded,
+                    roundFit = roundFit,
+                    onClick = {
+                        expandedMealType = if (isExpanded) null else meal.type
+                    },
                 )
             }
-        },
-    ) { contentPadding ->
-        TransformingLazyColumn(
-            state = listState,
-            contentPadding = contentPadding.withToggleClearance(),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            item(key = "header", contentType = "header") {
+        }
+
+        if (meals.isEmpty()) {
+            item(key = "empty", contentType = "empty") {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp, bottom = 2.dp),
+                        .padding(vertical = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    dayHeader()
-                }
-            }
-
-            meals.forEach { meal ->
-                item(key = meal.type.name, contentType = "meal") {
-                    val highlight = when {
-                        isToday && meal == mealFocus.currentMeal -> CardHighlight.NOW
-                        isToday && meal == mealFocus.nextMeal -> CardHighlight.NEXT
-                        else -> CardHighlight.NONE
-                    }
-                    val isExpanded = expandedMealType == meal.type
-
-                    MealCard(
-                        meal = meal,
-                        highlight = highlight,
-                        isExpanded = isExpanded,
-                        transformationSpec = transformationSpec,
-                        modifier = Modifier.transformedHeight(this, transformationSpec),
-                        onClick = {
-                            expandedMealType = if (isExpanded) null else meal.type
-                        },
+                    Text(
+                        modifier = roundFit.modifier(this@item),
+                        text = "No menu available",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MicaPalette.TextMuted,
                     )
-                }
-            }
-
-            if (meals.isEmpty()) {
-                item(key = "empty", contentType = "empty") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 32.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "No menu available",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MicaPalette.TextMuted,
-                        )
-                    }
                 }
             }
         }
@@ -222,17 +196,30 @@ private fun TransformingLazyColumnItemScope.MealCard(
     meal: Meal,
     highlight: CardHighlight,
     isExpanded: Boolean,
-    transformationSpec: TransformationSpec,
-    modifier: Modifier = Modifier,
+    roundFit: RoundFit,
     onClick: () -> Unit,
 ) {
     val tone = MicaPalette.forPastel(meal.type.pastel)
+    var cardCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
+    @Composable
+    fun lineFit(): Modifier {
+        if (!isExpanded) return Modifier
+        var offsetInCard by remember { mutableFloatStateOf(0f) }
+        return Modifier
+            .onPlaced { line -> cardCoordinates?.let { offsetInCard = it.localPositionOf(line, Offset.Zero).y } }
+            .then(roundFit.modifier(this) { offsetInCard })
+    }
 
     MicaCardContainer(
         tone = tone,
         highlight = highlight,
-        transformationSpec = transformationSpec,
-        modifier = modifier,
+        // An open card can be taller than the screen, so its lines fit the edge one by one instead.
+        modifier = if (isExpanded) {
+            Modifier.onPlaced { cardCoordinates = it }
+        } else {
+            roundFit.modifier(this)
+        },
         onClick = onClick,
     ) {
         Row(
@@ -244,7 +231,7 @@ private fun TransformingLazyColumnItemScope.MealCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().then(lineFit()),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -278,6 +265,7 @@ private fun TransformingLazyColumnItemScope.MealCard(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Medium,
                     color = MicaPalette.TextTime,
+                    modifier = Modifier.fillMaxWidth().then(lineFit()),
                 )
 
                 if (isExpanded) {
@@ -297,7 +285,7 @@ private fun TransformingLazyColumnItemScope.MealCard(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().then(lineFit()),
                             ) {
                                 Box(
                                     modifier = Modifier
