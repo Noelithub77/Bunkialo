@@ -3,43 +3,66 @@ package expo.modules.wifixnetwork
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import kotlin.concurrent.thread
 
-/** A quick settings tile that shows whether WiFi works and opens WiFix to sign in. */
+/** A quick settings tile that shows whether campus Wi-Fi works and signs in without opening the app. */
 class WifixTileService : TileService() {
-  override fun onStartListening() {
-    val tile = qsTile ?: return
-    val wifi = wifi()
-    val online = wifi?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-    tile.state = if (online) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-    if (Build.VERSION.SDK_INT >= 29) {
-      tile.subtitle = if (wifi == null) "Not connected" else if (online) "Online" else "Tap to sign in"
-    }
-    tile.updateTile()
-  }
+  @Volatile private var signingIn = false
 
-  /** A captive portal leaves mobile data as the default network, so WiFi is looked up by itself. */
-  @Suppress("DEPRECATION")
-  private fun wifi(): NetworkCapabilities? {
-    val manager = getSystemService(ConnectivityManager::class.java)
-    return manager.allNetworks.firstNotNullOfOrNull { network ->
-      manager.getNetworkCapabilities(network)?.takeIf { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) }
-    }
+  override fun onStartListening() {
+    if (signingIn) return
+    val link = WifiLink.find(this)
+    show(if (link == null) "Not connected" else if (link.validated) "Online" else "Checking…", link?.validated == true)
+    if (link != null) thread { Wifix.check(this).let { if (!signingIn) show(it) } }
   }
 
   override fun onClick() {
-    if (isLocked) unlockAndRun(::openWifix) else openWifix()
+    if (WifixStore(this).account == null) return open()
+    if (signingIn) return
+    signingIn = true
+    show("Checking…", false)
+    thread {
+      // The tile can still show an older answer, so a tap never goes by what it says.
+      val before = Wifix.check(this)
+      if (before.canSignIn) show("Signing in…", false)
+      val status = if (before.canSignIn) Wifix.signIn(this, byHand = true) else before
+      signingIn = false
+      show(status)
+      if (before.state == WifiState.ONLINE) Handler(Looper.getMainLooper()).post { open() }
+    }
+  }
+
+  private fun open() = if (isLocked) unlockAndRun(::openWifix) else openWifix()
+
+  private fun show(status: WifiStatus) = show(
+    when {
+      status.state == WifiState.ONLINE -> "Online"
+      status.state == WifiState.NO_WIFI -> "Not connected"
+      status.problem == Problem.REJECTED -> "Wrong password"
+      status.problem == Problem.UNREACHABLE -> "Try again"
+      status.canSignIn -> "Tap to sign in"
+      status.state == WifiState.CAPTIVE -> "Not campus Wi-Fi"
+      else -> "No internet"
+    },
+    status.state == WifiState.ONLINE,
+  )
+
+  private fun show(subtitle: String, online: Boolean) {
+    val tile = qsTile ?: return
+    tile.state = if (online) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+    if (Build.VERSION.SDK_INT >= 29) tile.subtitle = subtitle
+    tile.updateTile()
   }
 
   @SuppressLint("StartActivityAndCollapseDeprecated")
   private fun openWifix() {
-    // The time makes each tap a new request, so tapping again signs in again.
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("bunkialo://wifix?connect=${System.currentTimeMillis()}"))
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("bunkialo://wifix"))
       .setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (Build.VERSION.SDK_INT >= 34) {
       startActivityAndCollapse(

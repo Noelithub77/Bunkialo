@@ -12,14 +12,12 @@ import { WifixSettingsSection } from "./wifix-settings-section";
 interface DeveloperSettingsSectionProps {
   activity: DashboardBackgroundActivity;
   autoReconnectEnabled: boolean;
-  backgroundIntervalMinutes: number;
   backgroundSyncActivityEnabled: boolean;
   devDashboardSyncEnabled: boolean;
   logs: DashboardLog[];
   theme: typeof Colors.light;
   onClearLogs: () => void;
   onCopyLogs: () => void;
-  onPressWifixInterval: () => void;
   onToggleAutoReconnect: (enabled: boolean) => void;
   onToggleBackgroundActivity: (enabled: boolean) => void;
   onToggleVerboseAlerts: (enabled: boolean) => void;
@@ -28,14 +26,12 @@ interface DeveloperSettingsSectionProps {
 export function DeveloperSettingsSection({
   activity,
   autoReconnectEnabled,
-  backgroundIntervalMinutes,
   backgroundSyncActivityEnabled,
   devDashboardSyncEnabled,
   logs,
   theme,
   onClearLogs,
   onCopyLogs,
-  onPressWifixInterval,
   onToggleAutoReconnect,
   onToggleBackgroundActivity,
   onToggleVerboseAlerts,
@@ -103,8 +99,6 @@ export function DeveloperSettingsSection({
           {process.env.EXPO_OS !== "web" ? (
             <WifixSettingsSection
               autoReconnectEnabled={autoReconnectEnabled}
-              backgroundIntervalMinutes={backgroundIntervalMinutes}
-              onPressBackgroundInterval={onPressWifixInterval}
               onToggleAutoReconnect={onToggleAutoReconnect}
               theme={theme}
             />

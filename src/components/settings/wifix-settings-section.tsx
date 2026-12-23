@@ -1,11 +1,9 @@
 import { Colors } from "@/constants/theme";
 import { Switch } from "react-native";
-import { SettingRow, RowDivider, SettingsGroup } from "./setting-row";
+import { SettingRow, SettingsGroup } from "./setting-row";
 
 type WifixSettingsSectionProps = {
   autoReconnectEnabled: boolean;
-  backgroundIntervalMinutes: number;
-  onPressBackgroundInterval: () => void;
   onToggleAutoReconnect: (enabled: boolean) => void;
   theme: typeof Colors.light;
 };
@@ -15,7 +13,7 @@ export function WifixReconnectRow({
   onToggleAutoReconnect,
   theme,
   icon = "wifi",
-}: Pick<WifixSettingsSectionProps, "autoReconnectEnabled" | "onToggleAutoReconnect" | "theme"> & {
+}: WifixSettingsSectionProps & {
   icon?: "wifi" | "sync-outline";
 }) {
   return (
@@ -41,8 +39,6 @@ export function WifixReconnectRow({
 
 export const WifixSettingsSection = ({
   autoReconnectEnabled,
-  backgroundIntervalMinutes,
-  onPressBackgroundInterval,
   onToggleAutoReconnect,
   theme,
 }: WifixSettingsSectionProps) => (
@@ -50,14 +46,6 @@ export const WifixSettingsSection = ({
     <WifixReconnectRow
       autoReconnectEnabled={autoReconnectEnabled}
       onToggleAutoReconnect={onToggleAutoReconnect}
-      theme={theme}
-    />
-    <RowDivider theme={theme} />
-    <SettingRow
-      icon="time-outline"
-      label="Background login"
-      value={`${backgroundIntervalMinutes} min`}
-      onPress={onPressBackgroundInterval}
       theme={theme}
     />
   </SettingsGroup>

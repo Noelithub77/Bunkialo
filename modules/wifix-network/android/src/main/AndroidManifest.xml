@@ -1,4 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- To hand portals that are not ours to the phone's own sign-in screen. -->
+  <queries>
+    <intent>
+      <action android:name="android.net.conn.CAPTIVE_PORTAL" />
+    </intent>
+  </queries>
   <application>
     <service
       android:name=".WifixTileService"
@@ -10,5 +19,26 @@
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
     </service>
+    <!-- Android opens this from "Sign in to network". Turned on once the app has a campus login. -->
+    <activity
+      android:name=".PortalSignInActivity"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+      android:enabled="false"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:label="Bunkialo"
+      android:taskAffinity=""
+      android:theme="@style/WifixPortal">
+      <intent-filter>
+        <action android:name="android.net.conn.CAPTIVE_PORTAL" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
+    <receiver android:name=".WifixReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>

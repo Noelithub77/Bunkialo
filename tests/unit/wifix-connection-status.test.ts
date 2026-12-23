@@ -1,12 +1,16 @@
 import { expect, test } from "vitest";
-import { getConnectionStatus } from "@/components/wifix/connection-status";
+import { getConnection } from "@/components/wifix/connection-status";
 
-test("internet access away from campus does not offer campus logout", () => {
-  expect(getConnectionStatus("online", false, null).action).toBe("check");
-  expect(getConnectionStatus("online", true, null).action).toBe("logout");
+test("internet access away from campus does not offer campus sign-out", () => {
+  expect(getConnection({ state: "online", campus: false, problem: null }).action).toBe("check");
+  expect(getConnection({ state: "online", campus: true, problem: null }).action).toBe("logout");
 });
 
-test("a captive network without the campus portal cannot offer a credentialed login", () => {
-  expect(getConnectionStatus("captive", false, null).action).toBe("check");
-  expect(getConnectionStatus("captive", true, null).action).toBe("login");
+test("another network's portal cannot offer to send the campus login", () => {
+  expect(getConnection({ state: "captive", campus: false, problem: null }).action).toBe("check");
+  expect(getConnection({ state: "captive", campus: true, problem: null }).action).toBe("login");
+});
+
+test("Wi-Fi left signed out by hand still offers the sign-in", () => {
+  expect(getConnection({ state: "captive", campus: true, problem: "signed-out" }).action).toBe("login");
 });

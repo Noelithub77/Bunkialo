@@ -74,7 +74,7 @@ On campus Wi-Fi nothing loads until you log in on a portal page, and it keeps as
 3. **Sign in.** It logs in with your LMS username and password.
 4. **Online.** It only reports success once the internet actually answers.
 
-WiFix is in the Android app (off until you turn it on; Android checks about every 15 minutes), in the CLI as `wifix`, and in the Omarchy plugin.
+WiFix is in the Android app (off until you turn it on; Android wakes it when Wi-Fi asks for a sign-in, and its own “Sign in to network” can open Bunkialo), in the CLI as `wifix`, and in the Omarchy plugin.
 
 ## Beyond your phone
 

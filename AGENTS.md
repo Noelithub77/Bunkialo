@@ -41,7 +41,7 @@ ALWAYS USE NATIVEWIND (TAILWIND FOR REACT NATIVE) and preffer it over stylesheet
 - **Date Utils**: small helpers in `src/utils/clock.ts`, `date-format.ts` and `leave.ts`. `date-fns` is not installed.
 - **UI**: react-native-paper (Material Design) + NativeWind (Tailwind)
 - **Search**: fuse.js (fuzzy search)
-- **Background tasks**: expo-background-task, expo-task-manager (WiFix auto reconnect)
+- **Background tasks**: expo-background-task, expo-task-manager (portal notifications, dashboard)
 
 ## Project Structure
 
@@ -87,12 +87,12 @@ components/            # React components organized by tab
 
 hooks/                 # Custom React hooks
 services/              # Business logic (NO React)
-background/            # Background tasks (dashboard refresh, WiFix login)
+background/            # Background tasks (dashboard refresh, WiFix hand-over)
 stores/                # Zustand stores (includes wifix-store, wifix-log-store)
 data/                  # Static data (acad-cal, campus-map, credits, faculty, mess)
 types/                 # TypeScript types (domain-split, central index)
 utils/                 # Utilities (html-parser, debug, notifications, ics-export)
-constants/             # App constants (theme, wifix)
+constants/             # App constants (theme)
 scripts/               # Node utilities (generate-icons, test-scraper, test-dashboard, test-timetable)
 assets/                # Images/icons
 src/global.css         # Web baseline
@@ -209,27 +209,10 @@ interface MoodleAjaxResponse<T> {
 }
 
 // WiFix (types/wifix.ts)
-type WifixConnectionState = "idle" | "checking" | "online" | "captive" | "offline" | "error";
-type WifixPortalSource = "auto" | "manual";
-interface WifixConnectivityResult {
-  state;
-  portalUrl;
-  portalBaseUrl;
-  statusCode;
-  message;
-}
-interface WifixLoginResult {
-  success;
-  portalBaseUrl;
-  statusCode;
-  message;
-}
-interface WifixSettings {
-  autoReconnectEnabled;
-  backgroundIntervalMinutes;
-  portalBaseUrl;
-  manualPortalUrl;
-  portalSource;
+interface WifixStatus {
+  state: "no-wifi" | "online" | "captive" | "offline";
+  campus: boolean; // the campus portal answers on this Wi-Fi
+  problem: "no-account" | "rejected" | "unreachable" | "vpn" | "signed-out" | null;
 }
 ```
 
@@ -421,17 +404,20 @@ Attendance inference remains selectable and is the default for unknown rolls.
 
 ### WiFix (Captive Portal Auto Login)
 
-Auto Reconnect defaults to off. When enabled, the dashboard checks WiFi on opening
-and attempts login only after detecting the campus captive portal URL. The scheduled
-background task uses the same portal check before attempting login.
+Everything that talks to the campus FortiGate lives in Kotlin, in `modules/wifix-network`. The app, the tile, Android's sign-in screen and the background work all call `Wifix`, one at a time.
 
-1. The Android screen in `src/screens/wifix-screen.tsx` centers the original WiFix logo above one status and one connection action. Center the website link below the controls. Check the current campus connection before offering sign-in or sign-out. General internet access and a saved portal address alone are insufficient. Use the same auto reconnect preference as Settings and keep connection logs visible. Web redirects to the dashboard.
-2. Background task: `background/wifix-background.ts` (expo-background-task + task manager).
-3. Service: `services/wifix.ts` handles connectivity detection, login/logout, URL normalization.
-4. Store: `stores/wifix-store.ts` for settings; `stores/wifix-log-store.ts` for logs; `components/wifix/wifix-log-modal.tsx` for viewing logs.
-5. The dashboard line uses `StatusLine`, like the leave line. Never show raw errors on it. Say what happened in plain words and send the cause to the connection log.
-6. The quick settings tile (`WifixTileService` in `modules/wifix-network`) shows whether WiFi works and opens `bunkialo://wifix?connect=<time>`, which signs in at once.
-7. Constants: `constants/wifix.ts` presets and defaults; types in `types/wifix.ts`.
+1. Trust only a fresh request over Wi-Fi. Android's own "validated" and "captive" flags can be minutes old. After each look `WifiLink.report` tells Android when it is wrong, so the phone moves between Wi-Fi and mobile data soon. With private DNS that check can still take 40 seconds, so the engine tells an open page about a new answer itself.
+2. The portal answers a wrong password with HTTP 200 too, after about 7 seconds. `PortalPages` reads the page instead: a jump to `/keepalive` is a sign-in, the login form again is a refusal. A refused password stops auto reconnect until the student signs in by hand or changes it.
+3. Release builds block `http://`, and only a plain request shows a captive portal, so `WifiLink` uses its own sockets. It asks the Wi-Fi's DNS servers directly, because the portal's name exists only there and private DNS hides it. The login goes only to the portal, over verified TLS.
+4. Auto Reconnect defaults to off. `WifixWatch` asks Android to wake the app when it finds Wi-Fi captive. Android fires that request once and then drops every request with an equal intent, so each registration has its own address and waits until the Wi-Fi is fine again. A sign-out by hand holds until Wi-Fi reconnects, and the next look then signs in.
+5. Android does not notice when the portal ends a session on Wi-Fi that stays connected. The portal's keepalive page has a 3 hour countdown and a session ends 8 hours after the sign-in, so auto reconnect works by those clocks. A look every 15 minutes catches the rest. Each `WifixWatch.start` gives that look a fresh system job, because it has lost its own before.
+6. `PortalSignInActivity` opens from Android's "Sign in to network". It signs in and closes, and hands any other portal to the phone's own screen. It is off until the app has a campus login. With two apps for this, Android asks once which to use.
+7. The quick settings tile signs in by itself, also on the lock screen. It looks before it acts, because the drawn state can be old, and opens the app only when Wi-Fi works or there is no login.
+8. The app hands the LMS login to the module in `syncWifix`, which keeps a copy encrypted by the phone's keystore. Signing out of Bunkialo removes it.
+9. `useWifixStatus` is the one shown state, for the dashboard line and `src/screens/wifix-screen.tsx`. `connection-status.ts` holds the wording. Never show raw errors. The cause goes to Connection logs, without portal addresses, which carry session tokens.
+10. `src/services/wifix/older-builds.ts` serves 2.0.0 and earlier, whose module only carries requests. Delete it with their runtime.
+11. Run `./gradlew :wifix-network:testDebugUnitTest` in `android` after changing how a page is read. Run `pnpm run test:wifix:android` with a phone on campus Wi-Fi after changing the engine. It drives the engine in its own small test app, so no screen or popup of Bunkialo gets in the way, and prints how long each step takes. Turn off auto reconnect in the installed Bunkialo first. Check screens on a release build, because debug builds allow `http://`.
+12. The Android screen centers the WiFix logo above one status and one action, with the website link below. Web redirects to the dashboard.
 
 ### Wear OS timetable extension
 
@@ -499,8 +485,7 @@ debug.scraper("Dashboard refresh triggered", data);
 
 ## Constraints
 
-1. **Native WiFix transport** - WiFix's Android DHCP-bound transport lives in the local
-   `modules/wifix-network` Expo module. WiFix therefore requires an Android development
+1. **Native WiFix** - WiFix lives in the local `modules/wifix-network` Expo module. It therefore requires an Android development
    or production build; the rest of the app should remain Expo Go-compatible where possible.
 2. **No Node.js imports** - Use htmlparser2
 3. **No `any` types**

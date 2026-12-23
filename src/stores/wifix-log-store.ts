@@ -7,6 +7,8 @@ interface WifixLogStore {
   logs: DashboardLog[];
   hasHydrated: boolean;
   addLog: (message: string, type: DashboardLog["type"]) => void;
+  /** Lines written by the native side, oldest first. */
+  addLines: (lines: { at: number; message: string; type: DashboardLog["type"] }[]) => void;
   clearLogs: () => void;
   setHasHydrated: (hasHydrated: boolean) => void;
 }
@@ -34,6 +36,14 @@ export const useWifixLogStore = create<WifixLogStore>()(
           return { logs };
         }),
 
+      addLines: (lines) =>
+        set((state) => ({
+          logs: [
+            ...lines.map(({ at, message, type }) => ({ id: generateLogId(), timestamp: at, message, type })).toReversed(),
+            ...state.logs,
+          ].slice(0, 100),
+        })),
+
       clearLogs: () => set({ logs: [] }),
     }),
     {
@@ -48,6 +58,3 @@ export const useWifixLogStore = create<WifixLogStore>()(
     },
   ),
 );
-
-// Export the store instance for non-React usage
-export const wifixLogStore = useWifixLogStore;

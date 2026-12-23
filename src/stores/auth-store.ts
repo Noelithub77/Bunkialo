@@ -57,6 +57,15 @@ const readInitialCredentialsSync = (): {
 
 const initialCredentials = readInitialCredentialsSync();
 
+const startWifix = async (): Promise<void> => {
+  try {
+    const { syncWifix } = await import("@/background/wifix-background");
+    await syncWifix();
+  } catch (error) {
+    console.error("Failed to start WiFix", error);
+  }
+};
+
 export const useAuthStore = create<AuthState & AuthActions>((set) => ({
   isLoggedIn: Boolean(initialCredentials.username),
   isLoading: false,
@@ -65,7 +74,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
   username: initialCredentials.username,
   error: null,
 
-  completeLogin: (username) =>
+  completeLogin: (username) => {
     set({
       isLoggedIn: true,
       username,
@@ -73,7 +82,9 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
       isCheckingAuth: false,
       isOffline: false,
       error: null,
-    }),
+    });
+    void startWifix();
+  },
 
   login: async (username, password) => {
     set({ isLoading: true, error: null, isOffline: false });
@@ -101,14 +112,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         } catch (error) {
           console.error("Failed to start dashboard background task", error);
         }
-        try {
-          const { syncWifixBackgroundTask } = await import(
-            "@/background/wifix-background"
-          );
-          await syncWifixBackgroundTask();
-        } catch (error) {
-          console.error("Failed to start WiFix background task", error);
-        }
+        await startWifix();
         return true;
       }
       set({
@@ -170,9 +174,9 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         console.error("Failed to cancel notifications during logout", error);
       }
       try {
-        await wifixBg.unregisterWifixBackgroundTask();
+        await wifixBg.stopWifix();
       } catch (error) {
-        console.error("Failed to stop WiFix background task", error);
+        console.error("Failed to stop WiFix", error);
       }
 
       attendanceStoreMod.useAttendanceStore.getState().clearAttendance();
@@ -258,6 +262,8 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
     // Background session validation / re-auth.
     scheduleIdleTask(() => {
       void (async () => {
+        // Before the LMS answers: on Wi-Fi that needs a sign-in it cannot.
+        await startWifix();
         try {
           const success = await lmsAuth.tryAutoLogin();
           if (!success) {
@@ -278,14 +284,6 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
               await syncDashboardBackgroundTask();
             } catch (error) {
               console.error("Failed to start dashboard background task", error);
-            }
-            try {
-              const { syncWifixBackgroundTask } = await import(
-                "@/background/wifix-background"
-              );
-              await syncWifixBackgroundTask();
-            } catch (error) {
-              console.error("Failed to start WiFix background task", error);
             }
           }
         } catch (error) {

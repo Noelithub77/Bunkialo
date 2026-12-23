@@ -1,30 +1,22 @@
-import { syncWifixBackgroundTask } from "@/background/wifix-background";
+import { syncWifix } from "@/background/wifix-background";
 import { RowDivider, SettingRow, SettingsGroup } from "@/components/settings/setting-row";
 import { WifixReconnectRow } from "@/components/settings/wifix-settings-section";
 import { ExternalLink } from "@/components/shared/external-link";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Container } from "@/components/ui/container";
 import { WifixLogModal } from "@/components/wifix";
-import { getConnectionStatus } from "@/components/wifix/connection-status";
+import { getConnection } from "@/components/wifix/connection-status";
+import { useWatchedWifi } from "@/components/wifix/use-watched-wifi";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
-import { getCredentials } from "@/services/auth/lms-auth";
-import {
-  checkConnectivity,
-  getDefaultPortalBaseUrl,
-  isCampusPortalUrl,
-  loginToCaptivePortal,
-  logoutFromCaptivePortal,
-  resolvePortalSelection,
-} from "@/services/wifix";
+import { collectWifixLog } from "@/services/wifix";
+import { useWifixStatus } from "@/stores/wifix-status-store";
 import { useWifixStore } from "@/stores/wifix-store";
-import type { WifixConnectivityResult } from "@/types";
-import { summarizeWifixFailure, wifixLogger } from "@/utils/wifix-logger";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 
 const actions = {
@@ -33,67 +25,13 @@ const actions = {
   logout: { label: "Sign out", icon: "log-out-outline", busy: "Signing out…" },
 } as const;
 
-function connectionFor(result: WifixConnectivityResult) {
-  const settings = useWifixStore.getState();
-  const selection = resolvePortalSelection({
-    detectedPortalUrl: result.portalUrl,
-    detectedPortalBaseUrl: result.portalBaseUrl,
-    manualPortalUrl: settings.manualPortalUrl,
-    portalSource: settings.portalSource,
-  });
-  const portalBaseUrl = selection.portalBaseUrl ?? settings.portalBaseUrl ?? getDefaultPortalBaseUrl();
-  const campus = result.campusPortalAvailable && isCampusPortalUrl(portalBaseUrl);
-  if (campus && portalBaseUrl !== settings.portalBaseUrl) {
-    settings.setPortalBaseUrl(portalBaseUrl);
-  }
-
-  return {
-    status: getConnectionStatus(result.state, campus, result.message),
-    portal: { portalUrl: selection.portalUrl, portalBaseUrl },
-  };
-}
-
-type ActionResult = ReturnType<typeof getConnectionStatus> & { feedback?: "success" | "error" };
-
-async function performAction(action: keyof typeof actions): Promise<ActionResult> {
-  try {
-    // Recheck before sign-in or sign-out in case the network changed.
-    const current = connectionFor(await checkConnectivity());
-    if (action === "check" || current.status.action !== action) return current.status;
-
-    if (action === "logout") {
-      const result = await logoutFromCaptivePortal(current.portal);
-      if (!result.success) {
-        Toast.show("Couldn’t sign out. Try again.", { type: "error" });
-        return { ...current.status, feedback: "error" };
-      }
-      const updated = connectionFor(await checkConnectivity());
-      Toast.show("Signed out of campus Wi-Fi", { type: "success" });
-      // Android can report the old session briefly after a successful logout.
-      const status = updated.status.action === "logout"
-        ? getConnectionStatus("captive", true, null)
-        : updated.status;
-      return { ...status, feedback: "success" };
-    }
-
-    const credentials = await getCredentials();
-    if (!credentials) {
-      return { ...getConnectionStatus("error", false, "Sign in to Bunkialo first."), feedback: "error" };
-    }
-    const login = await loginToCaptivePortal({
-      ...current.portal,
-      username: credentials.username,
-      password: credentials.password,
-    });
-    if (!login.success) {
-      return { ...current.status, title: "Sign-in failed", feedback: "error" };
-    }
-    const status = connectionFor(await checkConnectivity()).status;
-    return { ...status, feedback: status.action === "logout" ? "success" : "error" };
-  } catch (error) {
-    const failure = summarizeWifixFailure(error);
-    wifixLogger.error(`WiFix screen: ${failure.title} | ${failure.rawMessage}`);
-    return { ...getConnectionStatus("error", false, null), feedback: action === "check" ? undefined : "error" };
+async function act(action: keyof typeof actions) {
+  const status = await useWifixStatus.getState().run(action);
+  if (!status || action === "check") return;
+  const done = status.state === (action === "login" ? "online" : "captive");
+  haptic(done ? "success" : "error");
+  if (action === "logout") {
+    Toast.show(done ? "Signed out of campus Wi-Fi" : "Couldn’t sign out. Try again.", { type: done ? "success" : "error" });
   }
 }
 
@@ -124,33 +62,24 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
   const theme = isDark ? Colors.dark : Colors.light;
   const autoReconnectEnabled = useWifixStore((state) => state.autoReconnectEnabled);
   const [showLogs, setShowLogs] = useState(false);
-  const [status, setStatus] = useState(() => getConnectionStatus("idle", false, null));
-  const [pending, setPending] = useState<keyof typeof actions | null>(signIn ? "login" : "check");
-  const inFlight = useRef<ReturnType<typeof performAction> | null>(null);
+  const { status, doing } = useWifixStatus();
+  useWatchedWifi();
 
   useEffect(() => {
-    if (!pending) return;
-    let active = true;
-    inFlight.current ??= performAction(pending);
-    void inFlight.current.then((result) => {
-      if (!active) return;
-      inFlight.current = null;
-      if (result.feedback) haptic(result.feedback);
-      setStatus(result);
-      setPending(null);
-    });
-    return () => { active = false; };
-  }, [pending]);
+    void act(signIn ? "login" : "check");
+  }, [signIn]);
 
   const toggleReconnect = (enabled: boolean) => {
     useWifixStore.getState().setAutoReconnectEnabled(enabled);
-    void syncWifixBackgroundTask().catch(() => {
+    void syncWifix().catch(() => {
       Toast.show("Couldn’t update background reconnect", { type: "error" });
     });
   };
 
+  const connection = status && getConnection(status);
+  const pending = doing === "auto" || (!doing && !connection) ? "check" : doing;
   const busy = pending !== null;
-  const action = status.action;
+  const action = connection?.action ?? "check";
   const connected = action === "logout";
   const buttonInk = connected ? theme.dangerInk : "#241700";
   const signalColor = !busy && connected
@@ -186,18 +115,18 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
               className="mt-5 text-center text-[20px] font-semibold"
               style={{ color: isDark ? Colors.gray[200] : theme.text }}
             >
-              {pending ? actions[pending].busy : status.title}
+              {pending ? actions[pending].busy : connection?.title}
             </Text>
 
             <View className="mt-5 min-h-[48px] justify-center">
               {busy ? (
                 <ActivityIndicator size="small" color={signalColor} />
-              ) : action && (
+              ) : (
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
                     if (action === "check") haptic("selection");
-                    setPending(action);
+                    void act(action);
                   }}
                   className="min-h-[48px] flex-row items-center justify-center gap-2 rounded-full border px-7 py-3 active:opacity-75"
                   style={{
@@ -226,7 +155,10 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
               icon="pulse-outline"
               label="Connection logs"
               theme={theme}
-              onPress={() => setShowLogs(true)}
+              onPress={() => {
+                void collectWifixLog();
+                setShowLogs(true);
+              }}
             />
           </SettingsGroup>
           <View className="mt-3 items-center">

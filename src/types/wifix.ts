@@ -1,40 +1,19 @@
-export type WifixConnectionState =
-  | "idle"
-  | "checking"
-  | "online"
-  | "captive"
-  | "offline"
-  | "error";
+/** What the phone's Wi-Fi can do right now. */
+export type WifixState = "no-wifi" | "online" | "captive" | "offline";
 
-export type WifixPortalSource = "auto" | "manual";
+export type WifixProblem =
+  | "no-account"
+  | "rejected"
+  | "unreachable"
+  | "vpn"
+  | "signed-out";
 
-export interface WifixConnectivityResult {
-  state: WifixConnectionState;
-  portalUrl: string | null;
-  portalBaseUrl: string | null;
-  campusPortalAvailable: boolean;
-  statusCode: number | null;
-  message: string | null;
+export interface WifixStatus {
+  state: WifixState;
+  /** The campus portal answers on this Wi-Fi. */
+  campus: boolean;
+  problem: WifixProblem | null;
 }
 
-export interface WifixLoginResult {
-  success: boolean;
-  portalBaseUrl: string;
-  statusCode: number | null;
-  message: string;
-}
-
-export interface WifixLogoutResult {
-  success: boolean;
-  portalBaseUrl: string;
-  statusCode: number | null;
-  message: string;
-}
-
-export interface WifixSettings {
-  autoReconnectEnabled: boolean;
-  backgroundIntervalMinutes: number;
-  portalBaseUrl: string | null;
-  manualPortalUrl: string | null;
-  portalSource: WifixPortalSource;
-}
+/** "auto" signs in only when auto reconnect may: never after a sign-out by hand or a refused password. */
+export type WifixAction = "check" | "auto" | "login" | "logout";

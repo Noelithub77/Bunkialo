@@ -1,5 +1,5 @@
 import { syncDashboardBackgroundTask } from "@/background/dashboard-background";
-import { syncWifixBackgroundTask } from "@/background/wifix-background";
+import { syncWifix } from "@/background/wifix-background";
 import {
   CustomRemindersSection,
   DashboardSettingsSection,
@@ -62,8 +62,6 @@ export default function SettingsScreen() {
     setThemePreference,
   } = useSettingsStore();
   const {
-    backgroundIntervalMinutes,
-    setBackgroundIntervalMinutes,
     autoReconnectEnabled,
     setAutoReconnectEnabled,
   } = useWifixStore();
@@ -84,7 +82,6 @@ export default function SettingsScreen() {
   const [showRefreshIntervalModal, setShowRefreshIntervalModal] =
     useState(false);
   const [showThemeModal, setShowThemeModal] = useState(false);
-  const [showWifixIntervalModal, setShowWifixIntervalModal] = useState(false);
   const [showNotificationPermissionModal, setShowNotificationPermissionModal] =
     useState(false);
   const [showLiveUpdates, setShowLiveUpdates] = useState(false);
@@ -134,10 +131,6 @@ export default function SettingsScreen() {
 
   const handleSetRefreshInterval = () => {
     setShowRefreshIntervalModal(true);
-  };
-
-  const handleSetWifixInterval = () => {
-    setShowWifixIntervalModal(true);
   };
 
   const handleSetTheme = () => {
@@ -259,17 +252,15 @@ export default function SettingsScreen() {
           <DeveloperSettingsSection
             activity={backgroundActivity}
             autoReconnectEnabled={autoReconnectEnabled}
-            backgroundIntervalMinutes={backgroundIntervalMinutes}
             backgroundSyncActivityEnabled={backgroundSyncActivityEnabled}
             devDashboardSyncEnabled={devDashboardSyncEnabled}
             logs={logs}
             theme={theme}
             onClearLogs={clearLogs}
             onCopyLogs={() => void handleCopyLogs()}
-            onPressWifixInterval={handleSetWifixInterval}
             onToggleAutoReconnect={(enabled) => {
               setAutoReconnectEnabled(enabled);
-              void syncWifixBackgroundTask();
+              void syncWifix();
             }}
             onToggleBackgroundActivity={toggleBackgroundSyncActivity}
             onToggleVerboseAlerts={setDevDashboardSyncEnabled}
@@ -369,26 +360,6 @@ export default function SettingsScreen() {
         onSelect={(value) => {
           if (value === "system" || value === "light" || value === "dark") {
             setThemePreference(value);
-          }
-        }}
-      />
-
-      <SelectionModal
-        visible={showWifixIntervalModal}
-        title="WiFix background login"
-        selectedValue={backgroundIntervalMinutes}
-        message="Choose how often WiFix attempts background login"
-        icon="wifi"
-        options={[
-          { label: "30 min", value: 30 },
-          { label: "60 min", value: 60 },
-          { label: "120 min", value: 120 },
-        ]}
-        onClose={() => setShowWifixIntervalModal(false)}
-        onSelect={(value) => {
-          if (typeof value === "number") {
-            setBackgroundIntervalMinutes(value);
-            syncWifixBackgroundTask();
           }
         }}
       />
