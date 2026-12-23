@@ -75,10 +75,6 @@ export function CourseFiles({ courseId }: { courseId: string }) {
   }
 
   const sections = entry.tree.sections.filter(({ items }) => items.length > 0);
-  if (sections.length === 0) {
-    return <Text className="py-10 text-center text-[14px]" style={{ color: theme.textSecondary }}>No files yet</Text>;
-  }
-
   // One row for each item, and one for each file of an open folder.
   const rows = (item: LmsResourceItemNode) => {
     if (item.moduleType === "resource") {
@@ -105,9 +101,26 @@ export function CourseFiles({ courseId }: { courseId: string }) {
     ];
   };
 
+  const offline = isOffline && <Text className="text-center text-[13px]" style={{ color: theme.amberInk }}>Offline, showing saved files</Text>;
+
+  // Every course starts with an announcements page, so that alone means nothing was added.
+  const items = sections.flatMap((section) => section.items);
+  if (items.every(({ moduleType }) => moduleType === "forum")) {
+    return (
+      <View className="gap-6">
+        {offline}
+        {items.length > 0 && <RowCard>{items.flatMap(rows)}</RowCard>}
+        <View className="items-center gap-3 py-12">
+          <Ionicons name="folder-open-outline" size={36} color={theme.textSecondary} />
+          <Text className="text-[16px] font-semibold" style={{ color: theme.text }}>No files on the LMS yet</Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View className="gap-6">
-      {isOffline && <Text className="text-center text-[13px]" style={{ color: theme.amberInk }}>Offline, showing saved files</Text>}
+      {offline}
       {sections.map((section) => {
         const key = sectionNodeKey(section);
         const isOpen = expandedByNode[key] ?? !section.initiallyCollapsed;
