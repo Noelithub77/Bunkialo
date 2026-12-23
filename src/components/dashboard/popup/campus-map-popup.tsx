@@ -22,10 +22,12 @@ export function CampusMapPopupContent({ popup }: PopupCustomContentProps) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   return (
     <View className="gap-4 pb-1">
-      <Text className="text-center text-[14px] leading-[21px]" style={{ color: theme.textSecondary }}>
+      <Text className="text-[16px] leading-6" style={{ color: theme.textSecondary }}>
         {popup.description}
       </Text>
-      <NearbeCredit />
+      <View className="flex-row">
+        <NearbeCredit />
+      </View>
     </View>
   );
 }

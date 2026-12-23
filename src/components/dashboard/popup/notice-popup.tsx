@@ -37,7 +37,7 @@ function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) 
       {Banner ? <Banner /> : <SpotlightHero popup={popup} isDark={isDark} />}
       <View className="gap-3 px-5 pb-2">
         <Text
-          className="text-center text-[21px] font-bold tracking-tight"
+          className="text-[21px] font-bold tracking-tight"
           style={{ color: theme.text }}
         >
           {popup.title}
@@ -46,7 +46,7 @@ function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) 
           <CustomContent popup={popup} />
         ) : (
           <Text
-            className="text-center text-[16px] leading-6"
+            className="text-[16px] leading-6"
             style={{ color: theme.textSecondary }}
           >
             {popup.description}
