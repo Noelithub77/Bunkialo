@@ -34,9 +34,9 @@ function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) 
   return (
     <View>
       {Banner ? <Banner /> : <SpotlightHero popup={popup} isDark={isDark} />}
-      <View className="gap-3 px-5 pb-2">
+      <View className="gap-2 px-5 pb-2">
         <Text
-          className="text-[21px] font-bold tracking-tight"
+          className="text-[23px] font-bold leading-7 tracking-tight"
           style={{ color: theme.text }}
         >
           {popup.title}
@@ -151,6 +151,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
 
   if (!hasHydrated || !visible || !current) return null;
 
+  const CtaButton = current.ctaButton;
   const hasCta =
     (current.ctaAction === "open-url" && Boolean(current.ctaUrl)) ||
     current.ctaAction === "open-course-feedback" ||
@@ -192,7 +193,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
       </ScrollView>
 
       <View className="gap-1 px-5 pt-3" style={{ paddingBottom: 16 }}>
-        {hasCta ? (
+        {hasCta && CtaButton ? <CtaButton onPress={runCta} /> : hasCta ? (
           <PillButton variant={current.ctaTint ? "tint" : "accent"} label={current.ctaLabel ?? "Open"} icon={current.ctaIcon} onPress={runCta} />
         ) : null}
         {current.secondaryCta ? (

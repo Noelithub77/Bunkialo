@@ -1,7 +1,7 @@
 import LiveUpdates from "@/utils/live-updates/native";
 import { COLLEGE_URL } from "@/constants/dashboard";
 import { CampusMapBanner, CampusMapPopupContent } from "@/components/dashboard/popup/campus-map-popup";
-import { LiveUpdatesBanner } from "@/components/dashboard/popup/live-updates-popup";
+import { LiveUpdatesBanner, LiveUpdatesButton } from "@/components/dashboard/popup/live-updates-popup";
 import { AllpyqLaunchPopupContent } from "@/components/dashboard/popup/allpyq-launch-popup-content";
 import { StarHero } from "@/components/dashboard/popup/star-hero";
 import { Colors } from "@/constants/theme";
@@ -13,14 +13,14 @@ const liveUpdates = LiveUpdates;
 const liveUpdatesNotice: PopupNotice[] = liveUpdates
   ? [{
       id: "live-updates-switch-2026-12",
-      title: "Your class, always in view",
-      description: "Room and time left on your lock screen. Turn on live updates on the next page.",
+      title: "See your class without unlocking",
+      description: "Turn this on in the page that opens.",
       timestamp: "2026-12-23T12:00:00+05:30",
       iconColor: Colors.accent,
       isImportant: true,
       ctaLabel: "Open settings",
       ctaAction: "enable-live-updates",
-      ctaTint: true,
+      ctaButton: LiveUpdatesButton,
       closeButton: true,
       banner: LiveUpdatesBanner,
       isNeeded: () => useSettingsStore.getState().liveUpdatesEnabled && !liveUpdates.isPromotionAllowed(),

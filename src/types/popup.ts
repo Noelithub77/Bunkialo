@@ -45,6 +45,8 @@ export interface PopupNotice {
   ctaUrl?: string;
   /** Flat dark amber instead of the usual accent gradient. */
   ctaTint?: boolean;
+  /** Replaces the usual pill for the main action. */
+  ctaButton?: ComponentType<{ onPress: () => void }>;
   /** Replaces the "Got it" button with a corner close button. */
   closeButton?: boolean;
   /** A link under the main action; opening it closes the popup like the close button. */
