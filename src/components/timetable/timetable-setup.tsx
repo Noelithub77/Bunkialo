@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Colors } from "@/constants/theme";
-import { branchCodes, branches, courses, semesters, term } from "@/data/timetable";
+import { branchCodes, branches, semesters, term } from "@/data/timetable";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
 import { useTimetableStore } from "@/stores/timetable-store";
@@ -12,7 +12,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { PopupSheet, SheetIconButton } from "@/components/ui/popup-sheet";
 import { availableChanges, decideChange } from "@/utils/timetable-changes";
 import { ChangePreview } from "./timetable-change";
-import { SectionPicker } from "./section-picker";
+import { ElectiveCard, isElective } from "./elective-card";
 
 function Choices<T extends string | number>({
   values, selected, onSelect, label = String, columns = false,
@@ -184,38 +184,23 @@ export function TimetableSetup({
                 ))}
               </View>
             )}
-            {!batchPrompt && choices.map((group) => {
-              const selected = group.selected;
-              const isOpen = expanded === group.id;
-              const code = selected?.classes[0][4];
-              return (
-                <View key={group.id} className="gap-2">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: isOpen }}
-                    className="min-h-12 flex-row items-center gap-2 rounded-2xl border px-3 py-2"
-                    style={{ backgroundColor: theme.group, borderColor: theme.sheetBorder }}
-                    onPress={() => setExpanded(isOpen ? null : group.id)}
-                  >
-                    <View className="flex-1">
-                      <Text className="font-semibold" style={heading}>{group.title}</Text>
-                      {code && group.id !== "shared" && (
-                        <Text className="mt-1 text-sm" style={secondary}>{courses[code]}</Text>
-                      )}
-                    </View>
-                    <Text className="text-sm" style={secondary}>{selected?.section ?? "Choose"}</Text>
-                    <Ionicons name={isOpen ? "chevron-up" : "chevron-down"} size={16} color={theme.textSecondary} />
-                  </Pressable>
-                  {isOpen && (
-                    <SectionPicker
-                      group={group}
-                      selected={selected}
-                      onSelect={(section) => chooseSection(group.id, section)}
-                    />
-                  )}
-                </View>
-              );
-            })}
+            {!batchPrompt && choices.length > 0 && (
+              <View className="gap-2">
+                <Text className="font-semibold" style={heading}>
+                  {choices.every(isElective) ? "Electives" : choices.some(isElective) ? "Electives and sections" : "Section"}
+                </Text>
+                {choices.map((group) => (
+                  <ElectiveCard
+                    key={group.id}
+                    group={group}
+                    selected={group.selected}
+                    open={expanded === group.id}
+                    onToggle={() => setExpanded(expanded === group.id ? null : group.id)}
+                    onSelect={(section) => chooseSection(group.id, section)}
+                  />
+                ))}
+              </View>
+            )}
           </>
         )}
       </ScrollView>

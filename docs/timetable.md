@@ -25,15 +25,15 @@ The app opens a batch popup only when it needs your choice. If you dismiss it, t
 
 ## Electives and shared sections
 
-Your timetable batch and a course section are separate choices. For instance, a batch 4 student can take Blockchain Technology and Applications in section B1 or B2. Check the instructor and room when the same course appears twice.
+Your timetable batch and a course section are separate choices. For instance, a batch 4 student can take Blockchain Technology and Applications in section B1 or B2. Check the instructor when the same course appears twice.
 
 | Semester | Choices shown in the day view |
 | --- | --- |
 | 4 | Batch 4 students in `BCS` and `BCD` choose an `ICS222` section from B1–B3. Cyber security students choose a shared section from B1–B4. |
-| 6 | Students in `BCS` and `BCD` choose open and science electives. Machine Learning follows their batch, even if they previously selected another section. Electronics students choose an electronics elective and a machine learning section. Cyber security students choose an open elective. |
+| 6 | Students in `BCS` and `BCD` choose two electives. Machine Learning follows their batch, even if they previously selected another section. Electronics students choose an electronics elective and a machine learning section. Cyber security students choose an open elective. |
 | 8 | Students in `BCS` and `BCD` choose lab, department and open electives. All their periods are elective choices. Electronics students choose an open elective. Cyber security has a fixed schedule. |
 
-Tap **Choose** in the day view to expand the options. Identify your elective by its name, instructor and room. For a shared section, select the section and room. Semester 4 cyber security has no published Tuesday row. Only the periods listed for the selected section appear, so gaps stay empty.
+Tap **Choose your elective** in the day view and pick your course and instructor. Settings shows the same picker. For a shared section, select the section and room. Semester 4 cyber security has no published Tuesday row. Only the periods listed for the selected section appear, so gaps stay empty.
 
 Until you choose, the alternatives stay in the day view. Only confirmed classes appear in **Up next**, the dashboard, calendar exports, widgets and the timetable you send to your watch.
 

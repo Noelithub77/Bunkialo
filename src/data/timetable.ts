@@ -578,7 +578,7 @@ function semester6(): SemesterPages {
 
   const isc321: ScheduleChoice = {
     id: "isc321",
-    title: "Science elective",
+    title: "Elective",
     options: [
       { section: "B1", classes: [
         [3, "16:30", "17:25", "regular", "ISC321", "Joms", "AA-111"],

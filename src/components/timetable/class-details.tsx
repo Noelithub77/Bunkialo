@@ -15,7 +15,7 @@ export function LabBadge() {
   );
 }
 
-export function FacultyPills({ faculty }: { faculty: string }) {
+function FacultyPills({ faculty }: { faculty: string }) {
   const dark = useColorScheme() === "dark";
   const theme = dark ? Colors.dark : Colors.light;
   const color = dark ? Colors.gray[300] : theme.textSecondary;
