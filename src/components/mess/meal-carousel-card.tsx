@@ -7,12 +7,10 @@ import { clockText, minuteOf } from "@/utils/clock";
 import { dishPhoto, mealHighlights } from "@/utils/dishes";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
-import { DishPlate } from "./dish-plate";
+import { DishGlass } from "./dish-glass";
 import { FAVOURITE_COLOR, MealItems } from "./meal-card";
 
-const PLATE = 118;
-
-/** One meal of the day: its best dish and plate, or every dish once opened. */
+/** One meal of the day: its best dish over its photo, or every dish once opened. */
 export function MealCarouselCard({ meal, minute, focused, expanded, onPress }: {
   meal: Meal;
   /** The minute of the day it is now, or -1 for tomorrow's meals. */
@@ -28,7 +26,8 @@ export function MealCarouselCard({ meal, minute, focused, expanded, onPress }: {
   const serving = minute >= opens && minute < closes;
   const over = minute >= closes;
   const { dish, sides } = mealHighlights(meal);
-  const photo = dishPhoto(dish);
+  const photo = expanded ? null : dishPhoto(dish);
+  const quiet = photo ? theme.text : theme.textSecondary;
   const when = serving ? `until ${clockText(closes)}` : over ? "over" : clockText(opens);
   const favourite = isFavourite(dish);
 
@@ -41,13 +40,14 @@ export function MealCarouselCard({ meal, minute, focused, expanded, onPress }: {
       style={!focused && { opacity: over ? 0.5 : 0.7, transform: [{ scale: 0.95 }] }}
     >
       <RiseCard
-        color={MEAL_COLORS[meal.type]}
+        color={photo ? null : MEAL_COLORS[meal.type]}
         outline={serving ? Colors.status.success : undefined}
         className="min-h-[174px] p-4"
       >
+      {photo ? <DishGlass photo={photo} /> : null}
       <View className="flex-row items-center gap-1.5">
         {serving ? <View className="h-2 w-2 rounded-full" style={{ backgroundColor: Colors.status.success }} /> : null}
-        <Text className="flex-1 text-[13px] font-medium" numberOfLines={1} style={{ color: theme.textSecondary }}>
+        <Text className="flex-1 text-[13px] font-medium" numberOfLines={1} style={{ color: quiet, opacity: photo ? 0.8 : 1 }}>
           {meal.name}, {when}
         </Text>
         {canFavourite(dish) ? (
@@ -58,7 +58,7 @@ export function MealCarouselCard({ meal, minute, focused, expanded, onPress }: {
             hitSlop={12}
             onPress={() => toggle(dish)}
           >
-            <Ionicons name={favourite ? "heart" : "heart-outline"} size={20} color={favourite ? FAVOURITE_COLOR : theme.textSecondary} />
+            <Ionicons name={favourite ? "heart" : "heart-outline"} size={20} color={favourite ? FAVOURITE_COLOR : quiet} />
           </Pressable>
         ) : null}
       </View>
@@ -70,11 +70,10 @@ export function MealCarouselCard({ meal, minute, focused, expanded, onPress }: {
       ) : (
         <View className="mt-1.5 w-[56%] gap-0.5">
           {sides.map((side) => (
-            <Text key={side} className="text-[13px]" numberOfLines={1} style={{ color: theme.textSecondary }}>{side}</Text>
+            <Text key={side} className="text-[13px]" numberOfLines={1} style={{ color: quiet, opacity: photo ? 0.8 : 1 }}>{side}</Text>
           ))}
         </View>
       )}
-      {photo && !expanded ? <DishPlate photo={photo} size={PLATE} style={{ position: "absolute", right: -18, bottom: -30 }} /> : null}
       </RiseCard>
     </Pressable>
   );

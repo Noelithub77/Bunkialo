@@ -399,7 +399,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 2. Helper functions to get current/next meal based on time.
 3. Carousel display for upcoming meals with expandable items.
 4. Daily schedule view with timeline visualization.
-5. Dish photos live once in `src/assets/meals`. `src/utils/dishes.ts` picks the best dish and its photo, and `src/data/meal-photos.ts` holds the plate circle and glow. The dashboard, Mess tab, widget and live lunch card all use them. See [`photos.md`](.agents/skills/bunkialo-mess-menu/photos.md).
+5. Dish photos live once in `src/assets/meals`. `src/utils/dishes.ts` picks the best dish and its photo, and `src/data/meal-photos.ts` holds the plate circle. On the dashboard and Mess tab the photo fills the card and melts into frosted glass behind the words (`dish-glass.tsx`), from copies made by `scripts/frost-dish-photos.ts`; a dish without a photo keeps the meal's glow. The widget shows the plate and the live lunch card the whole photo. See [`photos.md`](.agents/skills/bunkialo-mess-menu/photos.md).
 6. Tapping a dish makes it a favourite (Android only). `src/services/favourite-dishes.ts` keeps the next 10 days of reminders scheduled: an hour before the meal, or 9 pm the evening before breakfast. Term dates in `src/data/acad-cal.ts` stop them between terms.
 
 ### Academic Calendar

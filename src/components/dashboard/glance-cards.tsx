@@ -1,4 +1,4 @@
-import { DishPlate } from "@/components/mess/dish-plate";
+import { DishGlass } from "@/components/mess/dish-glass";
 import { RiseCard } from "@/components/ui/card-rise";
 import { Colors } from "@/constants/theme";
 import { MEAL_COLORS, type Meal } from "@/data/mess";
@@ -13,7 +13,6 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
-const PLATE = 92;
 const COUNTDOWN_MINUTES = 60;
 
 function GlanceCard({ label, glow, onPress, children }: {
@@ -121,9 +120,9 @@ export function MealGlance({ meal, active, onPress }: { meal: Meal | null; activ
   const photo = dishPhoto(dish);
   const when = active ? `until ${clockText(minuteOf(meal.endTime))}` : clockText(minuteOf(meal.startTime));
   return (
-    <GlanceCard label={`${meal.name}, ${when}, ${dish}`} glow={MEAL_COLORS[meal.type]} onPress={onPress}>
-      {photo ? <DishPlate photo={photo} size={PLATE} style={{ position: "absolute", right: -18, bottom: -38 }} /> : null}
-      <Text className="text-[12.5px] font-medium" numberOfLines={1} style={{ color: theme.textSecondary }}>
+    <GlanceCard label={`${meal.name}, ${when}, ${dish}`} glow={photo ? null : MEAL_COLORS[meal.type]} onPress={onPress}>
+      {photo ? <DishGlass photo={photo} /> : null}
+      <Text className="text-[12.5px] font-medium" numberOfLines={1} style={{ color: photo ? theme.text : theme.textSecondary, opacity: photo ? 0.8 : 1 }}>
         {meal.name}, {when}
       </Text>
       <Text className="mt-1.5 text-[19px] font-bold leading-[22px]" numberOfLines={2} style={{ color: theme.text, letterSpacing: -0.3 }}>
