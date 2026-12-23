@@ -9,7 +9,7 @@ use std::fs;
 use std::io::{self, IsTerminal};
 use std::path::Path;
 
-fn print_app_result(label: &str, result: &Value) {
+pub(super) fn print_app_result(label: &str, result: &Value) {
     println!("{label} application sent to the attendance portal.");
     for key in ["id", "status", "message"] {
         if let Some(v) = result.get(key).filter(|v| v.is_string() || v.is_number()) {
@@ -48,7 +48,7 @@ fn prompt_datetime(label: &str, optional: bool) -> CliResult<Option<String>> {
             .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
     ))
 }
-fn collect_personal_leave() -> CliResult<Value> {
+pub(super) fn collect_personal_leave() -> CliResult<Value> {
     let start = prompt_date("Leave from")?;
     let end = prompt_date("Leave to")?;
     if end < start {
@@ -130,12 +130,19 @@ fn collect_medical_leave() -> CliResult<(HashMap<String, String>, String)> {
     Ok((fields, certificate))
 }
 
-pub(crate) fn run(command: AttendanceCommand) -> CliResult<()> {
+/// Signs in, runs one command and always signs out again.
+pub(super) fn with_session(action: impl FnOnce(&Attendance, &str) -> CliResult<()>) -> CliResult<()> {
     let (email, password) = credentials("attendance")?;
     let base = attendance_base_url()?;
     let mut client = Attendance::new(base.clone(), email, password)?;
     client.login()?;
-    let result = (|| -> CliResult<()> {
+    let result = action(&client, &base);
+    client.logout();
+    result
+}
+
+pub(crate) fn run(command: AttendanceCommand) -> CliResult<()> {
+    with_session(|client, base| {
         match command {
             AttendanceCommand::Profile => print_json(&client.get("/api/auth/me")?),
             AttendanceCommand::Terms => print_json(&client.get("/api/terms")?),
@@ -283,37 +290,7 @@ pub(crate) fn run(command: AttendanceCommand) -> CliResult<()> {
                 )?;
                 println!("Appeal submitted to the attendance portal.");
             }
-            AttendanceCommand::ApplyLeave { dry_run } => {
-                if !io::stdin().is_terminal() {
-                    return Err("Leave applications require an interactive terminal for private fields and final confirmation.".into());
-                }
-                let payload = collect_personal_leave()?;
-                println!("Personal leave application preview");
-                for (label, key) in [
-                    ("From", "fromDate"),
-                    ("To", "toDate"),
-                    ("Departure", "intendedExitAt"),
-                    ("Return", "intendedReturnAt"),
-                    ("Reason", "reason"),
-                    ("Destination", "destinationAddress"),
-                    ("Contact", "contactNumber"),
-                ] {
-                    println!("{label}: {}", value_string(&payload, key));
-                }
-                if dry_run {
-                    println!("Dry run only: no application was sent.");
-                    return Ok(());
-                }
-                if input("Type APPLY LEAVE to send this personal leave application: ")?
-                    != "APPLY LEAVE"
-                {
-                    println!("Cancelled; no leave application was sent.");
-                    return Ok(());
-                }
-                let response =
-                    client.request_json("/api/students/me/leaves", Some(&payload), true)?;
-                print_app_result("Personal leave", &response);
-            }
+            AttendanceCommand::ApplyLeave { dry_run } => super::leave::apply(client, dry_run)?,
             AttendanceCommand::ApplyMedicalLeave { dry_run } => {
                 if !io::stdin().is_terminal() {
                     return Err("Leave applications require an interactive terminal for private fields and final confirmation.".into());
@@ -353,16 +330,14 @@ pub(crate) fn run(command: AttendanceCommand) -> CliResult<()> {
                 print_app_result("Medical leave", &response);
             }
             AttendanceCommand::Sessions { course_id } => {
-                attendance_sessions(&client, course_id.as_deref().unwrap_or("all"), false)?
+                attendance_sessions(client, course_id.as_deref().unwrap_or("all"), false)?
             }
             AttendanceCommand::Report { course_id } => {
-                attendance_sessions(&client, course_id.as_deref().unwrap_or("all"), true)?
+                attendance_sessions(client, course_id.as_deref().unwrap_or("all"), true)?
             }
         }
         Ok(())
-    })();
-    client.logout();
-    result
+    })
 }
 fn attendance_sessions(client: &Attendance, requested: &str, report: bool) -> CliResult<()> {
     let summary = client.get("/api/students/me/attendance")?;

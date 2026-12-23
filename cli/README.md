@@ -77,11 +77,15 @@ bunkialo lms download-assignment ACTIVITY_ID [--output-dir DIR] [--force]
 bunkialo lms download-course COURSE_ID [--output-dir DIR] [--force]
 bunkialo lms submit ACTIVITY_ID --file PATH [--file PATH ...]
 bunkialo lms unsubmit ACTIVITY_ID [--dry-run]
-bunkialo attendance profile|terms|summary|sessions|report|appeal|apply-leave|apply-medical-leave
+bunkialo attendance profile|terms|summary|sessions|report|appeal|apply-medical-leave
 bunkialo attendance dl [COURSE_ID] [--json]
+bunkialo leave [status [--json]]    # requests, approvals and past leaves
+bunkialo leave apply [--dry-run]
 ```
 
 `lms recent` prints assignments and quizzes whose due or close time is within 30 days before or after now, including submission or attempt state. Attendance reports use `attendance.iiitkottayam.ac.in`, not Moodle's attendance module. Run `bunkialo lms COMMAND --help` or `bunkialo attendance COMMAND --help` for details.
+
+`bunkialo leave` shows where each leave request stands and who still has to approve it. `leave apply` shows the whole request and sends it only after you type `APPLY LEAVE`; `--dry-run` never sends.
 
 `attendance dl` reads live course attendance and calculates how many existing absent classes need additional duty leave credit to reach at least 80%. The total class count stays fixed: `max(0, ceil(total × 4 / 5) − present − dlCredited)`. For example, 33/47 needs 5 additional credits to become 38/47 (80.85%). Existing credited duty leave counts toward attendance; uncredited overflow does not. Exactly 80% meets the threshold, and the report also identifies when one more credit is needed to go strictly above 80%.
 

@@ -79,6 +79,26 @@ pub(crate) enum Command {
         #[command(subcommand)]
         command: AttendanceCommand,
     },
+    #[command(about = "Show your leave requests, or apply for one after a full confirmation")]
+    Leave {
+        #[command(subcommand)]
+        command: Option<LeaveCommand>,
+    },
+}
+
+#[derive(Subcommand)]
+pub(crate) enum LeaveCommand {
+    #[command(about = "Show the current request, who still has to approve it, and past leaves (the default)")]
+    Status {
+        /// Print the portal's records with a plain state for each
+        #[arg(long)]
+        json: bool,
+    },
+    #[command(about = "Fill in a leave request, check the preview and confirm before it is sent")]
+    Apply {
+        #[arg(long)]
+        dry_run: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -220,6 +240,7 @@ pub(crate) enum AttendanceCommand {
         #[arg(long)]
         dry_run: bool,
     },
+    #[command(about = "Same as `bunkialo leave apply`")]
     ApplyLeave {
         #[arg(long)]
         dry_run: bool,

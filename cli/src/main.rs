@@ -36,6 +36,7 @@ fn main() {
             Command::Auth { command } => auth::run(command),
             Command::Lms { command } => lms::run(command),
             Command::Attendance { command } => attendance::run(command),
+            Command::Leave { command } => attendance::leave::run(command),
             Command::Wifix { command } => wifix::run(command),
             Command::Desktop { refresh } => desktop::run(refresh),
             Command::Update { quiet } => update::run(quiet),

@@ -28,7 +28,8 @@ Complete the student's requested LMS or attendance task using the live portal. U
 - LMS: `bunkialo lms courses`, `recent` (assignments and quizzes within 30 days before and after now), `deadlines`, `content`, `assignments`, `course`, `resources`, `page`, `assignment`, `quiz`, `forum`, and `discussion`.
 - Downloads: `bunkialo lms download URL`, `download-assignment ACTIVITY_ID`, `download-course COURSE_ID`. Downloads use the Moodle session; `--force` is required to replace an existing file.
 - Assignment actions: `bunkialo lms submit ACTIVITY_ID --file PATH` (repeat `--file`; online text uses `--text` or `--text-file`) and `bunkialo lms unsubmit ACTIVITY_ID [--dry-run]`.
-- Attendance: `bunkialo attendance profile`, `terms`, `summary`, `sessions [COURSE_ID]`, `report [COURSE_ID]`, `appeal SESSION_ID`, `apply-leave`, and `apply-medical-leave`.
+- Attendance: `bunkialo attendance profile`, `terms`, `summary`, `sessions [COURSE_ID]`, `report [COURSE_ID]`, `appeal SESSION_ID`, and `apply-medical-leave`.
+- Leave: `bunkialo leave` for the current request, its approvals and past leaves (`bunkialo leave status --json` for records), and `bunkialo leave apply [--dry-run]`. Show the student the complete request and get an explicit yes before typing the confirmation phrase; it contacts their advisor and parents.
 - Accounts: `bunkialo login`, `bunkialo auth status`, and `bunkialo auth store`.
 
 ## Campus Wi-Fi
