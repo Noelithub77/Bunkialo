@@ -257,30 +257,42 @@ internal object Wifix {
     if (WifiLink.refused(failure)) return null
     // Android then checks again by itself, and past a VPN.
     link.report(false)
+    val campus = portal.get()
+    // A slow network hides the way to the portal from this look, and Android has already found it.
+    if (campus && link.captive) return WifiStatus(WifiState.CAPTIVE, true)
     if (route == Route.VPN) {
       store.record("vpn", detail = failure?.let(::describe) ?: "No answer")
       return WifiStatus(if (link.captive) WifiState.CAPTIVE else WifiState.NO_INTERNET, false, Problem.VPN)
     }
-    val campus = portal.get()
-    // A slow network hides the way to the portal from this look, and Android has already found it.
-    if (campus && link.captive) return WifiStatus(WifiState.CAPTIVE, true)
     store.record("no-internet", detail = failure?.let(::describe) ?: "No answer")
     return WifiStatus(WifiState.NO_INTERNET, campus)
   }
 
   private fun reachesPortal(link: WifiLink, route: Route): Boolean {
     if (route == Route.DIRECT) return portalAddress(link) != null
-    val address = portalAddress(link, listOf(250, 500)) ?: return false
+    val address = portalAddress(link, PAST_VPN_WAITS_MS) ?: return false
     return link.reaches(address, PortalPages.PORT, 1000)
   }
 
   private fun probe(link: WifiLink, host: String, delayMs: Long): PortalPages.Probe {
     Thread.sleep(delayMs)
-    // A VPN brings its own DNS servers, and cannot always reach the Wi-Fi's.
-    val addresses = if (link.route == Route.VPN) InetAddress.getAllByName(host).filterIsInstance<Inet4Address>() else link.resolve(host)
-    val address = addresses.firstOrNull() ?: throw IOException("$host was not found")
+    val address = (if (link.route == Route.VPN) resolvePastVpn(link, host) else link.resolve(host)).firstOrNull() ?: throw IOException("$host was not found")
     val reply = link.request(host, address, 80, "/generate_204", secure = false, timeoutMs = LOOK_MS.toInt())
     return PortalPages.probe(reply.status, reply.location, reply.body)
+  }
+
+  /**
+   * The Wi-Fi's own DNS server comes first, because a Wi-Fi that waits for a sign-in blocks the
+   * private DNS that Android would ask. A VPN can hide that server, and then has its own.
+   */
+  private fun resolvePastVpn(link: WifiLink, host: String): List<InetAddress> {
+    val addresses = try {
+      link.resolve(host, PAST_VPN_WAITS_MS)
+    } catch (error: IOException) {
+      if (WifiLink.refused(error)) throw error
+      emptyList()
+    }
+    return addresses.ifEmpty { InetAddress.getAllByName(host).filterIsInstance<Inet4Address>() }
   }
 
   private fun portalAddress(link: WifiLink, waitsMs: List<Int> = listOf(250, 500, 1000, 1500)): InetAddress? {
@@ -311,5 +323,6 @@ internal object Wifix {
 
   private const val LOOK_MS = 4000L
   private const val SPARE_AFTER_MS = 300L
+  private val PAST_VPN_WAITS_MS = listOf(250, 500)
   private val PROBES = listOf("connectivitycheck.gstatic.com", "cp.cloudflare.com")
 }

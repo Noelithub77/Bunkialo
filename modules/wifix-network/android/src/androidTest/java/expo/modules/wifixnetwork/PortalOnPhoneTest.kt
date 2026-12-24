@@ -10,6 +10,7 @@ import android.net.NetworkRequest
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
 import org.json.JSONObject
@@ -20,6 +21,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.net.InetAddress
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
 import java.util.concurrent.atomic.AtomicInteger
@@ -149,6 +151,19 @@ class PortalOnPhoneTest {
     }
   }
 
+  /** A Wi-Fi that waits for a sign-in blocks the private DNS server, and past a VPN Android asks only that one. */
+  @Test
+  fun seesPastAVpnWhilePrivateDnsIsBlocked() = withoutMobileData {
+    if (WifiLink.find(context)?.behindVpn != true) vpn(TestVpn.ITS_OWN)
+    assumeTrue("This VPN lets apps onto Wi-Fi", WifiLink.find(context)?.route == Route.VPN)
+    withDeadPrivateDns {
+      val online = WifiStatus(WifiState.ONLINE, campus = true)
+      assertEquals(online, timed("VPN, private DNS blocked, look") { Wifix.check(context) })
+      assertEquals(WifiStatus(WifiState.CAPTIVE, campus = true), timed("VPN, private DNS blocked, sign out") { signOut() })
+      assertEquals(online, timed("VPN, private DNS blocked, sign in") { Wifix.signIn(context, By.APP) })
+    }
+  }
+
   @Test
   fun aVpnThatHidesOnlyThePortalIsNoTrouble() = withoutMobileData {
     vpn(TestVpn.CAMPUS)
@@ -221,6 +236,25 @@ class PortalOnPhoneTest {
       manager.getNetworkCapabilities(manager.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
     }
     test()
+  }
+
+  private fun withDeadPrivateDns(test: () -> Unit) {
+    val settings = listOf("private_dns_mode", "private_dns_specifier").associateWith { Settings.Global.getString(context.contentResolver, it) }
+    try {
+      shell("settings put global private_dns_specifier blocked.invalid")
+      shell("settings put global private_dns_mode hostname")
+      // Joining again forgets the addresses that Android still remembers.
+      shell("svc wifi disable")
+      waitUntil("Wi-Fi to go", 10_000) { WifiLink.find(context) == null }
+      shell("svc wifi enable")
+      waitUntil("the VPN on Wi-Fi", 20_000) { WifiLink.find(context)?.route == Route.VPN }
+      waitUntil("private DNS to fail", 10_000) {
+        listOf("connectivitycheck.gstatic.com", "cp.cloudflare.com").all { runCatching { InetAddress.getAllByName(it) }.isFailure }
+      }
+      test()
+    } finally {
+      settings.forEach { (name, value) -> shell(if (value == null) "settings delete global $name" else "settings put global $name $value") }
+    }
   }
 
   private var testVpn = false
