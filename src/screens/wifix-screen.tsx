@@ -138,14 +138,14 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
             />
           </SettingsGroup>
           <View className="mt-3 items-center">
-            <ExternalLink href="https://wifix.iiitk.in/" asChild>
+            <ExternalLink href="https://itsmathew.github.io/WiFix/" asChild>
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel="Open wifix.iiitk.in"
+                accessibilityLabel="Open the WiFix website"
                 className="min-h-[44px] flex-row items-center justify-center gap-1.5 rounded-full px-4 active:opacity-60"
               >
                 <Text className="text-[13px] font-medium" style={{ color: theme.textSecondary }}>
-                  wifix.iiitk.in
+                  itsmathew.github.io/WiFix/
                 </Text>
                 <Ionicons name="open-outline" size={14} color={theme.textSecondary} />
               </Pressable>
