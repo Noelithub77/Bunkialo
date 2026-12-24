@@ -7,7 +7,11 @@ import android.util.Base64
 import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.IOException
 import java.security.KeyStore
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -18,6 +22,7 @@ internal class Account(val username: String, val password: String)
 /** What WiFix remembers while the app is closed. */
 internal class WifixStore(context: Context) {
   private val prefs = context.applicationContext.getSharedPreferences("wifix", Context.MODE_PRIVATE)
+  private val traceFile = File(context.applicationContext.filesDir, "wifix-trace.txt")
 
   /** Auto reconnect. */
   var auto: Boolean
@@ -28,6 +33,11 @@ internal class WifixStore(context: Context) {
   var signedOutOf: Long
     get() = prefs.getLong("signedOutOf", 0)
     set(value) = prefs.edit { putLong("signedOutOf", value) }
+
+  /** The Wi-Fi that stayed online after a sign-out, because this part of campus asks nobody to sign in. */
+  var openOn: Long
+    get() = prefs.getLong("openOn", 0)
+    set(value) = prefs.edit { putLong("openOn", value) }
 
   /** The portal refused this password. Trying again by itself could lock the account. */
   var rejected: Boolean
@@ -79,25 +89,42 @@ internal class WifixStore(context: Context) {
   /** Network identities start over after a restart. */
   fun forgetNetworks() = prefs.edit {
     remove("signedOutOf")
+    remove("openOn")
     remove("keepalive")
     remove("keepaliveOn")
   }
 
-  /** Never log addresses with a query: they carry the portal's session tokens. */
-  fun log(message: String, type: String = "info") = synchronized(LOG_LOCK) {
-    android.util.Log.i("WiFix", message)
-    val lines = JSONArray(prefs.getString("log", "[]"))
-    lines.put(JSONObject().put("at", System.currentTimeMillis()).put("message", message).put("type", type))
-    while (lines.length() > MAX_LOG) lines.remove(0)
-    prefs.edit { putString("log", lines.toString()) }
+  /** What happened and what set it off. The app turns this into words, so they can change without a new build. */
+  fun record(event: String, by: By? = null, detail: String? = null, minutes: Long? = null) = synchronized(LOG_LOCK) {
+    trace(listOfNotNull("event $event", by?.let { "by ${it.code}" }, minutes?.let { "$it min" }, detail).joinToString(", "))
+    val events = JSONArray(prefs.getString("events", "[]"))
+    events.put(
+      JSONObject().put("at", System.currentTimeMillis()).put("event", event)
+        .putOpt("by", by?.code).putOpt("detail", detail).putOpt("minutes", minutes),
+    )
+    while (events.length() > MAX_EVENTS) events.remove(0)
+    prefs.edit { putString("events", events.toString()); remove("log") }
   }
 
-  /** Hands the log to the app, which keeps it from then on. */
-  fun takeLog(): String = synchronized(LOG_LOCK) {
-    val lines = prefs.getString("log", null) ?: "[]"
-    prefs.edit { remove("log") }
-    lines
+  /** Hands the events to the app, which keeps them from then on. */
+  fun takeEvents(): String = synchronized(LOG_LOCK) {
+    val events = prefs.getString("events", null) ?: "[]"
+    prefs.edit { remove("events") }
+    events
   }
+
+  /** Every step, for whoever has to find a fault. Never write a portal address with its query: it carries the session. */
+  fun trace(line: String) = synchronized(LOG_LOCK) {
+    android.util.Log.i("WiFix", line)
+    try {
+      if (traceFile.length() > MAX_TRACE) traceFile.writeText(traceFile.readText().takeLast(MAX_TRACE / 2).substringAfter('\n'))
+      traceFile.appendText("${LocalDateTime.now().format(TRACE_TIME)} $line\n")
+    } catch (_: IOException) {
+      // A full disk must not stop a sign-in.
+    }
+  }
+
+  fun readTrace(): String = synchronized(LOG_LOCK) { if (traceFile.exists()) traceFile.readText() else "" }
 
   private fun key(): SecretKey {
     val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -117,7 +144,9 @@ internal class WifixStore(context: Context) {
     const val KEY = "wifix"
     const val CIPHER = "AES/GCM/NoPadding"
     const val IV_BYTES = 12
-    const val MAX_LOG = 100
+    const val MAX_EVENTS = 100
+    const val MAX_TRACE = 64 * 1024
+    val TRACE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS")
     val LOG_LOCK = Any()
   }
 }

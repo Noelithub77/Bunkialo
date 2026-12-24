@@ -1,5 +1,5 @@
 import { useWifixLogStore } from "@/stores/wifix-log-store";
-import type { WifixAction, WifixStatus } from "@/types";
+import type { WifixAction, WifixEvent, WifixStatus } from "@/types";
 import { wifixEngine } from "./native";
 
 const olderBuilds = () => import("./older-builds");
@@ -7,8 +7,8 @@ const olderBuilds = () => import("./older-builds");
 /** Moves what WiFix did, also while the app was closed, into the connection log. */
 export const collectWifixLog = async (): Promise<void> => {
   if (!wifixEngine) return;
-  const lines = JSON.parse(await wifixEngine.takeLog()) as { at: number; message: string; type: "info" | "success" | "error" }[];
-  if (lines.length > 0) useWifixLogStore.getState().addLines(lines);
+  const events = JSON.parse(await wifixEngine.takeEvents()) as WifixEvent[];
+  if (events.length > 0) useWifixLogStore.getState().add(events);
 };
 
 export const runWifix = async (action: WifixAction): Promise<WifixStatus> => {
@@ -16,7 +16,7 @@ export const runWifix = async (action: WifixAction): Promise<WifixStatus> => {
   if (!engine) {
     const { check, signIn, signOut } = await olderBuilds();
     if (action === "check") return check();
-    return action === "logout" ? signOut() : signIn();
+    return action === "logout" ? signOut() : signIn(action === "login" ? "app" : "app-opened");
   }
   const run = {
     check: () => engine.check(),

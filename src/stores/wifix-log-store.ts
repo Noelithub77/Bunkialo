@@ -1,60 +1,30 @@
-import type { DashboardLog } from "@/types";
+import type { WifixEvent } from "@/types";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { zustandStorage } from "./storage";
 
-interface WifixLogStore {
-  logs: DashboardLog[];
-  hasHydrated: boolean;
-  addLog: (message: string, type: DashboardLog["type"]) => void;
-  /** Lines written by the native side, oldest first. */
-  addLines: (lines: { at: number; message: string; type: DashboardLog["type"] }[]) => void;
-  clearLogs: () => void;
-  setHasHydrated: (hasHydrated: boolean) => void;
-}
+const KEPT = 200;
 
-const generateLogId = () =>
-  `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+interface WifixLogStore {
+  /** Newest first. */
+  events: WifixEvent[];
+  /** Takes them oldest first, as they happened. */
+  add: (events: WifixEvent[]) => void;
+}
 
 export const useWifixLogStore = create<WifixLogStore>()(
   persist(
     (set) => ({
-      logs: [],
-      hasHydrated: false,
-
-      setHasHydrated: (hasHydrated) => set({ hasHydrated }),
-
-      addLog: (message, type) =>
-        set((state) => {
-          const newLog: DashboardLog = {
-            id: generateLogId(),
-            timestamp: Date.now(),
-            message,
-            type,
-          };
-          const logs = [newLog, ...state.logs].slice(0, 100);
-          return { logs };
-        }),
-
-      addLines: (lines) =>
-        set((state) => ({
-          logs: [
-            ...lines.map(({ at, message, type }) => ({ id: generateLogId(), timestamp: at, message, type })).toReversed(),
-            ...state.logs,
-          ].slice(0, 100),
-        })),
-
-      clearLogs: () => set({ logs: [] }),
+      events: [],
+      add: (events) => set((state) => ({ events: [...events.toReversed(), ...state.events].slice(0, KEPT) })),
     }),
     {
       name: "wifix-log-storage-sqlite-v1",
       storage: createJSONStorage(() => zustandStorage),
-      partialize: (state) => ({
-        logs: state.logs,
-      }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
-      },
+      version: 1,
+      // Earlier versions kept finished sentences, which say little and cannot be reworded.
+      migrate: () => ({ events: [] }),
+      partialize: ({ events }) => ({ events }),
     },
   ),
 );

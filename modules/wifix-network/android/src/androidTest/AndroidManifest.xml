@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- An app may go past its own VPN, so the bench installs this app twice and the copy is the VPN. -->
+  <application>
+    <activity
+      android:name="expo.modules.wifixnetwork.TestVpnSwitch"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:permission="android.permission.DUMP"
+      android:theme="@android:style/Theme.NoDisplay" />
+    <service
+      android:name="expo.modules.wifixnetwork.TestVpn"
+      android:exported="false"
+      android:permission="android.permission.BIND_VPN_SERVICE">
+      <intent-filter>
+        <action android:name="android.net.VpnService" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

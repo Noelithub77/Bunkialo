@@ -31,7 +31,7 @@ class WifixTileService : TileService() {
       // The tile can still show an older answer, so a tap never goes by what it says.
       val before = Wifix.check(this)
       if (before.canSignIn) show("Signing in…", false)
-      val status = if (before.canSignIn) Wifix.signIn(this, byHand = true) else before
+      val status = if (before.canSignIn) Wifix.signIn(this, By.TILE) else before
       signingIn = false
       show(status)
       if (before.state == WifiState.ONLINE) Handler(Looper.getMainLooper()).post { open() }
@@ -44,6 +44,7 @@ class WifixTileService : TileService() {
     when {
       status.state == WifiState.ONLINE -> "Online"
       status.state == WifiState.NO_WIFI -> "Not connected"
+      status.problem == Problem.VPN -> "Turn off your VPN"
       status.problem == Problem.REJECTED -> "Wrong password"
       status.problem == Problem.UNREACHABLE -> "Try again"
       status.canSignIn -> "Tap to sign in"

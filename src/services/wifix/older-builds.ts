@@ -8,7 +8,7 @@
  */
 import { getCredentials } from "@/services/auth/lms-auth";
 import { useWifixLogStore } from "@/stores/wifix-log-store";
-import type { WifixState, WifixStatus } from "@/types";
+import type { WifixEvent, WifixState, WifixStatus, WifixTrigger } from "@/types";
 import { getAttr, parseHtml, querySelector } from "@/utils/html-parser";
 import { wifixTransport } from "./native";
 
@@ -18,7 +18,13 @@ const PORTAL = `https://${HOST}:1442`;
 const INTERNET = "https://8.8.8.8/generate_204";
 
 const status = (state: WifixState, campus: boolean, problem: WifixStatus["problem"] = null): WifixStatus => ({ state, campus, problem });
-const log = (message: string, type: "info" | "success" | "error" = "info") => useWifixLogStore.getState().addLog(message, type);
+const record = (event: Omit<WifixEvent, "at">) => useWifixLogStore.getState().add([{ at: Date.now(), ...event }]);
+const describe = (error: unknown) => (error instanceof Error ? error.message : "Unknown error");
+
+// What this run of the app knows about the Wi-Fi it is on.
+let signedInHere = false;
+let openHere = false;
+
 const wait = (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
 
 const request = (url: string, options: { body?: string; cookie?: string; timeoutMs?: number } = {}) => {
@@ -48,11 +54,16 @@ export const check = async (): Promise<WifixStatus> => {
   if (!wifi.available) return status("no-wifi", false);
   const [internet, portal] = await Promise.allSettled([request(INTERNET), wifixTransport.resolveOnWifi(HOST)]);
   const campus = portal.status === "fulfilled" && portal.value.resolvedAddresses.length > 0;
-  if (internet.status === "fulfilled" && internet.value.status === 204) return status("online", campus);
+  if (internet.status === "fulfilled" && internet.value.status === 204) return status("online", campus, openHere && campus ? "open" : null);
+  openHere = false;
+  // A VPN keeps apps off Wi-Fi, so only Android can tell how it is.
+  if (internet.status === "rejected" && /EPERM|not permitted/i.test(describe(internet.reason))) {
+    return status(wifi.captivePortal ? "captive" : wifi.validated ? "online" : "offline", false, "vpn");
+  }
   return status(campus || wifi.captivePortal ? "captive" : "offline", campus);
 };
 
-export const signIn = async (): Promise<WifixStatus> => {
+export const signIn = async (by: WifixTrigger): Promise<WifixStatus> => {
   const before = await check();
   if (before.state !== "captive" || !before.campus) return before;
   const credentials = await getCredentials();
@@ -68,12 +79,12 @@ export const signIn = async (): Promise<WifixStatus> => {
       timeoutMs: 20000,
     });
     if (signInForm(answer.body)) {
-      log("The portal did not accept the username or password", "error");
+      record({ event: "refused", by });
       return { ...before, problem: "rejected" };
     }
     if (!answer.body.includes("/keepalive?")) throw new Error(`Unexpected answer to the sign-in, HTTP ${answer.status}`);
   } catch (error) {
-    log(`Sign-in failed: ${error instanceof Error ? error.message : "unknown error"}`, "error");
+    record({ event: "sign-in-failed", by, detail: describe(error) });
     return { ...before, problem: "unreachable" };
   }
   let after = await check();
@@ -83,10 +94,11 @@ export const signIn = async (): Promise<WifixStatus> => {
     after = await check();
   }
   if (after.state === "online") {
-    log("Signed in to campus Wi-Fi", "success");
+    signedInHere = true;
+    record({ event: "signed-in", by });
     return after;
   }
-  log("The portal accepted the sign-in, but the internet does not answer yet", "error");
+  record({ event: "signed-in-offline", by });
   return status("offline", true);
 };
 
@@ -96,11 +108,20 @@ export const signOut = async (): Promise<WifixStatus> => {
   try {
     await request(`${PORTAL}/logout?0307020009020400`);
   } catch (error) {
-    log(`Sign-out failed: ${error instanceof Error ? error.message : "unknown error"}`, "error");
+    record({ event: "sign-out-failed", detail: describe(error) });
     return { ...before, problem: "unreachable" };
   }
-  const after = await check();
-  if (after.state === "online") return { ...after, problem: "unreachable" };
-  log("Signed out of campus Wi-Fi", "success");
+  let after = await check();
+  if (after.state === "online") {
+    await wait(1000);
+    after = await check();
+  }
+  if (after.state === "online" && !signedInHere) {
+    openHere = true;
+    record({ event: "open" });
+    return { ...after, problem: "open" };
+  }
+  if (after.state !== "online") signedInHere = false;
+  record({ event: after.state === "online" ? "still-signed-in" : "signed-out" });
   return after;
 };

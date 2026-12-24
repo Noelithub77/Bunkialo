@@ -1,18 +1,22 @@
 /**
  * Tests and times WiFix on a connected phone against the real campus portal, without opening
- * Bunkialo. Wi-Fi and mobile data drop a few times and come back.
+ * Bunkialo. Wi-Fi and mobile data drop a few times and come back. An emulator with root gets a
+ * stand-in for the portal, so it works anywhere and never sends the real login.
  *
  *   pnpm run test:wifix:android                          everything
  *   pnpm run test:wifix:android signsInAndOut 20         one test, 20 rounds
  *
  * With more than one device connected, set ANDROID_SERIAL.
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { loadEnvFromRoot } from "../../helpers/lms-session";
+import { startFakePortal } from "./fake-portal";
 
 const TEST_APP = "expo.modules.wifixnetwork.test";
+/** The same app again. It is the VPN in the tests that need one. */
+const VPN_APP = "expo.modules.wifixnetwork.vpn";
 const TEST_CLASS = "expo.modules.wifixnetwork.PortalOnPhoneTest";
 const root = path.resolve(import.meta.dirname, "../../..");
 const apkFolder = path.join(root, "modules/wifix-network/android/build/outputs/apk/androidTest/debug");
@@ -51,44 +55,68 @@ const printTimes = (output: string): void => {
   );
 };
 
-const main = (): void => {
+const realLogin = () => {
   loadEnvFromRoot();
   const { LMS_TEST_USERNAME: username, LMS_TEST_PASSWORD: password } = process.env;
   if (!username || !password) throw new Error("Add LMS_TEST_USERNAME and LMS_TEST_PASSWORD to .env");
+  return { username, password };
+};
+
+/** Asynchronous, because the stand-in portal answers from this process meanwhile. */
+const instrument = (...args: string[]) => new Promise<string>((done, fail) => {
+  const test = spawn("adb", ["shell", "am", "instrument", "-w", "-r", ...args, `${TEST_APP}/androidx.test.runner.AndroidJUnitRunner`]);
+  let output = "";
+  test.stdout.on("data", (bytes) => { output += String(bytes); });
+  test.on("error", fail).on("close", () => done(output));
+});
+
+const main = async (): Promise<void> => {
+  const isEmulator = adb("shell", "getprop", "ro.kernel.qemu").trim() === "1";
+  const login = isEmulator ? { username: "2099bcs0001", password: "made-up" } : realLogin();
   const [test, rounds = "5"] = process.argv.slice(2);
 
   requireQuietPhone();
   const abi = adb("shell", "getprop", "ro.product.cpu.abi").trim();
-  run("./gradlew", [":wifix-network:assembleDebugAndroidTest", `-PreactNativeArchitectures=${abi}`, "--build-cache", "-q"], {
-    cwd: path.join(root, "android"),
-  });
-  const apk = readdirSync(apkFolder).find((file) => file.endsWith(".apk"));
-  if (!apk) throw new Error(`No test app in ${apkFolder}`);
-
-  setLaptopDaemon("pause");
-  try {
+  const install = (app: string): void => {
+    run("./gradlew", [":wifix-network:assembleDebugAndroidTest", `-PwifixTestApp=${app}`, `-PreactNativeArchitectures=${abi}`, "--build-cache", "-q"], {
+      cwd: path.join(root, "android"),
+    });
+    const apk = readdirSync(apkFolder).find((file) => file.endsWith(".apk"));
+    if (!apk) throw new Error(`No test app in ${apkFolder}`);
     adb("install", "-r", "-t", path.join(apkFolder, apk));
+  };
+
+  if (isEmulator) adb("root");
+  else setLaptopDaemon("pause");
+  adb("wait-for-device");
+  const fake = isEmulator ? await startFakePortal(adb, login) : null;
+  try {
+    install(VPN_APP);
+    // Android asks before an app may start a VPN. Some phones refuse this answer, and skip those tests.
+    spawnSync("adb", ["shell", "appops", "set", VPN_APP, "ACTIVATE_VPN", "allow"]);
+    install(TEST_APP);
     // Over standard input, so the login never shows in a process list.
     run("adb", ["shell", `run-as ${TEST_APP} sh -c 'mkdir -p files && cat > files/login'`], {
-      input: JSON.stringify({ username, password }),
+      input: JSON.stringify(login),
     });
+    if (fake) run("adb", ["shell", `run-as ${TEST_APP} sh -c 'cat > files/authority.pem'`], { input: fake.authority });
     const only = test ? `${TEST_CLASS}#${test}` : TEST_CLASS;
-    const output = adb("shell", "am", "instrument", "-w", "-r", "-e", "class", only, "-e", "rounds", rounds, `${TEST_APP}/androidx.test.runner.AndroidJUnitRunner`);
+    const output = await instrument("-e", "class", only, "-e", "rounds", rounds);
     printTimes(output);
     for (const [, stack] of output.matchAll(/^INSTRUMENTATION_STATUS: stack=([\s\S]*?)^INSTRUMENTATION_STATUS/gm)) console.error(stack);
     const passed = /^OK \((\d+) tests?\)/m.exec(output);
     if (!passed) throw new Error(`WiFix failed on the phone\n${output.slice(-1500)}`);
-    console.log(`${passed[1]} passed`);
+    const skipped = [...output.matchAll(/^INSTRUMENTATION_STATUS_CODE: -[34]$/gm)].length;
+    console.log(`${Number(passed[1]) - skipped} passed${skipped > 0 ? `, ${skipped} skipped` : ""}`);
   } finally {
     // Takes the login off the phone with it.
-    spawnSync("adb", ["uninstall", TEST_APP]);
-    setLaptopDaemon("resume");
+    for (const app of [TEST_APP, VPN_APP]) spawnSync("adb", ["uninstall", app]);
+    fake?.stop();
+    if (!isEmulator) setLaptopDaemon("resume");
   }
 };
 
-try {
-  main();
-} catch (error) {
+main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
-}
+});

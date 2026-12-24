@@ -28,10 +28,13 @@ const actions = {
 async function act(action: keyof typeof actions) {
   const status = await useWifixStatus.getState().run(action);
   if (!status || action === "check") return;
+  // The page itself says when this Wi-Fi needs no sign-in.
+  if (status.problem === "open") return haptic("selection");
   const done = status.state === (action === "login" ? "online" : "captive");
   haptic(done ? "success" : "error");
   if (action === "logout") {
-    Toast.show(done ? "Signed out of campus Wi-Fi" : "Couldn’t sign out. Try again.", { type: done ? "success" : "error" });
+    const failed = status.problem === "vpn" ? "Turn off your VPN to sign out" : "Couldn’t sign out. Try again.";
+    Toast.show(done ? "Signed out of campus Wi-Fi" : failed, { type: done ? "success" : "error" });
   }
 }
 

@@ -21,7 +21,7 @@ class WifixNetworkModule : Module() {
 
     AsyncFunction("check") Coroutine { -> io { Wifix.check(context).toMap() } }
 
-    AsyncFunction("signIn") Coroutine { byHand: Boolean -> io { Wifix.signIn(context, byHand).toMap() } }
+    AsyncFunction("signIn") Coroutine { byHand: Boolean -> io { Wifix.signIn(context, if (byHand) By.APP else By.APP_OPENED).toMap() } }
 
     AsyncFunction("signOut") Coroutine { -> io { Wifix.signOut(context).toMap() } }
 
@@ -29,7 +29,9 @@ class WifixNetworkModule : Module() {
       io { configure(username, password, auto) }
     }
 
-    AsyncFunction("takeLog") Coroutine { -> io { WifixStore(context).takeLog() } }
+    AsyncFunction("takeEvents") Coroutine { -> io { WifixStore(context).takeEvents() } }
+
+    AsyncFunction("readTrace") Coroutine { -> io { WifixStore(context).readTrace() } }
 
     OnStartObserving(WIFI_CHANGE) { observe() }
     OnStopObserving(WIFI_CHANGE) { stopObserving() }
@@ -46,40 +48,45 @@ class WifixNetworkModule : Module() {
     }
     store.auto = auto && account != null
     PortalSignInActivity.setEnabled(context, account != null)
-    if (store.auto) WifixWatch.start(context) else WifixWatch.stop(context)
+    if (store.auto) WifixWatch.start(context, By.APP_OPENED) else WifixWatch.stop(context)
   }
 
-  private var callback: ConnectivityManager.NetworkCallback? = null
+  private var watchers = emptyList<ConnectivityManager.NetworkCallback>()
 
-  /** Tells an open page to look again when Wi-Fi comes, goes, or changes between captive and fine. */
+  /** Tells an open page to look again when Wi-Fi or a VPN comes, goes, or changes between captive and fine. */
   private fun observe() {
     stopObserving()
-    val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
-    val watcher = object : ConnectivityManager.NetworkCallback() {
-      private var last: String? = null
-
-      private fun changed(state: String) {
-        if (state != last) sendEvent(WIFI_CHANGE)
-        last = state
-      }
-
-      override fun onLost(network: Network) = changed("lost")
-
-      override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = changed(
-        "${network.networkHandle} ${capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)} " +
-          "${capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)}",
-      )
-    }
-    context.getSystemService(ConnectivityManager::class.java).registerNetworkCallback(request, watcher)
-    callback = watcher
+    val manager = context.getSystemService(ConnectivityManager::class.java)
+    val wifi = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+    val vpn = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+      .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+    watchers = listOf(wifi, vpn).map { request -> Watcher().also { manager.registerNetworkCallback(request.build(), it) } }
     Wifix.onChange = { sendEvent(WIFI_CHANGE) }
   }
 
+  private inner class Watcher : ConnectivityManager.NetworkCallback() {
+    private var last: String? = null
+
+    private fun changed(state: String) {
+      if (state != last) sendEvent(WIFI_CHANGE)
+      last = state
+    }
+
+    override fun onLost(network: Network) = changed("lost")
+
+    override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = changed(
+      "${network.networkHandle} ${capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)} " +
+        "${capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)} " +
+        "${capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)}",
+    )
+  }
+
   private fun stopObserving() {
-    val watcher = callback ?: return
-    callback = null
+    if (watchers.isEmpty()) return
+    val manager = appContext.reactContext?.getSystemService(ConnectivityManager::class.java)
+    watchers.forEach { runCatching { manager?.unregisterNetworkCallback(it) } }
+    watchers = emptyList()
     Wifix.onChange = null
-    runCatching { appContext.reactContext?.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(watcher) }
   }
 
   private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }

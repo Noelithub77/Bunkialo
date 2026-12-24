@@ -7,8 +7,11 @@ import android.net.NetworkCapabilities
 import android.net.NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL
 import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN
 import android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED
+import android.net.NetworkCapabilities.TRANSPORT_CELLULAR
 import android.net.NetworkCapabilities.TRANSPORT_VPN
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
+import android.system.ErrnoException
+import android.system.OsConstants
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -23,6 +26,18 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 internal class Reply(val status: Int, val location: String?, val body: String)
+
+/** How a request can get to the phone's Wi-Fi. */
+internal enum class Route {
+  DIRECT,
+  /**
+   * A VPN on this Wi-Fi keeps apps off it, also for addresses it does not carry. An ordinary
+   * request follows the VPN's own routes, and many leave the campus network alone.
+   */
+  VPN,
+  /** The VPN runs over mobile data, or Android does not let apps on this Wi-Fi yet. */
+  SHUT,
+}
 
 /**
  * The phone's Wi-Fi, with requests that stay on it while mobile data is the default network.
@@ -39,8 +54,26 @@ internal class WifiLink private constructor(private val manager: ConnectivityMan
   val validated get() = capabilities?.hasCapability(NET_CAPABILITY_VALIDATED) == true
   val captive get() = capabilities?.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL) == true
 
-  @Suppress("DEPRECATION")
-  val behindVpn get() = manager.allNetworks.any { manager.getNetworkCapabilities(it)?.hasTransport(TRANSPORT_VPN) == true }
+  /** The VPN this app goes through, if any. One that leaves the app out does not count. */
+  private val vpn get() = manager.activeNetwork?.let(manager::getNetworkCapabilities)?.takeIf { it.hasTransport(TRANSPORT_VPN) }
+  val behindVpn get() = vpn != null
+
+  /** Asked for every request, because a VPN can come and go at any time. It sends nothing. */
+  val route: Route get() {
+    try {
+      DatagramSocket().use(network::bindSocket)
+      return Route.DIRECT
+    } catch (_: IOException) {
+      val here = vpn?.let { it.hasTransport(TRANSPORT_WIFI) && !it.hasTransport(TRANSPORT_CELLULAR) }
+      return if (here == true) Route.VPN else Route.SHUT
+    }
+  }
+
+  private fun attach(bind: () -> Unit) = when (route) {
+    Route.DIRECT -> bind()
+    Route.VPN -> Unit
+    Route.SHUT -> throw ShutException()
+  }
 
   /** Android keeps an old answer for minutes. A report that disagrees makes it check again now. */
   fun report(online: Boolean) = manager.reportNetworkConnectivity(network, online)
@@ -55,7 +88,8 @@ internal class WifiLink private constructor(private val manager: ConnectivityMan
     timeoutMs: Int = 8000,
   ): Reply {
     val deadline = System.nanoTime() + timeoutMs * 1_000_000L
-    network.socketFactory.createSocket().use { plain ->
+    Socket().use { plain ->
+      attach { network.bindSocket(plain) }
       plain.connect(InetSocketAddress(address, port), minOf(timeoutMs, 5000))
       plain.soTimeout = remaining(deadline)
       val socket = if (secure) secure(plain, host, port) else plain
@@ -73,6 +107,17 @@ internal class WifiLink private constructor(private val manager: ConnectivityMan
       }
       return read(socket, plain, deadline)
     }
+  }
+
+  /** Whether something answers there at all, for a VPN that may lead elsewhere. */
+  fun reaches(address: InetAddress, port: Int, timeoutMs: Int): Boolean = try {
+    Socket().use { socket ->
+      attach { network.bindSocket(socket) }
+      socket.connect(InetSocketAddress(address, port), timeoutMs)
+      true
+    }
+  } catch (_: IOException) {
+    false
   }
 
   /** Only the certificate proves this is the campus portal, because the network picks the address. */
@@ -131,18 +176,22 @@ internal class WifiLink private constructor(private val manager: ConnectivityMan
    * know the portal, so their "no such name" never ends the search early. Empty means every server
    * said no; no answer at all is an error.
    */
-  fun resolve(host: String): List<InetAddress> {
+  fun resolve(host: String, waitsMs: List<Int> = listOf(250, 500, 1000, 1500)): List<InetAddress> {
     val servers = manager.getLinkProperties(network)?.dnsServers.orEmpty()
     if (servers.isEmpty()) throw IOException("This Wi-Fi has no DNS server")
     val id = (System.nanoTime().toInt() and 0xffff)
     val query = DnsMessage.query(host, id)
     val denied = mutableSetOf<InetAddress>()
     DatagramSocket().use { socket ->
-      network.bindSocket(socket)
+      attach { network.bindSocket(socket) }
       // One lost packet is common on busy Wi-Fi, so the question goes out again soon.
-      for (waitMs in listOf(250, 500, 1000, 1500)) {
+      for (waitMs in waitsMs) {
         servers.filter { it !in denied }.forEach { server ->
-          runCatching { socket.send(DatagramPacket(query, query.size, server, 53)) }
+          try {
+            socket.send(DatagramPacket(query, query.size, server, 53))
+          } catch (error: IOException) {
+            if (refused(error)) throw ShutException()
+          }
         }
         val deadline = System.nanoTime() + waitMs * 1_000_000L
         while (denied.size < servers.size) {
@@ -170,6 +219,11 @@ internal class WifiLink private constructor(private val manager: ConnectivityMan
   companion object {
     private const val MAX_BYTES = 262_144
 
+    /** Android itself said no, as it does when the phone allows no connection without its VPN. */
+    fun refused(error: Throwable?): Boolean = generateSequence(error) { it.cause }.any {
+      it is ShutException || it is ErrnoException && (it.errno == OsConstants.EPERM || it.errno == OsConstants.EACCES)
+    }
+
     /** All Wi-Fi networks are searched, since a captive one is never the default network. */
     @Suppress("DEPRECATION")
     fun find(context: Context): WifiLink? {
@@ -182,6 +236,8 @@ internal class WifiLink private constructor(private val manager: ConnectivityMan
     }
   }
 }
+
+internal class ShutException : IOException("Android keeps apps off this Wi-Fi")
 
 /** Just enough DNS to ask for an IPv4 address. */
 internal object DnsMessage {

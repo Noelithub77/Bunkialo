@@ -48,7 +48,7 @@ class PortalSignInActivity : Activity() {
   private fun signIn() {
     show("Signing you in…", WifixLogo.Mood.BUSY)
     thread {
-      val status = Wifix.signIn(this, byHand = true)
+      val status = Wifix.signIn(this, By.ANDROID_SCREEN)
       runOnUiThread { if (!isDestroyed) finishWith(status) }
     }
   }
@@ -61,7 +61,8 @@ class PortalSignInActivity : Activity() {
         portal()?.reportCaptivePortalDismissed()
         title.postDelayed({ finishAndRemoveTask() }, 1200)
       }
-      status.state == WifiState.CAPTIVE && !status.campus -> openPhoneScreen()
+      // The phone's own screen may go past a VPN, and an app may not.
+      status.problem == Problem.VPN || status.state == WifiState.CAPTIVE && !status.campus -> openPhoneScreen()
       status.state == WifiState.NO_WIFI -> show("Wi-Fi is off")
       status.problem == Problem.REJECTED -> show("The portal refused your password")
       status.problem == Problem.NO_ACCOUNT -> openPhoneScreen()

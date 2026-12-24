@@ -18,6 +18,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
 
 /**
@@ -48,6 +49,7 @@ internal object WifixWatch {
       .addCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
       .build()
     manager(context).registerNetworkCallback(captiveWifi, intent(context, store.listener))
+    store.trace("waiting for Android to find a sign-in page, listener ${store.listener}")
   }
 
   fun disarm(context: Context) {
@@ -57,12 +59,12 @@ internal object WifixWatch {
   }
 
   /** Safe to repeat. The update also gives the look a new system job if it ever lost its own. */
-  fun start(context: Context) {
+  fun start(context: Context, by: By) {
     if (!WifixStore(context).auto) return
     val look = PeriodicWorkRequestBuilder<LookWork>(15, TimeUnit.MINUTES)
       .setInitialDelay(15, TimeUnit.MINUTES).build()
     WorkManager.getInstance(context).enqueueUniquePeriodicWork(LOOK, ExistingPeriodicWorkPolicy.UPDATE, look)
-    wake(context)
+    wake(context, by)
   }
 
   fun stop(context: Context) {
@@ -71,9 +73,11 @@ internal object WifixWatch {
   }
 
   /** Looks at Wi-Fi now, signs in when needed, and arms again. */
-  fun wake(context: Context) {
+  fun wake(context: Context, by: By) {
     if (!WifixStore(context).auto) return
+    WifixStore(context).trace("woken by ${by.code}")
     val work = OneTimeWorkRequestBuilder<SignInWork>()
+      .setInputData(workDataOf(SignInWork.BY to by.name))
       // Before Android 12 this would need a notification.
       .apply { if (Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
       .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
@@ -110,13 +114,13 @@ internal object WifixWatch {
 class WifixReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val store = WifixStore(context)
-    when (intent.action) {
-      CAPTIVE -> store.log("Android found a sign-in page on this Wi-Fi")
-      Intent.ACTION_BOOT_COMPLETED -> store.forgetNetworks()
-      Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
+    val by = when (intent.action) {
+      CAPTIVE -> By.PORTAL
+      Intent.ACTION_BOOT_COMPLETED -> By.RESTART.also { store.forgetNetworks() }
+      Intent.ACTION_MY_PACKAGE_REPLACED -> By.UPDATE
       else -> return
     }
-    WifixWatch.start(context)
+    WifixWatch.start(context, by)
   }
 
   companion object {
@@ -126,10 +130,11 @@ class WifixReceiver : BroadcastReceiver() {
 
 class SignInWork(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
   override fun doWork(): Result {
+    val by = By.entries.firstOrNull { it.name == inputData.getString(BY) && !it.hand } ?: By.LOOK
     var status: WifiStatus
     var looks = 0
     // The portal can end the session while Android still settles, and no event would tell.
-    do status = Wifix.signIn(applicationContext, byHand = false)
+    do status = Wifix.signIn(applicationContext, by)
     while (status.state == WifiState.ONLINE && !settled() && ++looks < 4 && !isStopped)
     if (isStopped) return Result.success()
     return when {
@@ -137,7 +142,8 @@ class SignInWork(context: Context, parameters: WorkerParameters) : Worker(contex
         WifixWatch.arm(applicationContext)
         Result.success()
       }
-      status.canSignIn && (status.problem == Problem.UNREACHABLE) || status.state != WifiState.CAPTIVE ->
+      // No event tells when a VPN gets out of the way.
+      status.problem == Problem.UNREACHABLE || status.problem == Problem.VPN || status.state != WifiState.CAPTIVE ->
         if (runAttemptCount < 6) Result.retry() else Result.success()
       // Captive on purpose, so an event would only repeat itself. The next look arms again.
       else -> Result.success()
@@ -153,18 +159,25 @@ class SignInWork(context: Context, parameters: WorkerParameters) : Worker(contex
     }
     return false
   }
+
+  companion object {
+    const val BY = "by"
+  }
 }
 
 class LookWork(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
   override fun doWork(): Result {
-    WifixWatch.wake(applicationContext)
+    WifixWatch.wake(applicationContext, By.LOOK)
     return Result.success()
   }
 }
 
 class KeepaliveWork(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
   override fun doWork(): Result {
-    if (!Wifix.keepAlive(applicationContext)) WifixWatch.wake(applicationContext)
+    val kept = Wifix.keepAlive(applicationContext)
+    // Over half an hour of the countdown is left for this.
+    if (kept == null && runAttemptCount < 5) return Result.retry()
+    if (kept != true) WifixWatch.wake(applicationContext, By.SESSION_ENDED)
     return Result.success()
   }
 }

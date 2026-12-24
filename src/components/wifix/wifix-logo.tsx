@@ -1,4 +1,4 @@
-import type { ConnectionTone } from "@/components/wifix/connection-status";
+import { toneInk, type ConnectionTone } from "@/components/wifix/connection-status";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useEffect } from "react";
@@ -40,7 +40,7 @@ export function WifixLogo({ busy, tone }: { busy: boolean; tone: ConnectionTone 
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const amber = isDark ? Colors.accent : "#C88608";
-  const color = busy ? amber : { good: theme.goodInk, "needs-you": amber, bad: theme.dangerInk, quiet: theme.textSecondary }[tone];
+  const color = busy || tone === "needs-you" ? amber : toneInk(theme, tone);
   return (
     <View style={SIZE} accessible={false} importantForAccessibility="no-hide-descendants">
       <Svg {...SIZE} viewBox={VIEW_BOX}>

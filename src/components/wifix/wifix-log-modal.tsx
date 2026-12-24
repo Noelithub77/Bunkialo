@@ -1,136 +1,82 @@
+import { StatusMark } from "@/components/dashboard/status-line";
 import { PopupSheet, SheetIconButton } from "@/components/ui/popup-sheet";
-import { Colors, Radius } from "@/constants/theme";
+import { toneInk } from "@/components/wifix/connection-status";
+import { describeEvent, eventDays, type EventRow } from "@/components/wifix/wifix-event";
+import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { wifixDebugLog } from "@/services/wifix/debug-log";
 import { useWifixLogStore } from "@/stores/wifix-log-store";
-import type { DashboardLog } from "@/types";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { clockText, nowMinute } from "@/utils/clock";
+import { copyText } from "@/utils/copy-text";
+import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-type WifixLogModalProps = {
-  visible: boolean;
-  onClose: () => void;
+const DAY_MS = 86_400_000;
+
+const dayName = (at: number) => {
+  const day = new Date(at).toDateString();
+  if (day === new Date().toDateString()) return "Today";
+  if (day === new Date(Date.now() - DAY_MS).toDateString()) return "Yesterday";
+  return new Date(at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 };
 
-const formatLogTime = (timestamp: number): string => {
-  const date = new Date(timestamp);
-  return date.toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-};
+const copyLooks = {
+  idle: { icon: "copy-outline", label: "Copy the full log" },
+  copied: { icon: "checkmark", label: "Full log copied" },
+  failed: { icon: "alert-outline", label: "Couldn’t copy the log" },
+} as const;
 
-const getLogIcon = (
-  type: DashboardLog["type"],
-): keyof typeof Ionicons.glyphMap => {
-  switch (type) {
-    case "success":
-      return "checkmark-circle";
-    case "error":
-      return "alert-circle";
-    default:
-      return "information-circle";
-  }
-};
+/** Answers on the button itself, because a toast would sit behind the sheet. */
+function CopyButton() {
+  const [look, setLook] = useState<keyof typeof copyLooks>("idle");
+  const copy = async () => {
+    const copied = await wifixDebugLog().then(copyText).catch(() => false);
+    setLook(copied ? "copied" : "failed");
+    setTimeout(() => setLook("idle"), 2000);
+  };
+  return <SheetIconButton {...copyLooks[look]} onPress={() => void copy()} />;
+}
 
-const getLogColor = (type: DashboardLog["type"]): string => {
-  switch (type) {
-    case "success":
-      return Colors.status.success;
-    case "error":
-      return Colors.status.danger;
-    default:
-      return Colors.status.info;
-  }
-};
-
-export const WifixLogModal = ({ visible, onClose }: WifixLogModalProps) => {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
-
-  const { logs, clearLogs } = useWifixLogStore();
-
+function Row({ row: { event, times }, last, theme }: { row: EventRow; last: boolean; theme: typeof Colors.light }) {
+  const words = describeEvent(event);
+  if (!words) return null;
   return (
-    <PopupSheet
-      visible={visible}
-      onClose={onClose}
-      title="WiFix logs"
-      icon="wifi-outline"
-      action={logs.length > 0 && (
-        <SheetIconButton icon="trash-outline" label="Clear logs" onPress={clearLogs} />
-      )}
-    >
-      <ScrollView
-        contentContainerClassName="gap-2 pb-2"
-        showsVerticalScrollIndicator={false}
-      >
-        {logs.length === 0 ? (
-          <View className="flex-1 items-center justify-center gap-4 py-10">
-            <Ionicons
-              name="document-text-outline"
-              size={48}
-              color={theme.textSecondary}
-            />
-            <Text
-              className="text-base font-medium"
-              style={{ color: theme.textSecondary }}
-            >
-              No logs yet
-            </Text>
-            <Text
-              className="text-center text-sm opacity-70"
-              style={{ color: theme.textSecondary }}
-            >
-              WiFix function logs will appear here
-            </Text>
-          </View>
-        ) : (
-          logs.map((log) => (
-            <View
-              key={log.id}
-              className="p-4"
-              style={{
-                borderColor: theme.border,
-                borderWidth: 1,
-                borderRadius: Radius.md,
-                backgroundColor: theme.group,
-              }}
-            >
-              <View className="mb-1 flex-row items-center gap-2">
-                <Ionicons
-                  name={getLogIcon(log.type)}
-                  size={16}
-                  color={getLogColor(log.type)}
-                />
-                <Text
-                  className="text-[12px] font-medium opacity-70"
-                  style={{ color: getLogColor(log.type) }}
-                >
-                  {formatLogTime(log.timestamp)}
-                </Text>
-                <View
-                  className="ml-auto px-2 py-[2px]"
-                  style={{
-                    borderRadius: Radius.full,
-                    backgroundColor: `${getLogColor(log.type)}22`,
-                  }}
-                >
-                  <Text
-                    className="text-[10px] font-semibold tracking-[0.5px]"
-                    style={{ color: getLogColor(log.type) }}
-                  >
-                    {log.type}
-                  </Text>
-                </View>
-              </View>
-              <Text className="text-sm leading-5" style={{ color: theme.text }}>
-                {log.message}
-              </Text>
+    <View className="flex-row gap-3">
+      <View className="items-center">
+        <StatusMark icon={words.icon} color={toneInk(theme, words.tone)} />
+        {!last && <View className="my-1 w-px flex-1" style={{ backgroundColor: theme.border }} />}
+      </View>
+      <View className="flex-1 pb-5">
+        <View className="flex-row items-baseline gap-3">
+          <Text className="flex-1 text-[15px] font-semibold" style={{ color: theme.text }}>{words.title}</Text>
+          <Text className="text-[12.5px]" style={{ color: theme.textSecondary }}>{clockText(nowMinute(new Date(event.at)))}</Text>
+        </View>
+        <Text className="mt-0.5 text-[13px] leading-[18px]" style={{ color: theme.textSecondary }}>
+          {words.why}{times > 1 ? ` ${times}\u00a0times in a row.` : ""}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** What WiFix did and why, in plain words. The copy button takes the technical log instead. */
+export function WifixLogModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
+  const days = eventDays(useWifixLogStore((state) => state.events));
+  return (
+    <PopupSheet visible={visible} onClose={onClose} title="Connection logs" action={<CopyButton />}>
+      {days.length === 0 ? (
+        <Text className="py-12 text-center text-[14px]" style={{ color: theme.textSecondary }}>Sign-ins and problems will show up here.</Text>
+      ) : (
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {days.map(({ day, rows }) => (
+            <View key={day}>
+              <Text accessibilityRole="header" className="mb-3 text-[13px] font-medium" style={{ color: theme.textSecondary }}>{dayName(day)}</Text>
+              {rows.map((row, index) => <Row key={`${row.event.at}-${row.event.event}`} row={row} last={index === rows.length - 1} theme={theme} />)}
             </View>
-          ))
-        )}
-      </ScrollView>
+          ))}
+        </ScrollView>
+      )}
     </PopupSheet>
   );
-};
+}
