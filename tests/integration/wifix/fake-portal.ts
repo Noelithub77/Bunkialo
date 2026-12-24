@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createSocket } from "node:dgram";
 import { resolve4 } from "node:dns/promises";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -63,12 +63,53 @@ const dnsAnswer = async (query: Buffer): Promise<Buffer> => {
   return Buffer.concat([head, query.subarray(12, at + 5), ...records]);
 };
 
+/** How a device's Wi-Fi traffic gets here. */
+export interface PortalRoute {
+  /** The laptop's address for its own servers, and the one the device knows it by. */
+  listen: string;
+  laptop: string;
+  /** The device's packets, as iptables names them. */
+  packets: string;
+  /** Set where the laptop itself passes the device's traffic on. It then blocks that until the sign-in. */
+  forwarded?: string;
+  /** Runs one iptables command and says whether it worked. */
+  iptables: (rule: string) => boolean;
+}
+
+/** An emulator with root sends its own packets here. */
+export const emulatorRoute: PortalRoute = {
+  listen: "127.0.0.1",
+  laptop: "10.0.2.2",
+  packets: "OUTPUT -o wlan0",
+  iptables: (rule) => spawnSync("adb", ["shell", `iptables ${rule}`]).status === 0,
+};
+
 /**
- * The campus portal for an emulator, with the pages the real one sent (see `PortalPagesTest`).
- * The emulator's Wi-Fi, and only that, is led here. So Android itself finds a sign-in page.
+ * A stand-in for the campus portal, with the pages the real one sent (see `PortalPagesTest`).
+ * Only the device's Wi-Fi is led here. So Android itself finds a sign-in page.
  */
-export const startFakePortal = async (adb: (...args: string[]) => string, login: { username: string; password: string }) => {
+export const startFakePortal = async (route: PortalRoute, login: { username: string; password: string }) => {
   let signedIn = false;
+  const nat = (match: string, port: number) => `${route.packets} ${match} -j DNAT --to-destination ${route.laptop}:${port}`;
+  const always = [nat("-p udp --dport 53", ports.dns), nat(`-p tcp -d ${PORTAL_IP} --dport ${ports.portal}`, ports.portal)];
+  const web = [nat("-p tcp --dport 80", ports.http), nat("-p tcp --dport 443", ports.https)];
+  const remove = (rule: string, table: string) => { while (route.iptables(`-t ${table} -D ${rule}`)); };
+  const add = (rule: string, table: string) => {
+    if (!route.iptables(`-t ${table} -I ${rule}`)) throw new Error(`Could not lead the device here: iptables ${rule}`);
+  };
+  /** Also those of a run that was cut short. */
+  const release = () => {
+    [...always, ...web].forEach((rule) => remove(rule, "nat"));
+    if (route.forwarded) remove(`${route.forwarded} -j DROP`, "filter");
+  };
+  const setSession = (on: boolean) => {
+    if (on === signedIn) return;
+    signedIn = on;
+    if (!route.forwarded) return;
+    const change = on ? remove : add;
+    web.forEach((rule) => change(rule, "nat"));
+    change(`${route.forwarded} -j DROP`, "filter");
+  };
   const { authority, cert, key } = certificates();
   const quiet = (socket: Socket) => socket.on("error", () => socket.destroy());
 
@@ -76,13 +117,13 @@ export const startFakePortal = async (adb: (...args: string[]) => string, login:
     const [head = "", body = ""] = request.split("\r\n\r\n");
     const target = head.split(" ")[1] ?? "";
     if (target.startsWith("/logout?")) {
-      signedIn = false;
+      setSession(false);
       return { body: jump(`${PORTAL}/login?0330`) };
     }
     if (target.startsWith("/keepalive?")) return { body: signedIn ? keepalive : form };
     if (!head.startsWith("POST")) return { body: form };
     const sent = new URLSearchParams(body);
-    signedIn = sent.get("magic") === "0374ab" && sent.get("username") === login.username && sent.get("password") === login.password;
+    setSession(sent.get("magic") === "0374ab" && sent.get("username") === login.username && sent.get("password") === login.password);
     return signedIn ? { body: jump(`${PORTAL}/keepalive?0700cc`) } : { body: form, afterMs: 7000 };
   };
 
@@ -114,22 +155,14 @@ export const startFakePortal = async (adb: (...args: string[]) => string, login:
   await Promise.all([
     // The laptop's own DNS can be slow, and is not what is tested.
     ...["connectivitycheck.gstatic.com", "cp.cloudflare.com", "www.google.com"].map(lookUp),
-    new Promise<void>((done) => { dns.bind(ports.dns, "127.0.0.1", done); }),
+    new Promise<void>((done) => { dns.bind(ports.dns, route.listen, done); }),
     ...([[http, ports.http], [https, ports.https], [portal, ports.portal]] as const).map(([server, port]) =>
-      new Promise<void>((done, fail) => { server.once("error", fail).listen(port, "127.0.0.1", done); })),
+      new Promise<void>((done, fail) => { server.once("error", fail).listen(port, route.listen, done); })),
   ]);
 
-  const laptop = "10.0.2.2";
-  const rules = [
-    `-p udp --dport 53 -j DNAT --to ${laptop}:${ports.dns}`,
-    `-p tcp -d ${PORTAL_IP} --dport ${ports.portal} -j DNAT --to ${laptop}:${ports.portal}`,
-    `-p tcp --dport 80 -j DNAT --to ${laptop}:${ports.http}`,
-    `-p tcp --dport 443 -j DNAT --to ${laptop}:${ports.https}`,
-  ];
-  // Also those of a run that was cut short.
-  const release = () => rules.forEach((rule) => adb("shell", `while iptables -t nat -D OUTPUT -o wlan0 ${rule} 2>/dev/null; do :; done`));
   release();
-  rules.forEach((rule) => adb("shell", `iptables -t nat -A OUTPUT -o wlan0 ${rule}`));
+  [...always, ...web].forEach((rule) => add(rule, "nat"));
+  if (route.forwarded) add(`${route.forwarded} -j DROP`, "filter");
   return {
     authority,
     stop: () => {

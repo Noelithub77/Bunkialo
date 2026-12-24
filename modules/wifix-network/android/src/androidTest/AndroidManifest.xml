@@ -2,6 +2,11 @@
   <!-- An app may go past its own VPN, so the bench installs this app twice and the copy is the VPN. -->
   <application>
     <activity
+      android:name="expo.modules.wifixnetwork.AskForNotifications"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    <activity
       android:name="expo.modules.wifixnetwork.TestVpnSwitch"
       android:excludeFromRecents="true"
       android:exported="true"

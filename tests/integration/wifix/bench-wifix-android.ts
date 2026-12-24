@@ -1,10 +1,12 @@
 /**
  * Tests and times WiFix on a connected phone against the real campus portal, without opening
  * Bunkialo. Wi-Fi and mobile data drop a few times and come back. An emulator with root gets a
- * stand-in for the portal, so it works anywhere and never sends the real login.
+ * stand-in for the portal, and so does a phone with `--stand-in`: it joins the laptop's hotspot,
+ * which then acts like hostel Wi-Fi. Neither needs campus or sends the real login.
  *
  *   pnpm run test:wifix:android                          everything
  *   pnpm run test:wifix:android signsInAndOut 20         one test, 20 rounds
+ *   pnpm run test:wifix:android wholeLogin --stand-in    the full login on a phone, anywhere
  *
  * With more than one device connected, set ANDROID_SERIAL.
  */
@@ -12,7 +14,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { loadEnvFromRoot } from "../../helpers/lms-session";
-import { startFakePortal } from "./fake-portal";
+import { emulatorRoute, startFakePortal } from "./fake-portal";
+import { startHotspot } from "./laptop-hotspot";
 
 const TEST_APP = "expo.modules.wifixnetwork.test";
 /** The same app again. It is the VPN in the tests that need one. */
@@ -62,6 +65,25 @@ const realLogin = () => {
   return { username, password };
 };
 
+/** Android's shell splits a test's command at every space, so the name goes in hex. */
+const joinCommand = ({ ssid, passphrase }: { ssid: string; passphrase: string }) =>
+  `cmd wifi connect-network ${Buffer.from(ssid).toString("hex")} wpa2 ${passphrase} -x`;
+
+/**
+ * The tests turn off mobile data and break private DNS for a moment. The phone itself puts both
+ * back once the test app is gone, so a loose cable cannot leave it offline.
+ */
+const restoreWithoutCable = (): void => {
+  const setting = (name: string) => adb("shell", "settings", "get", "global", name).trim();
+  const back = ["private_dns_mode", "private_dns_specifier"].map((name) => {
+    const value = setting(name);
+    return value === "null" ? `settings delete global ${name}` : `settings put global ${name} ${value}`;
+  });
+  if (setting("mobile_data") === "1") back.push("svc data enable");
+  const script = `sleep 60; n=0; while pidof ${TEST_APP} && [ $n -lt 300 ]; do sleep 2; n=$((n+1)); done; am force-stop ${TEST_APP}; svc wifi enable; ${back.join("; ")}`;
+  run("adb", ["shell"], { input: `nohup setsid sh -c '${script}' >/dev/null 2>&1 &\n` });
+};
+
 /** Asynchronous, because the stand-in portal answers from this process meanwhile. */
 const instrument = (...args: string[]) => new Promise<string>((done, fail) => {
   const test = spawn("adb", ["shell", "am", "instrument", "-w", "-r", ...args, `${TEST_APP}/androidx.test.runner.AndroidJUnitRunner`]);
@@ -72,8 +94,9 @@ const instrument = (...args: string[]) => new Promise<string>((done, fail) => {
 
 const main = async (): Promise<void> => {
   const isEmulator = adb("shell", "getprop", "ro.kernel.qemu").trim() === "1";
-  const login = isEmulator ? { username: "2099bcs0001", password: "made-up" } : realLogin();
-  const [test, rounds = "5"] = process.argv.slice(2);
+  const standIn = process.argv.includes("--stand-in");
+  const login = isEmulator || standIn ? { username: "2099bcs0001", password: "made-up" } : realLogin();
+  const [test, rounds = "5"] = process.argv.slice(2).filter((arg) => arg !== "--stand-in");
 
   requireQuietPhone();
   const abi = adb("shell", "getprop", "ro.product.cpu.abi").trim();
@@ -89,16 +112,23 @@ const main = async (): Promise<void> => {
   if (isEmulator) adb("root");
   else setLaptopDaemon("pause");
   adb("wait-for-device");
-  const fake = isEmulator ? await startFakePortal(adb, login) : null;
+  let hotspot: ReturnType<typeof startHotspot> | null = null;
+  let fake: Awaited<ReturnType<typeof startFakePortal>> | null = null;
   try {
-    install(VPN_APP);
-    // Android asks before an app may start a VPN. Some phones refuse this answer, and skip those tests.
-    spawnSync("adb", ["shell", "appops", "set", VPN_APP, "ACTIVATE_VPN", "allow"]);
+    // A phone's own VPN stays on, and the tests go through it.
+    if (!/ni\{VPN CONNECTED/.test(adb("shell", "dumpsys", "connectivity"))) {
+      install(VPN_APP);
+      // Android asks before an app may start a VPN. Some phones refuse this answer, and skip those tests.
+      spawnSync("adb", ["shell", "appops", "set", VPN_APP, "ACTIVATE_VPN", "allow"]);
+    }
     install(TEST_APP);
+    if (!isEmulator) restoreWithoutCable();
+    // Last, because the laptop's own internet pauses for a moment with the hotspot.
+    if (standIn && !isEmulator) hotspot = startHotspot();
+    if (isEmulator || hotspot) fake = await startFakePortal(hotspot?.route ?? emulatorRoute, login);
+    const wifi = hotspot && { ssid: hotspot.ssid, join: joinCommand(hotspot) };
     // Over standard input, so the login never shows in a process list.
-    run("adb", ["shell", `run-as ${TEST_APP} sh -c 'mkdir -p files && cat > files/login'`], {
-      input: JSON.stringify(login),
-    });
+    run("adb", ["shell", `run-as ${TEST_APP} sh -c 'mkdir -p files && cat > files/login'`], { input: JSON.stringify({ ...login, ...wifi }) });
     if (fake) run("adb", ["shell", `run-as ${TEST_APP} sh -c 'cat > files/authority.pem'`], { input: fake.authority });
     const only = test ? `${TEST_CLASS}#${test}` : TEST_CLASS;
     const output = await instrument("-e", "class", only, "-e", "rounds", rounds);
@@ -112,6 +142,7 @@ const main = async (): Promise<void> => {
     // Takes the login off the phone with it.
     for (const app of [TEST_APP, VPN_APP]) spawnSync("adb", ["uninstall", app]);
     fake?.stop();
+    hotspot?.stop();
     if (!isEmulator) setLaptopDaemon("resume");
   }
 };
