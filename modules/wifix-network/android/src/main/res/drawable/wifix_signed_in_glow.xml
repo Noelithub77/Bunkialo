@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Black, lit from below. -->
+<!-- Black, or pale in light mode, lit from below. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
   <item>
     <shape>
       <corners android:radius="18dp" />
-      <solid android:color="#000000" />
+      <solid android:color="@color/wifix_banner" />
     </shape>
   </item>
   <item>
     <shape>
       <corners android:radius="18dp" />
       <gradient android:type="radial" android:centerX="50%" android:centerY="125%" android:gradientRadius="75%p"
-        android:startColor="#997ADBC8" android:endColor="#007ADBC8" />
+        android:startColor="@color/wifix_glow" android:endColor="#007ADBC8" />
     </shape>
   </item>
 </layer-list>

@@ -1,5 +1,8 @@
 <resources>
   <color name="wifix_good">#0F766E</color>
+  <color name="wifix_ink">#171717</color>
+  <color name="wifix_banner">#F1FAF8</color>
+  <color name="wifix_glow">#997ADBC8</color>
   <style name="WifixPortal" parent="@android:style/Theme.DeviceDefault">
     <item name="android:windowNoTitle">true</item>
     <item name="android:windowActionBar">false</item>
