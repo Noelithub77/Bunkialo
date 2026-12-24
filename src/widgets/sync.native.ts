@@ -20,6 +20,10 @@ import type { ScheduleWidgetProps } from "@/types";
 
 const GRADIENT_VERSION = 1;
 
+// Android refuses the whole widget when one value is undefined, so a missing image is left out.
+const image = (key: "darkBackgroundImage" | "lightBackgroundImage" | "plateImage", uri: string | undefined) =>
+  uri ? { [key]: uri } : {};
+
 // Each accent and theme gets one cached gradient image in the widgets directory.
 const withGradients = (props: ScheduleWidgetProps, style: WidgetGradient): ScheduleWidgetProps => {
   if (!widgetsDirectory) return props;
@@ -38,8 +42,8 @@ const withGradients = (props: ScheduleWidgetProps, style: WidgetGradient): Sched
     ...props,
     cards: props.cards.map((card) => ({
       ...card,
-      darkBackgroundImage: imageFor(card.color, true),
-      lightBackgroundImage: imageFor(card.color, false),
+      ...image("darkBackgroundImage", imageFor(card.color, true)),
+      ...image("lightBackgroundImage", imageFor(card.color, false)),
     })),
   };
 };
@@ -53,7 +57,7 @@ const withPlates = async (props: ScheduleWidgetProps): Promise<ScheduleWidgetPro
     cards: await Promise.all(props.cards.map(async (card) => {
       const photo = dishPhoto(card.dish ?? "");
       if (!photo) return card;
-      return { ...card, plateImage: await mealPhotoFile(photo, "plate", directory) };
+      return { ...card, ...image("plateImage", await mealPhotoFile(photo, "plate", directory)) };
     })),
   };
 };
