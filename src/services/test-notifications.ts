@@ -2,11 +2,12 @@ import { DASHBOARD_NOTIFICATION_CHANNELS } from "@/constants/dashboard";
 import type { LiveSample } from "@/utils/live-updates/samples";
 import LiveUpdates from "@/utils/live-updates/native";
 import { ensureNotificationChannels, sendImmediateNotification } from "@/utils/notifications";
+import { wifixEngine } from "./wifix/native";
 import { pushPortalNotification } from "@/utils/portal-notification";
 import { Platform } from "react-native";
 
 type NoticeTest = "due" | "submitted" | "present" | "absent" | "shortage" | "dish" | "rewind";
-export type NotificationTest = NoticeTest | LiveSample;
+export type NotificationTest = NoticeTest | LiveSample | "wifix";
 
 const NOTICES: { value: NoticeTest; label: string }[] = [
   { value: "due", label: "Assignment due" },
@@ -30,6 +31,7 @@ const LIVE: { value: LiveSample; label: string }[] = [
 export const NOTIFICATION_TESTS: { value: NotificationTest; label: string }[] = [
   ...(LiveUpdates ? LIVE : []),
   ...NOTICES.filter(({ value }) => (value !== "dish" && value !== "rewind") || Platform.OS === "android"),
+  ...(wifixEngine?.showSampleNotice ? [{ value: "wifix" as const, label: "Campus Wi-Fi sign-in" }] : []),
 ];
 
 const isLive = (test: NotificationTest): test is LiveSample => LIVE.some(({ value }) => value === test);
@@ -77,6 +79,7 @@ export async function sendTestNotification(test: NotificationTest): Promise<void
     ]);
     return showSampleCards(sampleCards(test, Date.now()));
   }
+  if (test === "wifix") return wifixEngine?.showSampleNotice?.();
   const content = await notice(test);
   await ensureNotificationChannels([
     { id: DASHBOARD_NOTIFICATION_CHANNELS.reminders, name: "Dashboard reminders" },

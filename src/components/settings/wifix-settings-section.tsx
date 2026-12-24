@@ -8,6 +8,31 @@ type WifixSettingsSectionProps = {
   theme: typeof Colors.light;
 };
 
+function SwitchRow({ label, icon, on, onToggle, theme }: {
+  label: string;
+  icon: "wifi" | "sync-outline" | "notifications-outline";
+  on: boolean;
+  onToggle: (on: boolean) => void;
+  theme: typeof Colors.light;
+}) {
+  return (
+    <SettingRow
+      icon={icon}
+      label={label}
+      theme={theme}
+      rightElement={
+        <Switch
+          accessibilityLabel={label}
+          value={on}
+          onValueChange={onToggle}
+          trackColor={{ false: theme.border, true: theme.amberInk }}
+          thumbColor={on ? theme.background : Colors.white}
+        />
+      }
+    />
+  );
+}
+
 export function WifixReconnectRow({
   autoReconnectEnabled,
   onToggleAutoReconnect,
@@ -16,25 +41,11 @@ export function WifixReconnectRow({
 }: WifixSettingsSectionProps & {
   icon?: "wifi" | "sync-outline";
 }) {
-  return (
-    <SettingRow
-      icon={icon}
-      label="Auto reconnect"
-      theme={theme}
-      rightElement={
-        <Switch
-          accessibilityLabel="Auto reconnect"
-          value={autoReconnectEnabled}
-          onValueChange={onToggleAutoReconnect}
-          trackColor={{
-            false: theme.border,
-            true: theme.amberInk,
-          }}
-          thumbColor={autoReconnectEnabled ? theme.background : Colors.white}
-        />
-      }
-    />
-  );
+  return <SwitchRow label="Auto reconnect" icon={icon} on={autoReconnectEnabled} onToggle={onToggleAutoReconnect} theme={theme} />;
+}
+
+export function WifixNoticeRow({ on, onToggle, theme }: { on: boolean; onToggle: (on: boolean) => void; theme: typeof Colors.light }) {
+  return <SwitchRow label="Sign-in notification" icon="notifications-outline" on={on} onToggle={onToggle} theme={theme} />;
 }
 
 export const WifixSettingsSection = ({

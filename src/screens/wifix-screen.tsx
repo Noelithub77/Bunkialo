@@ -1,6 +1,6 @@
 import { syncWifix } from "@/background/wifix-background";
 import { RowDivider, SettingRow, SettingsGroup } from "@/components/settings/setting-row";
-import { WifixReconnectRow } from "@/components/settings/wifix-settings-section";
+import { WifixNoticeRow, WifixReconnectRow } from "@/components/settings/wifix-settings-section";
 import { ExternalLink } from "@/components/shared/external-link";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Container } from "@/components/ui/container";
@@ -11,7 +11,9 @@ import { WifixLogo } from "@/components/wifix/wifix-logo";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
+import { requestNotificationPermissions } from "@/utils/notifications";
 import { collectWifixLog } from "@/services/wifix";
+import { wifixEngine } from "@/services/wifix/native";
 import { useWifixStatus } from "@/stores/wifix-status-store";
 import { useWifixStore } from "@/stores/wifix-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -42,6 +44,7 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const autoReconnectEnabled = useWifixStore((state) => state.autoReconnectEnabled);
+  const signInNoticeEnabled = useWifixStore((state) => state.signInNoticeEnabled);
   const [showLogs, setShowLogs] = useState(false);
   const { status, doing } = useWifixStatus();
   useWatchedWifi();
@@ -55,6 +58,12 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
     void syncWifix().catch(() => {
       Toast.show("Couldn’t update background reconnect", { type: "error" });
     });
+  };
+
+  const toggleNotice = async (on: boolean) => {
+    useWifixStore.getState().setSignInNoticeEnabled(on);
+    await wifixEngine?.setNotices?.(on);
+    if (on && !(await requestNotificationPermissions())) Toast.show("Allow notifications for Bunkialo in Android settings", { type: "error" });
   };
 
   const connection = status && getConnection(status);
@@ -127,6 +136,12 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
               theme={theme}
             />
             <RowDivider theme={theme} />
+            {wifixEngine?.setNotices && (
+              <>
+                <WifixNoticeRow on={signInNoticeEnabled} onToggle={(on) => void toggleNotice(on)} theme={theme} />
+                <RowDivider theme={theme} />
+              </>
+            )}
             <SettingRow
               icon="pulse-outline"
               label="Connection logs"

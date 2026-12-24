@@ -7,6 +7,9 @@ export interface WifixEngine {
   signOut(): Promise<WifixStatus>;
   /** Hands over the campus login, or null to forget it, and turns auto reconnect on or off. */
   configure(username: string | null, password: string | null, auto: boolean): Promise<void>;
+  /** Whether a sign-in shows a notification. Missing in 2.1.0. */
+  setNotices?(on: boolean): Promise<void>;
+  showSampleNotice?(): Promise<void>;
   /** What happened since the last call, as JSON. */
   takeEvents(): Promise<string>;
   /** The technical log. It stays where it is. */

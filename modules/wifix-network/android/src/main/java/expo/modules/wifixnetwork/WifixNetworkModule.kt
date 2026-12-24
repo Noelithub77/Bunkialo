@@ -29,6 +29,10 @@ class WifixNetworkModule : Module() {
       io { configure(username, password, auto) }
     }
 
+    AsyncFunction("setNotices") Coroutine { on: Boolean -> io { WifixStore(context).notices = on } }
+
+    AsyncFunction("showSampleNotice") Coroutine { -> io { SignInNotice.show(context, By.PORTAL) } }
+
     AsyncFunction("takeEvents") Coroutine { -> io { WifixStore(context).takeEvents() } }
 
     AsyncFunction("readTrace") Coroutine { -> io { WifixStore(context).readTrace() } }

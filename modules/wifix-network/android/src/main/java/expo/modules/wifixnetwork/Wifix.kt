@@ -122,6 +122,7 @@ internal object Wifix {
     }
     remember(context, store, link, session.get())
     store.record(if (after.state == WifiState.ONLINE) "signed-in" else "signed-in-offline", by)
+    if (after.state == WifiState.ONLINE) SignInNotice.tell(context, store, by)
     return after
   }
 
@@ -155,6 +156,7 @@ internal object Wifix {
     }
     remember(context, store, link, null)
     store.record("signed-out")
+    SignInNotice.clear(context)
     after
   }
 

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The signal lights up wave by wave and turns into a tick. It plays once and stays there. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+    <vector android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+      <group android:name="signal" android:pivotX="24" android:pivotY="24">
+        <path android:name="dot" android:pathData="M24,34m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" android:fillColor="@color/wifix_good" />
+        <path android:name="wave0" android:pathData="M17.64,27.64 A9,9 0 0 1 30.36,27.64" android:strokeColor="@color/wifix_good" android:strokeWidth="4"
+          android:strokeLineCap="round" android:strokeAlpha="0.2" />
+        <path android:name="wave1" android:pathData="M11.98,21.98 A17,17 0 0 1 36.02,21.98" android:strokeColor="@color/wifix_good" android:strokeWidth="4"
+          android:strokeLineCap="round" android:strokeAlpha="0.2" />
+        <path android:name="wave2" android:pathData="M6.32,16.32 A25,25 0 0 1 41.68,16.32" android:strokeColor="@color/wifix_good" android:strokeWidth="4"
+          android:strokeLineCap="round" android:strokeAlpha="0.2" />
+      </group>
+      <path android:name="ring" android:pathData="M24,4a20,20 0,1 1,-0.01 0" android:strokeColor="@color/wifix_good" android:strokeWidth="3.5"
+        android:strokeLineCap="round" android:trimPathEnd="0" />
+      <path android:name="tick" android:pathData="M15,24.5L21.5,31L33.5,18" android:strokeColor="@color/wifix_good" android:strokeWidth="4"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathEnd="0" />
+    </vector>
+  </aapt:attr>
+  <target android:name="wave0">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="250" android:duration="200"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1000" android:duration="150"
+          android:valueFrom="1" android:valueTo="0.2" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1300" android:duration="180"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="2000" android:duration="180"
+          android:valueFrom="1" android:valueTo="0" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="wave1">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="450" android:duration="200"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1110" android:duration="150"
+          android:valueFrom="1" android:valueTo="0.2" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1450" android:duration="180"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="2000" android:duration="180"
+          android:valueFrom="1" android:valueTo="0" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="wave2">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="650" android:duration="200"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1220" android:duration="150"
+          android:valueFrom="1" android:valueTo="0.2" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1600" android:duration="180"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="2000" android:duration="180"
+          android:valueFrom="1" android:valueTo="0" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="dot">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="fillAlpha" android:startOffset="2000" android:duration="180"
+          android:valueFrom="1" android:valueTo="0" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="signal">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="scaleX" android:startOffset="1980" android:duration="220"
+          android:valueFrom="1" android:valueTo="0.5" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="scaleY" android:startOffset="1980" android:duration="220"
+          android:valueFrom="1" android:valueTo="0.5" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="ring">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="trimPathEnd" android:startOffset="2100" android:duration="480"
+          android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="tick">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="trimPathEnd" android:startOffset="2450" android:duration="300"
+          android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+</animated-vector>

@@ -29,6 +29,11 @@ internal class WifixStore(context: Context) {
     get() = prefs.getBoolean("auto", false)
     set(value) = prefs.edit { putBoolean("auto", value) }
 
+  /** Whether a sign-in shows a notification. */
+  var notices: Boolean
+    get() = prefs.getBoolean("notices", true)
+    set(value) = prefs.edit { putBoolean("notices", value) }
+
   /** The Wi-Fi the student signed out of by hand. Auto reconnect leaves it alone until Wi-Fi reconnects. */
   var signedOutOf: Long
     get() = prefs.getLong("signedOutOf", 0)

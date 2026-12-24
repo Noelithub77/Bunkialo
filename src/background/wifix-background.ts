@@ -5,16 +5,16 @@ import * as TaskManager from "expo-task-manager";
 
 const WIFIX_TASK_NAME = "wifix-background-login";
 
-const isAutoReconnectOn = async (): Promise<boolean> => {
+const readChoices = async () => {
   const { useWifixStore } = await import("@/stores/wifix-store");
   await useWifixStore.persist.rehydrate();
-  return useWifixStore.getState().autoReconnectEnabled;
+  return useWifixStore.getState();
 };
 
 // Only 2.0.0 and earlier run this. Later builds are woken by Android when Wi-Fi asks for a sign-in.
 TaskManager.defineTask(WIFIX_TASK_NAME, async () => {
   try {
-    if (!wifixEngine && (await isAutoReconnectOn())) {
+    if (!wifixEngine && (await readChoices()).autoReconnectEnabled) {
       const { runWifix } = await import("@/services/wifix");
       await runWifix("auto");
     }
@@ -37,10 +37,11 @@ const setPolling = async (on: boolean): Promise<void> => {
   });
 };
 
-/** Gives WiFix the campus login and the auto reconnect choice. */
+/** Gives WiFix the campus login and the choices for auto reconnect and its notification. */
 export const syncWifix = async (): Promise<void> => {
   const { getCredentials } = await import("@/services/auth/lms-auth");
-  const [auto, credentials] = await Promise.all([isAutoReconnectOn(), getCredentials()]);
+  const [{ autoReconnectEnabled: auto, signInNoticeEnabled }, credentials] = await Promise.all([readChoices(), getCredentials()]);
+  await wifixEngine?.setNotices?.(signInNoticeEnabled);
   await wifixEngine?.configure(credentials?.username ?? null, credentials?.password ?? null, auto);
   await setPolling(auto && !wifixEngine);
 };

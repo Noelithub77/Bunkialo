@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The WiFix logo writes itself and sends its signal. The same drawing as `WifixLogo.kt`. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:aapt="http://schemas.android.com/aapt">
+  <aapt:attr name="android:drawable">
+    <vector android:width="184dp" android:height="120dp" android:viewportWidth="224" android:viewportHeight="146">
+      <group android:translateX="-4" android:translateY="12">
+        <path android:name="letters" android:pathData="M14,64L28,120L43,78L58,120L72,64 M94,86L94,120 M118,120L118,64L146,64 M118,92L140,92 M168,62L168,120 M190,86L218,120 M218,86L190,120" android:strokeColor="#FAFAFA" android:strokeWidth="13"
+          android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathEnd="0" />
+        <path android:name="dot" android:pathData="M94,65m-7.5,0a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0" android:fillColor="#7ADBC8" />
+        <path android:name="source" android:pathData="M168,40m-7.5,0a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0" android:fillColor="#7ADBC8" />
+        <path android:name="wave0" android:pathData="M155.98,27.98 A17,17 0 0 1 180.02,27.98" android:strokeColor="#7ADBC8" android:strokeWidth="7.5"
+          android:strokeLineCap="round" android:strokeAlpha="0.2" />
+        <path android:name="wave1" android:pathData="M146.79,18.79 A30,30 0 0 1 189.21,18.79" android:strokeColor="#7ADBC8" android:strokeWidth="7.5"
+          android:strokeLineCap="round" android:strokeAlpha="0.2" />
+        <path android:name="wave2" android:pathData="M137.59,9.59 A43,43 0 0 1 198.41,9.59" android:strokeColor="#7ADBC8" android:strokeWidth="7.5"
+          android:strokeLineCap="round" android:strokeAlpha="0.2" />
+      </group>
+    </vector>
+  </aapt:attr>
+  <target android:name="letters">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="trimPathEnd" android:startOffset="100" android:duration="900"
+          android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="wave0">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="900" android:duration="200"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1650" android:duration="150"
+          android:valueFrom="1" android:valueTo="0.2" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="2000" android:duration="220"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="wave1">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1100" android:duration="200"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1760" android:duration="150"
+          android:valueFrom="1" android:valueTo="0.2" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="2160" android:duration="220"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+  <target android:name="wave2">
+    <aapt:attr name="android:animation">
+      <set>
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1300" android:duration="200"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="1870" android:duration="150"
+          android:valueFrom="1" android:valueTo="0.2" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        <objectAnimator android:propertyName="strokeAlpha" android:startOffset="2320" android:duration="220"
+          android:valueFrom="0.2" android:valueTo="1" android:valueType="floatType" android:interpolator="@android:interpolator/fast_out_slow_in" />
+      </set>
+    </aapt:attr>
+  </target>
+</animated-vector>
