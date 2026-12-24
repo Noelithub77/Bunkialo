@@ -85,7 +85,9 @@ class PortalOnPhoneTest {
 
   @Test
   fun saysWhenWifiNeedsNoSignIn() {
-    val after = Wifix.signOut(context)
+    val route = checkNotNull(WifiLink.find(context)).route
+    timed("look, online, route $route") { Wifix.check(context) }
+    val after = timed("sign out where nobody signs in, route $route") { Wifix.signOut(context) }
     assumeTrue("This Wi-Fi asks for a sign-in", after.state == WifiState.ONLINE)
     assertEquals(Problem.OPEN, after.problem)
     assertEquals("A later look still knows", Problem.OPEN, Wifix.check(context).problem)
@@ -221,11 +223,14 @@ class PortalOnPhoneTest {
     test()
   }
 
-  /** Starts the test VPN or ends it. One that the phone already uses is left alone. */
+  private var testVpn = false
+
+  /** Starts the test VPN or ends it. One that the phone already uses stays on, and the other tests go through it. */
   private fun vpn(takes: String?, bypass: Boolean = false) {
     val on = { manager.getNetworkCapabilities(manager.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true }
-    if (takes == null && !on()) return
+    if (takes == null && !testVpn) return
     if (takes != null) assumeTrue("The phone's own VPN is on", !on())
+    testVpn = takes != null
     val wish = if (takes == null) "" else "--es ${TestVpn.TAKES} $takes --ez ${TestVpn.BYPASS} $bypass"
     shell("am start -n ${TestVpn.APP}/${TestVpnSwitch::class.java.name} $wish")
     val came = runCatching { waitUntil("the VPN", 10_000) { on() == (takes != null) } }
