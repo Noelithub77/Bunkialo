@@ -417,7 +417,7 @@ Everything that talks to the campus FortiGate lives in Kotlin, in `modules/wifix
 9. `useWifixStatus` is the one shown state, for the dashboard line and `src/screens/wifix-screen.tsx`. `connection-status.ts` holds the wording. Never show raw errors. The cause goes to Connection logs, without portal addresses, which carry session tokens.
 10. `src/services/wifix/older-builds.ts` serves 2.0.0 and earlier, whose module only carries requests. Delete it with their runtime.
 11. Run `./gradlew :wifix-network:testDebugUnitTest` in `android` after changing how a page is read. Run `pnpm run test:wifix:android` with a phone on campus Wi-Fi after changing the engine. It drives the engine in its own small test app, so no screen or popup of Bunkialo gets in the way, and prints how long each step takes. Turn off auto reconnect in the installed Bunkialo first. Check screens on a release build, because debug builds allow `http://`.
-12. The Android screen centers the WiFix logo above one status and one action, with the website link below. Web redirects to the dashboard.
+12. The Android screen centers the WiFix logo above one status and one action, with the website link below. The logo is drawn in code and its waves show that WiFix is busy, so there is no spinner. `wifix-logo.tsx` and `WifixLogo.kt` hold the same drawing; change both. Web redirects to the dashboard.
 
 ### Wear OS timetable extension
 

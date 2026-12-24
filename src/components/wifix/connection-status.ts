@@ -1,10 +1,12 @@
 import type { WifixAction, WifixStatus } from "@/types";
 
+export type ConnectionTone = "good" | "needs-you" | "bad" | "quiet";
+
 type Connection = {
   title: string;
   /** What the button does. */
   action: Exclude<WifixAction, "auto">;
-  tone: "good" | "needs-you" | "bad" | "quiet";
+  tone: ConnectionTone;
 };
 
 const problems: Record<NonNullable<WifixStatus["problem"]>, Connection | null> = {

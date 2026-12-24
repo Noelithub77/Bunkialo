@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/container";
 import { WifixLogModal } from "@/components/wifix";
 import { getConnection } from "@/components/wifix/connection-status";
 import { useWatchedWifi } from "@/components/wifix/use-watched-wifi";
+import { WifixLogo } from "@/components/wifix/wifix-logo";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
@@ -14,10 +15,9 @@ import { collectWifixLog } from "@/services/wifix";
 import { useWifixStatus } from "@/stores/wifix-status-store";
 import { useWifixStore } from "@/stores/wifix-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 const actions = {
   check: { label: "Check again", icon: "refresh-outline", busy: "Checking Wi-Fi…" },
@@ -33,28 +33,6 @@ async function act(action: keyof typeof actions) {
   if (action === "logout") {
     Toast.show(done ? "Signed out of campus Wi-Fi" : "Couldn’t sign out. Try again.", { type: done ? "success" : "error" });
   }
-}
-
-function WifixLogo({ color }: { color: string }) {
-  return (
-    <View
-      className="h-[160px] w-[160px] items-center justify-center rounded-full border"
-      style={{ borderColor: color + "24", backgroundColor: color + "06" }}
-    >
-      <View
-        className="h-[136px] w-[136px] items-center justify-center rounded-full border"
-        style={{ borderColor: color + "55", backgroundColor: Colors.black }}
-      >
-        <Image
-          source={require("../../assets/icons/wifix.png")}
-          style={{ width: 132, height: 132, borderRadius: 66 }}
-          contentFit="contain"
-          accessibilityIgnoresInvertColors
-          accessible={false}
-        />
-      </View>
-    </View>
-  );
 }
 
 export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
@@ -82,9 +60,6 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
   const action = connection?.action ?? "check";
   const connected = action === "logout";
   const buttonInk = connected ? theme.dangerInk : "#241700";
-  const signalColor = !busy && connected
-    ? isDark ? Colors.status.success : "#167449"
-    : theme.amberInk;
 
   return (
     <Container>
@@ -109,7 +84,7 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
 
         <View className="w-full max-w-[480px] grow justify-center self-center">
           <View className="items-center pb-9 pt-8">
-            <WifixLogo color={signalColor} />
+            <WifixLogo busy={busy} tone={connection?.tone ?? "quiet"} />
             <Text
               accessibilityLiveRegion="polite"
               className="mt-5 text-center text-[20px] font-semibold"
@@ -119,9 +94,7 @@ export default function WifixScreen({ signIn = false }: { signIn?: boolean }) {
             </Text>
 
             <View className="mt-5 min-h-[48px] justify-center">
-              {busy ? (
-                <ActivityIndicator size="small" color={signalColor} />
-              ) : (
+              {!busy && (
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {

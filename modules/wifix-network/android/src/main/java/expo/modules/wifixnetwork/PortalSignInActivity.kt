@@ -5,10 +5,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.CaptivePortal
@@ -18,11 +16,8 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.view.WindowInsetsController
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import kotlin.concurrent.thread
 
@@ -32,7 +27,7 @@ import kotlin.concurrent.thread
  */
 class PortalSignInActivity : Activity() {
   private lateinit var title: TextView
-  private lateinit var spinner: ProgressBar
+  private lateinit var logo: WifixLogo
   private lateinit var retry: TextView
   private lateinit var page: TextView
 
@@ -51,7 +46,7 @@ class PortalSignInActivity : Activity() {
   }
 
   private fun signIn() {
-    show("Signing you in…", busy = true)
+    show("Signing you in…", WifixLogo.Mood.BUSY)
     thread {
       val status = Wifix.signIn(this, byHand = true)
       runOnUiThread { if (!isDestroyed) finishWith(status) }
@@ -61,23 +56,23 @@ class PortalSignInActivity : Activity() {
   private fun finishWith(status: WifiStatus) {
     when {
       status.state == WifiState.ONLINE -> {
-        show("You’re signed in", busy = false)
+        show("You’re signed in", WifixLogo.Mood.GOOD)
         if (Build.VERSION.SDK_INT >= 30) title.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
         portal()?.reportCaptivePortalDismissed()
         title.postDelayed({ finishAndRemoveTask() }, 1200)
       }
       status.state == WifiState.CAPTIVE && !status.campus -> openPhoneScreen()
-      status.state == WifiState.NO_WIFI -> show("Wi-Fi is off", busy = false, failed = true)
-      status.problem == Problem.REJECTED -> show("The portal refused your password", busy = false, failed = true)
+      status.state == WifiState.NO_WIFI -> show("Wi-Fi is off")
+      status.problem == Problem.REJECTED -> show("The portal refused your password")
       status.problem == Problem.NO_ACCOUNT -> openPhoneScreen()
-      else -> show("Couldn’t sign in", busy = false, failed = true)
+      else -> show("Couldn’t sign in")
     }
   }
 
-  private fun show(text: String, busy: Boolean, failed: Boolean = false) {
+  private fun show(text: String, mood: WifixLogo.Mood = WifixLogo.Mood.BAD) {
     title.text = text
-    spinner.visibility = if (busy) View.VISIBLE else View.GONE
-    retry.visibility = if (failed) View.VISIBLE else View.GONE
+    logo.show(mood)
+    retry.visibility = if (mood == WifixLogo.Mood.BAD) View.VISIBLE else View.GONE
     page.visibility = retry.visibility
   }
 
@@ -87,7 +82,7 @@ class PortalSignInActivity : Activity() {
       .queryIntentActivities(Intent(ConnectivityManager.ACTION_CAPTIVE_PORTAL_SIGN_IN), PackageManager.MATCH_DEFAULT_ONLY)
       .firstOrNull { it.activityInfo.packageName != packageName }?.activityInfo
     if (handler == null) {
-      show("Couldn’t sign in", busy = false, failed = true)
+      show("Couldn’t sign in")
       return
     }
     startActivity(
@@ -116,7 +111,7 @@ class PortalSignInActivity : Activity() {
       if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
     title = text(22f, ink, bold = true).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-    spinner = ProgressBar(this).apply { indeterminateTintList = ColorStateList.valueOf(ACCENT) }
+    logo = WifixLogo(this, dark)
     retry = text(15f, 0xFF241700.toInt(), bold = true).apply {
       text = "Try again"
       background = GradientDrawable().apply { setColor(ACCENT); cornerRadius = dp(24).toFloat() }
@@ -135,20 +130,11 @@ class PortalSignInActivity : Activity() {
       val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
       fun add(view: View, width: Int, height: Int, top: Int) =
         addView(view, LinearLayout.LayoutParams(width, height).apply { topMargin = dp(top) })
-      add(logo(), dp(128), dp(128), 0)
+      add(logo, dp(208), dp(136), 0)
       add(title, wrap, wrap, 24)
       add(text(14f, soft).apply { text = "Campus Wi-Fi, by Bunkialo" }, wrap, wrap, 6)
-      add(spinner, dp(28), dp(28), 28)
       add(retry, wrap, dp(48), 28)
       add(page, wrap, dp(48), 4)
-    }
-  }
-
-  private fun logo() = ImageView(this).apply {
-    setImageResource(R.drawable.wifix_logo)
-    clipToOutline = true
-    outlineProvider = object : ViewOutlineProvider() {
-      override fun getOutline(view: View, outline: Outline) = outline.setOval(0, 0, view.width, view.height)
     }
   }
 
