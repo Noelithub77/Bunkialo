@@ -45,7 +45,7 @@ pub(super) struct CourseReport {
 }
 
 fn percentage(credited: u64, total: u64) -> Option<f64> {
-    (total > 0).then(|| credited as f64 * 100.0 / total as f64)
+    (total > 0).then_some(credited as f64 * 100.0 / total as f64)
 }
 
 pub(super) fn calculate(data: Value, requested: Option<&str>) -> CliResult<Vec<CourseReport>> {
