@@ -166,6 +166,8 @@ impl Daemon {
         };
         self.campus = Some(network.clone());
         self.link = Some((network.interface.clone(), network.link, network.name.clone()));
+        let ip = network.address.to_string();
+        let by_hand = reason == Reason::Manual;
         let outcome = match probe(&network) {
             Connectivity::Online => Outcome::Online,
             Connectivity::Captive if self.watch.session.paused => Outcome::Paused,
@@ -173,14 +175,19 @@ impl Daemon {
             _ if !unchanged(&network).unwrap_or(false) => Outcome::Moved,
             Connectivity::Captive => self.login(&network, address, false),
             Connectivity::Unavailable if self.watch.session.paused => Outcome::Unknown,
-            // No answer directly or through a VPN while on campus: the portal
-            // may have ended the session behind the VPN, so try to log in. A
-            // failure stays "unavailable", as the internet may simply be down.
-            Connectivity::Unavailable => match self.login(&network, address, true) {
+            // Most likely weak Wi-Fi or a VPN reconnecting: check again first.
+            Connectivity::Unavailable if !by_hand && !self.watch.doubts_session(&ip, now()) => Outcome::Unknown,
+            // Still no answer directly or through a VPN while on campus: the
+            // portal may have ended the session behind the VPN, so try to log in.
+            // A failure stays "unavailable", as the internet may simply be down.
+            Connectivity::Unavailable => match self.login(&network, address, !by_hand) {
                 logged_in @ Outcome::LoggedIn { .. } => logged_in,
                 _ => Outcome::Unknown,
             },
         };
+        if matches!(outcome, Outcome::Online | Outcome::LoggedIn { .. }) {
+            self.watch.session.address = ip;
+        }
         // Routine checks that find the portal logged in would bury the rest.
         if !(matches!(reason, Reason::Burst | Reason::Poll) && outcome == Outcome::Online) {
             record(
@@ -193,6 +200,7 @@ impl Daemon {
         self.watch.checked(outcome, now());
     }
 
+    /// `quiet` is a login on a guess, which the desktop need not hear about.
     fn login(&mut self, network: &Network, address: std::net::Ipv4Addr, quiet: bool) -> Outcome {
         let loud = self.watch.first_failure() && !quiet;
         // Never prompt: the daemon has no terminal.
@@ -210,7 +218,9 @@ impl Daemon {
             .and_then(|portal| login(&portal, network, &username, &password));
         match result {
             Ok(page) => {
-                notify("Campus portal logged in", 2500);
+                if !quiet {
+                    notify("Campus portal logged in", 2500);
+                }
                 record(
                     now(),
                     "login",

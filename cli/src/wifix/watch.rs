@@ -12,6 +12,8 @@ const BURST_BEFORE: u64 = 2;
 const BURST_AFTER: u64 = 90;
 const RETRY_MIN: u64 = 5;
 const RETRY_MAX: u64 = 120;
+/// Unanswered checks to sit out before doubting a session that should be live.
+const PATIENCE: u32 = 2;
 const LEAD_MIN: u64 = 10;
 const LEAD_MAX: u64 = 120;
 
@@ -25,6 +27,8 @@ pub(super) struct Session {
     pub countdown: u64,
     pub keepalive_url: String,
     pub logout_url: String,
+    /// The IPv4 address last seen online; the portal lets out addresses.
+    pub address: String,
     /// A logout by hand: no automatic login until a login by hand or a link drop.
     pub paused: bool,
 }
@@ -96,6 +100,8 @@ pub(super) struct Watch {
     pub session: Session,
     pub state: State,
     failures: u32,
+    /// Checks in a row that got no answer from anywhere.
+    unanswered: u32,
     check_at: u64,
     retry_at: u64,
     next_poll: u64,
@@ -108,6 +114,7 @@ impl Watch {
             session,
             state: State::Unknown,
             failures: 0,
+            unanswered: 0,
             check_at: now,
             retry_at: 0,
             next_poll: 0,
@@ -118,6 +125,13 @@ impl Watch {
     /// The first failure of a run notifies; retries stay quiet.
     pub fn first_failure(&self) -> bool {
         self.failures == 0
+    }
+
+    /// Whether silence is reason enough to log in. Weak Wi-Fi or a VPN that is
+    /// reconnecting looks just like a lost session, so a live session on the
+    /// same address first gets `PATIENCE` more checks.
+    pub fn doubts_session(&self, address: &str, now: u64) -> bool {
+        now >= self.expires_at() || self.session.address != address || self.unanswered >= PATIENCE
     }
 
     /// The portal's 8 h cutoff, counted from the login.
@@ -257,10 +271,17 @@ impl Watch {
         self.session.countdown = 0;
         self.session.keepalive_url.clear();
         self.session.logout_url.clear();
+        self.session.address.clear();
         self.state = State::Out;
     }
 
     pub fn checked(&mut self, outcome: Outcome, now: u64) {
+        match outcome {
+            Outcome::Unknown => self.unanswered += 1,
+            // Moving between access points says nothing about the session.
+            Outcome::NoAddress | Outcome::Silent | Outcome::Moved => {}
+            _ => self.unanswered = 0,
+        }
         match outcome {
             Outcome::NoPortal => {
                 self.state = State::None;
@@ -433,6 +454,35 @@ mod tests {
         assert_eq!(w.state, State::Unknown);
         assert_eq!(w.wake_at(T + 11), T + 11 + RETRY_MIN);
         assert_eq!(w.session.login_at, T, "the portal session outlives a roam");
+    }
+
+    #[test]
+    fn a_stalled_connection_does_not_log_in_again_at_once() {
+        let mut w = Watch::new(Session::default(), T);
+        w.due(T);
+        w.checked(logged_in(0), T);
+        w.session.address = "10.0.0.2".into();
+        // Roaming in between is not a sign of a lost session.
+        for outcome in [Outcome::Unknown, Outcome::Moved, Outcome::Silent, Outcome::NoAddress] {
+            assert!(!w.doubts_session("10.0.0.2", T + 60));
+            w.checked(outcome, T + 60);
+        }
+        assert!(!w.doubts_session("10.0.0.2", T + 90));
+        w.checked(Outcome::Unknown, T + 90);
+        assert!(w.doubts_session("10.0.0.2", T + 120), "a session lost behind a VPN is still recovered");
+        w.checked(Outcome::Online, T + 120);
+        assert!(!w.doubts_session("10.0.0.2", T + 150));
+    }
+
+    #[test]
+    fn a_new_address_or_an_ended_session_logs_in_at_the_first_silence() {
+        let mut w = Watch::new(Session::default(), T);
+        assert!(w.doubts_session("10.0.0.2", T), "no session known");
+        w.checked(logged_in(0), T);
+        w.session.address = "10.0.0.2".into();
+        assert!(w.doubts_session("10.0.0.3", T + 60));
+        assert!(!w.doubts_session("10.0.0.2", T + HARD_SEC - 1));
+        assert!(w.doubts_session("10.0.0.2", T + HARD_SEC));
     }
 
     #[test]
