@@ -5,9 +5,9 @@
 
 use super::connectivity::{probe, Connectivity};
 use super::log::record;
-use super::network::{Link, Network};
+use super::network::{is_virtual, unchanged, Link, Network};
 use super::watch::{Action, Outcome, Reason, Session, State, Watch};
-use super::{keepalive, locate, login, logout, portal_client};
+use super::{keepalive, locate, login, logout, portal_client, LocateError, Missing};
 use crate::common::{runtime_dir, state_dir, CliResult};
 use serde_json::json;
 use std::fs;
@@ -60,6 +60,7 @@ pub(super) fn run() -> CliResult<()> {
         watch: Watch::new(load_session(), now()),
         saved: Session::default(),
         link: None,
+        campus: None,
         message: String::new(),
         logged: State::Unknown,
         since: now(),
@@ -77,7 +78,8 @@ pub(super) fn run() -> CliResult<()> {
         let wait = daemon.watch.wake_at(t).saturating_sub(t).max(1);
         match rx.recv_timeout(Duration::from_secs(wait)) {
             Ok(Message::Nm(line)) => {
-                if daemon.watch.event(&line, now()) {
+                let tunnel = line.split_once(": ").is_some_and(|(device, _)| is_virtual(device));
+                if daemon.watch.event(&line, tunnel, now()) {
                     record(now(), "network", json!({ "line": line }));
                 }
             }
@@ -92,6 +94,8 @@ struct Daemon {
     watch: Watch,
     saved: Session,
     link: Option<(String, Link, String)>,
+    /// The last link that resolved the portal.
+    campus: Option<Network>,
     message: String,
     /// The last state written to the log, and since when.
     logged: State,
@@ -138,19 +142,35 @@ impl Daemon {
         let started = Instant::now();
         let (network, address) = match locate() {
             Ok(found) => found,
-            Err(_) => {
-                self.link = None;
-                if !matches!(reason, Reason::Burst | Reason::Poll) || self.watch.state != State::None {
-                    record(now(), "check", json!({ "reason": reason, "outcome": "no portal", "ms": ms(started) }));
+            Err(error) => {
+                let outcome = absent(&error, self.campus.as_ref());
+                self.message = match (&outcome, error.missing) {
+                    (Outcome::NoAddress, _) => "Waiting for a network address · retrying",
+                    (Outcome::Silent, _) => "Campus network is not answering · retrying",
+                    (_, Missing::NoLink) => "Not connected to Wi-Fi or Ethernet",
+                    _ => "",
                 }
-                self.watch.checked(Outcome::NoPortal, now());
+                .into();
+                if outcome != Outcome::Silent {
+                    self.link = None;
+                }
+                if error.missing == Missing::NotCampus {
+                    self.campus = None;
+                }
+                if !matches!(reason, Reason::Burst | Reason::Poll) || self.watch.state != State::None {
+                    record(now(), "check", json!({ "reason": reason, "outcome": outcome.name(), "ms": ms(started) }));
+                }
+                self.watch.checked(outcome, now());
                 return;
             }
         };
+        self.campus = Some(network.clone());
         self.link = Some((network.interface.clone(), network.link, network.name.clone()));
         let outcome = match probe(&network) {
             Connectivity::Online => Outcome::Online,
             Connectivity::Captive if self.watch.session.paused => Outcome::Paused,
+            // The Wi-Fi moved on while the checks waited: look again before sending a login.
+            _ if !unchanged(&network).unwrap_or(false) => Outcome::Moved,
             Connectivity::Captive => self.login(&network, address, false),
             Connectivity::Unavailable if self.watch.session.paused => Outcome::Unknown,
             // No answer directly or through a VPN while on campus: the portal
@@ -220,7 +240,7 @@ impl Daemon {
     fn keepalive(&mut self) {
         let url = self.watch.session.keepalive_url.clone();
         let started = Instant::now();
-        let result = locate().and_then(|(network, address)| {
+        let result = locate().map_err(String::from).and_then(|(network, address)| {
             let portal = portal_client(&network, address)?;
             keepalive(&portal, &url)
         });
@@ -239,7 +259,7 @@ impl Daemon {
 
     fn logout(&mut self) {
         let url = Some(self.watch.session.logout_url.clone()).filter(|url| !url.is_empty());
-        let result = locate().and_then(|(network, address)| {
+        let result = locate().map_err(String::from).and_then(|(network, address)| {
             let portal = portal_client(&network, address)?;
             logout(&portal, &network, url.as_deref())
         });
@@ -303,6 +323,20 @@ impl Daemon {
         if let Err(error) = fs::write(status_path(), format!("{status}\n")) {
             eprintln!("WiFix: could not write status: {error}");
         }
+    }
+}
+
+/// What a missing portal means. Silence only counts as campus on the network
+/// where the portal last resolved; elsewhere a mute DNS server is normal.
+fn absent(error: &LocateError, campus: Option<&Network>) -> Outcome {
+    match error.missing {
+        Missing::NoAddress => Outcome::NoAddress,
+        Missing::Silent
+            if campus.is_some_and(|c| error.silent.iter().any(|n| n.interface == c.interface && n.name == c.name)) =>
+        {
+            Outcome::Silent
+        }
+        _ => Outcome::NoPortal,
     }
 }
 
@@ -411,4 +445,33 @@ fn notify(message: &str, millis: u32) {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::Ipv4Addr;
+
+    fn network(name: &str, last: u8) -> Network {
+        Network {
+            interface: "wlan0".into(),
+            name: name.into(),
+            link: Link::Wifi,
+            address: Ipv4Addr::new(10, 0, 0, last),
+            dns: vec![Ipv4Addr::new(10, 0, 0, 1)],
+        }
+    }
+
+    #[test]
+    fn silence_is_campus_only_where_the_portal_was_seen() {
+        let campus = network("Campus", 2);
+        let missing = |missing, silent| LocateError { missing, silent, message: String::new() };
+        // A new lease after a roam is still the same network.
+        let roamed = missing(Missing::Silent, vec![network("Campus", 9)]);
+        assert_eq!(absent(&roamed, Some(&campus)), Outcome::Silent);
+        assert_eq!(absent(&roamed, None), Outcome::NoPortal);
+        assert_eq!(absent(&missing(Missing::Silent, vec![network("Home", 2)]), Some(&campus)), Outcome::NoPortal);
+        assert_eq!(absent(&missing(Missing::NotCampus, Vec::new()), Some(&campus)), Outcome::NoPortal);
+        assert_eq!(absent(&missing(Missing::NoAddress, Vec::new()), Some(&campus)), Outcome::NoAddress);
+    }
 }

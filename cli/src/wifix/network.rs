@@ -17,7 +17,7 @@ impl Link {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Network {
     pub interface: String,
     /// The SSID or connection name, for display and change detection.
@@ -40,6 +40,10 @@ impl Network {
         Ok(())
     }
 
+    pub fn same_link(&self, other: &Network) -> bool {
+        self.interface == other.interface && self.name == other.name && self.address == other.address
+    }
+
     fn usable(&self) -> bool {
         !self.address.is_unspecified() && !self.address.is_loopback() && !self.dns.is_empty()
     }
@@ -56,6 +60,48 @@ fn candidates(networks: Vec<Network>) -> Vec<Network> {
     let mut networks: Vec<_> = networks.into_iter().filter(Network::usable).collect();
     networks.sort_by_key(|network| network.link == Link::Wifi);
     networks
+}
+
+/// Whether this link still stands as it was found, so a result measured
+/// before a drop is not acted on after it.
+pub(super) fn unchanged(network: &Network) -> CliResult<bool> {
+    Ok(discover()?.iter().any(|fresh| fresh.same_link(network)))
+}
+
+/// A tunnel, bridge or other interface with no hardware behind it.
+pub(super) fn is_virtual(interface: &str) -> bool {
+    !interface.is_empty()
+        && !interface.contains('/')
+        && std::path::Path::new("/sys/devices/virtual/net").join(interface).exists()
+}
+
+/// Whether normal traffic leaves through a VPN tunnel.
+pub(super) fn behind_tunnel() -> bool {
+    cfg!(target_os = "linux")
+        && output("ip", &["-4", "-o", "route", "get", "1.1.1.1"])
+            .ok()
+            .and_then(|route| route_device(&route).map(is_virtual))
+            .unwrap_or(false)
+}
+
+fn route_device(route: &str) -> Option<&str> {
+    route.split_whitespace().skip_while(|word| *word != "dev").nth(1)
+}
+
+/// Whether a link is up but has no address yet, or lost the one it had.
+/// Only meaningful when `discover` finds nothing.
+pub(super) fn awaiting_address() -> bool {
+    cfg!(target_os = "linux")
+        && output("nmcli", &["--wait", "5", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"])
+            .is_ok_and(|devices| nmcli_awaiting(&devices))
+}
+
+fn nmcli_awaiting(raw: &str) -> bool {
+    raw.lines().map(terse_fields).any(|fields| {
+        fields.len() >= 3
+            && matches!(fields[1].as_str(), "wifi" | "ethernet")
+            && (fields[2] == "connected" || fields[2].starts_with("connecting"))
+    })
 }
 
 fn output(program: &str, args: &[&str]) -> CliResult<String> {
@@ -101,7 +147,6 @@ pub(super) fn dns_addresses(raw: &str) -> Vec<Ipv4Addr> {
 }
 
 /// Splits an `nmcli -t` row; values escape ":" and "\" with a backslash.
-#[cfg(any(target_os = "linux", test))]
 fn terse_fields(row: &str) -> Vec<String> {
     let mut fields = vec![String::new()];
     let mut chars = row.chars();
@@ -326,6 +371,20 @@ mod tests {
         .map(|network| network.interface)
         .collect();
         assert_eq!(order, ["eth0", "wlan0"]);
+    }
+    #[test]
+    fn a_link_without_an_address_is_not_the_same_as_no_link() {
+        assert!(nmcli_awaiting("wlan0:wifi:connecting (getting IP configuration):Campus"));
+        assert!(nmcli_awaiting("wlan0:wifi:connected:Campus"));
+        assert!(!nmcli_awaiting(
+            "wlan0:wifi:disconnected:\ntun0:tun:connected (externally):tun0\nvirbr0:bridge:connected (externally):virbr0"
+        ));
+    }
+    #[test]
+    fn reads_the_device_of_a_policy_routed_vpn() {
+        assert_eq!(route_device("1.1.1.1 dev tun0 table 65743 src 172.16.0.2 uid 1000 \\    cache"), Some("tun0"));
+        assert_eq!(route_device("1.1.1.1 via 10.0.0.1 dev wlan0 src 10.0.0.2"), Some("wlan0"));
+        assert_eq!(route_device(""), None);
     }
     #[test]
     fn nmcli_rows_keep_connected_wifi_and_ethernet_only() {

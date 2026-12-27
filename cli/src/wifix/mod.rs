@@ -126,12 +126,7 @@ fn once(command: Option<WifixCommand>) -> CliResult<()> {
             network.address
         );
         let state = probe(&network);
-        let unchanged = network::discover()?.iter().any(|fresh| {
-            fresh.interface == network.interface
-                && fresh.name == network.name
-                && fresh.address == network.address
-        });
-        if unchanged {
+        if network::unchanged(&network)? {
             break state;
         }
         if refreshes >= 1 {
@@ -180,24 +175,68 @@ fn once(command: Option<WifixCommand>) -> CliResult<()> {
     }
 }
 
+/// Why no campus portal was found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Missing {
+    NoLink,
+    /// A link is up without an IPv4 address.
+    NoAddress,
+    /// Every DNS server answered, and none knows the portal.
+    NotCampus,
+    /// DNS did not answer, so the network may still be campus.
+    Silent,
+}
+
+/// Only the daemon looks past the message, and it does not run on Windows.
+#[cfg_attr(not(unix), allow(dead_code))]
+#[derive(Debug)]
+struct LocateError {
+    missing: Missing,
+    /// The links whose DNS stayed silent.
+    silent: Vec<Network>,
+    message: String,
+}
+
+impl From<LocateError> for String {
+    fn from(error: LocateError) -> String {
+        error.message
+    }
+}
+
 /// The first connected link behind the campus portal. The portal host only
 /// resolves through campus DNS, so this works for any SSID and for Ethernet.
-fn locate() -> CliResult<(Network, Ipv4Addr)> {
-    let networks = network::discover()?;
+fn locate() -> Result<(Network, Ipv4Addr), LocateError> {
+    let failed = |missing, message: String| LocateError { missing, silent: Vec::new(), message };
+    let networks = network::discover().map_err(|error| failed(Missing::NoLink, error))?;
     if networks.is_empty() {
-        return Err("Connect to campus Wi-Fi or Ethernet first; no network settings were changed.".into());
+        return Err(if network::awaiting_address() {
+            failed(Missing::NoAddress, "The network has not given this laptop an IPv4 address yet; no network settings were changed.".into())
+        } else {
+            failed(Missing::NoLink, "Connect to campus Wi-Fi or Ethernet first; no network settings were changed.".into())
+        });
     }
     let mut failures = Vec::new();
+    let mut silent = Vec::new();
     for network in networks {
         match dns::resolve(&network, PORTAL_HOST, Instant::now() + Duration::from_secs(6)) {
             Ok(address) => return Ok((network, address)),
-            Err(error) => failures.push(format!("{} {}: {error}", network.link.label(), network.interface)),
+            Err(error) => {
+                let no_answer = matches!(error, dns::Failure::Silent(_));
+                failures.push(format!("{} {}: {}", network.link.label(), network.interface, error.message()));
+                if no_answer {
+                    silent.push(network);
+                }
+            }
         }
     }
-    Err(format!(
-        "No connected network reaches the campus portal; no network settings were changed. {}",
-        failures.join("; ")
-    ))
+    Err(LocateError {
+        missing: if silent.is_empty() { Missing::NotCampus } else { Missing::Silent },
+        silent,
+        message: format!(
+            "No connected network reaches the campus portal; no network settings were changed. {}",
+            failures.join("; ")
+        ),
+    })
 }
 
 fn portal_client(network: &Network, address: Ipv4Addr) -> CliResult<Client> {

@@ -67,6 +67,12 @@ pub(super) enum Outcome {
     Paused,
     LoginFailed,
     Unknown,
+    /// Connected without an IPv4 address.
+    NoAddress,
+    /// A network known to be campus stopped answering DNS.
+    Silent,
+    /// The link changed during the check, so its result means nothing.
+    Moved,
 }
 
 impl Outcome {
@@ -79,6 +85,9 @@ impl Outcome {
             Outcome::Paused => "captive, paused",
             Outcome::LoginFailed => "login failed",
             Outcome::Unknown => "unavailable",
+            Outcome::NoAddress => "no address",
+            Outcome::Silent => "no answer",
+            Outcome::Moved => "network changed",
         }
     }
 }
@@ -199,9 +208,9 @@ impl Watch {
             .fold(self.next_poll.max(now + 1), u64::min)
     }
 
-    /// A `nmcli monitor` line.
-    /// Feeds one `nmcli monitor` line; true when it schedules a check.
-    pub fn event(&mut self, line: &str, now: u64) -> bool {
+    /// Feeds one `nmcli monitor` line; true when it schedules a check. A line
+    /// about a `tunnel` never counts as leaving the network.
+    pub fn event(&mut self, line: &str, tunnel: bool, now: u64) -> bool {
         const WAKE: [&str; 4] = [
             "Connectivity is now 'portal'",
             "Connectivity is now 'limited'",
@@ -210,7 +219,7 @@ impl Watch {
         ];
         if line.ends_with(": disconnected") {
             // A dropped link ends a logout by hand.
-            self.session.paused = false;
+            self.session.paused &= tunnel;
             self.check_at = now + 1;
             true
         } else if (line.ends_with(": connected") || WAKE.iter().any(|w| line.contains(w))) && self.check_at == 0 {
@@ -278,7 +287,7 @@ impl Watch {
                 self.session.logout_url = logout_url;
             }
             Outcome::Paused => self.state = State::Out,
-            Outcome::LoginFailed | Outcome::Unknown => {
+            Outcome::LoginFailed | Outcome::Unknown | Outcome::NoAddress | Outcome::Silent | Outcome::Moved => {
                 self.state = if outcome == Outcome::LoginFailed { State::Required } else { State::Unknown };
                 let delay = (RETRY_MIN << self.failures.min(5)).min(RETRY_MAX);
                 self.failures += 1;
@@ -400,14 +409,30 @@ mod tests {
         w.checked(Outcome::Online, T);
         w.pause();
         w.logged_out();
-        w.event("Connectivity is now 'portal'", T + 10);
+        w.event("Connectivity is now 'portal'", false, T + 10);
         assert_eq!(w.due(T + 11), Some(Action::Check(Reason::Event)));
         w.checked(Outcome::Paused, T + 11);
         assert_eq!(w.state, State::Out);
         assert!(w.session.paused);
-        w.event("wlp0s20f3: disconnected", T + 20);
+        // A VPN coming up announces itself as "disconnected" first.
+        w.event("CloudflareWARP: disconnected", true, T + 15);
+        assert!(w.session.paused);
+        w.event("wlp0s20f3: disconnected", false, T + 20);
         assert!(!w.session.paused);
         assert_eq!(w.due(T + 21), Some(Action::Check(Reason::Event)));
+    }
+
+    #[test]
+    fn a_silent_campus_network_is_retried_in_seconds_not_at_the_next_poll() {
+        let mut w = Watch::new(Session::default(), T);
+        w.due(T);
+        w.checked(Outcome::Online, T);
+        w.event("Connectivity is now 'limited'", false, T + 10);
+        assert_eq!(w.due(T + 11), Some(Action::Check(Reason::Event)));
+        w.checked(Outcome::Silent, T + 11);
+        assert_eq!(w.state, State::Unknown);
+        assert_eq!(w.wake_at(T + 11), T + 11 + RETRY_MIN);
+        assert_eq!(w.session.login_at, T, "the portal session outlives a roam");
     }
 
     #[test]
@@ -415,9 +440,9 @@ mod tests {
         let mut w = Watch::new(Session::default(), T);
         w.due(T);
         w.checked(Outcome::Online, T);
-        w.event("wlp0s20f3: connected", T + 5);
-        w.event("Connectivity is now 'portal'", T + 5);
-        w.event("'IIITKottayam_5G' is now the primary connection", T + 5);
+        w.event("wlp0s20f3: connected", false, T + 5);
+        w.event("Connectivity is now 'portal'", false, T + 5);
+        w.event("'IIITKottayam_5G' is now the primary connection", false, T + 5);
         assert_eq!(w.due(T + 6), Some(Action::Check(Reason::Event)));
         assert_eq!(w.due(T + 6), None);
     }

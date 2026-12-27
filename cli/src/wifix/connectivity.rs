@@ -1,10 +1,15 @@
-use super::{dns, network::Network, PORTAL_HOST};
+use super::network::{self, Network};
+use super::{dns, PORTAL_HOST};
 use crate::common::{sel, CliResult, UA};
 use reqwest::blocking::{Client, ClientBuilder, Response};
 use reqwest::redirect::Policy;
 use scraper::Html;
 use std::io::Read;
 use std::net::{IpAddr, SocketAddr};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::Arc;
+use std::thread;
 use std::time::{Duration, Instant};
 use url::Url;
 
@@ -62,38 +67,123 @@ pub(super) fn read_body(response: Response) -> CliResult<String> {
     String::from_utf8(bytes).map_err(|_| "Network response was not UTF-8.".into())
 }
 
+/// How long a working tunnel waits for a direct answer to contradict it. A
+/// portal intercepts from the campus gateway, well within this.
+const GRACE: Duration = Duration::from_secs(1);
+/// A tunnel reconnects after every change of access point, so it gets this
+/// long to carry a request.
+const TUNNEL_WINDOW: Duration = Duration::from_secs(12);
+
 pub(super) fn probe(network: &Network) -> Connectivity {
-    let deadline = Instant::now() + Duration::from_secs(15);
+    if network::behind_tunnel() {
+        return probe_with_tunnel(network.clone());
+    }
     let mut captive = false;
-    for endpoint in &ENDPOINTS {
-        if Instant::now() >= deadline {
-            break;
-        }
-        let result = probe_endpoint(network, endpoint, deadline);
-        match result {
-            Ok(Connectivity::Online) => return Connectivity::Online,
-            Ok(Connectivity::Captive) => captive = true,
-            Ok(Connectivity::Unavailable) => eprintln!(
-                "Connectivity check {} returned an unexpected response.",
-                endpoint.url
-            ),
-            Err(error) => eprintln!("Connectivity check {}: {error}", endpoint.url),
+    for answer in direct(network, &AtomicBool::new(false)) {
+        match answer {
+            Connectivity::Online => return Connectivity::Online,
+            Connectivity::Captive => captive = true,
+            Connectivity::Unavailable => {}
         }
     }
     if captive {
         Connectivity::Captive
-    } else if through_vpn() {
+    } else if https_answers(&AtomicBool::new(false), Duration::ZERO) {
         Connectivity::Online
     } else {
         Connectivity::Unavailable
     }
 }
 
-/// A VPN such as WARP blocks requests forced onto the Wi-Fi interface, so the
-/// direct checks above all fail. HTTPS over the normal route then settles it:
-/// a portal cannot answer for Google or Cloudflare over TLS, and the tunnel
-/// only carries traffic once the portal has let this laptop out.
-fn through_vpn() -> bool {
+/// The plain HTTP checks over the campus link itself, one at a time.
+fn direct<'a>(network: &'a Network, stop: &'a AtomicBool) -> impl Iterator<Item = Connectivity> + 'a {
+    let deadline = Instant::now() + Duration::from_secs(15);
+    ENDPOINTS
+        .iter()
+        .take_while(move |_| Instant::now() < deadline && !stop.load(Ordering::Relaxed))
+        .map(move |endpoint| {
+            let result = probe_endpoint(network, endpoint, deadline);
+            if !stop.load(Ordering::Relaxed) {
+                match &result {
+                    Ok(Connectivity::Unavailable) => {
+                        eprintln!("Connectivity check {} returned an unexpected response.", endpoint.url)
+                    }
+                    Err(error) => eprintln!("Connectivity check {}: {error}", endpoint.url),
+                    _ => {}
+                }
+            }
+            result.unwrap_or(Connectivity::Unavailable)
+        })
+}
+
+enum Signal {
+    Direct(Connectivity),
+    DirectDone,
+    Tunnel(bool),
+}
+
+/// A VPN such as WARP drops requests forced onto the Wi-Fi interface, so the
+/// direct checks only time out. Ask through the tunnel at the same time.
+fn probe_with_tunnel(network: Network) -> Connectivity {
+    let (tx, rx) = mpsc::channel();
+    let stop = Arc::new(AtomicBool::new(false));
+    let (direct_tx, direct_stop) = (tx.clone(), stop.clone());
+    thread::spawn(move || {
+        for answer in direct(&network, &direct_stop) {
+            if direct_tx.send(Signal::Direct(answer)).is_err() {
+                return;
+            }
+        }
+        let _ = direct_tx.send(Signal::DirectDone);
+    });
+    let tunnel_stop = stop.clone();
+    thread::spawn(move || {
+        let _ = tx.send(Signal::Tunnel(https_answers(&tunnel_stop, TUNNEL_WINDOW)));
+    });
+    let result = settle(&rx, GRACE);
+    stop.store(true, Ordering::Relaxed);
+    result
+}
+
+/// Combines the two: a direct answer that arrives within `grace` wins over the
+/// tunnel, and a working tunnel ends the wait for silent direct checks.
+fn settle(signals: &Receiver<Signal>, grace: Duration) -> Connectivity {
+    let (mut captive, mut direct_done) = (false, false);
+    let mut tunnel = None;
+    let mut give_up: Option<Instant> = None;
+    loop {
+        let signal = match give_up.filter(|_| !captive) {
+            Some(at) => signals.recv_timeout(at.saturating_duration_since(Instant::now())),
+            None => signals.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        };
+        match signal {
+            Ok(Signal::Direct(Connectivity::Online)) => return Connectivity::Online,
+            Ok(Signal::Direct(Connectivity::Captive)) => captive = true,
+            Ok(Signal::Direct(Connectivity::Unavailable)) => {}
+            Ok(Signal::DirectDone) => direct_done = true,
+            Ok(Signal::Tunnel(up)) => {
+                tunnel = Some(up);
+                give_up = up.then(|| Instant::now() + grace);
+            }
+            Err(RecvTimeoutError::Timeout) => return Connectivity::Online,
+            Err(RecvTimeoutError::Disconnected) => direct_done = true,
+        }
+        if direct_done && captive {
+            return Connectivity::Captive;
+        }
+        match tunnel {
+            Some(true) if direct_done => return Connectivity::Online,
+            Some(false) if direct_done => return Connectivity::Unavailable,
+            _ if signal.is_err() => return Connectivity::Unavailable,
+            _ => {}
+        }
+    }
+}
+
+/// HTTPS over the normal route: a portal cannot answer for Google or
+/// Cloudflare over TLS, and a tunnel only carries traffic once the portal has
+/// let this laptop out. Tries each endpoint once, then again within `window`.
+fn https_answers(stop: &AtomicBool, window: Duration) -> bool {
     const HTTPS: [&str; 2] = ["https://cp.cloudflare.com/generate_204", "https://www.gstatic.com/generate_204"];
     let Ok(client) = Client::builder()
         .no_proxy()
@@ -105,7 +195,21 @@ fn through_vpn() -> bool {
     else {
         return false;
     };
-    HTTPS.iter().any(|url| client.get(*url).send().is_ok_and(|r| r.status().as_u16() == 204))
+    let deadline = Instant::now() + window;
+    loop {
+        for url in HTTPS {
+            if stop.load(Ordering::Relaxed) {
+                return false;
+            }
+            if client.get(url).send().is_ok_and(|r| r.status().as_u16() == 204) {
+                return true;
+            }
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        thread::sleep(Duration::from_millis(300));
+    }
 }
 
 fn probe_endpoint(
@@ -115,7 +219,7 @@ fn probe_endpoint(
 ) -> CliResult<Connectivity> {
     let url = Url::parse(endpoint.url).map_err(|_| "Invalid connectivity endpoint.")?;
     let host = url.host_str().ok_or("Connectivity endpoint has no host.")?;
-    let address = dns::resolve(network, host, deadline)?;
+    let address = dns::resolve(network, host, deadline).map_err(dns::Failure::message)?;
     network.ensure_route(address)?;
     let timeout = deadline
         .saturating_duration_since(Instant::now())
@@ -210,6 +314,49 @@ pub(super) fn verify(network: &Network, expected: Connectivity) -> CliResult<()>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Plays `(delay in ms, signal)` pairs and returns the verdict and how long it took.
+    fn play(signals: Vec<(u64, Signal)>) -> (Connectivity, Duration) {
+        let (tx, rx) = mpsc::channel();
+        let started = Instant::now();
+        thread::spawn(move || {
+            for (delay, signal) in signals {
+                thread::sleep(Duration::from_millis(delay));
+                if tx.send(signal).is_err() {
+                    return;
+                }
+            }
+        });
+        (settle(&rx, Duration::from_millis(100)), started.elapsed())
+    }
+
+    #[test]
+    fn a_working_tunnel_does_not_wait_for_blocked_direct_checks() {
+        let (verdict, took) = play(vec![(10, Signal::Tunnel(true)), (3000, Signal::DirectDone)]);
+        assert_eq!(verdict, Connectivity::Online);
+        assert!(took < Duration::from_millis(1500), "{took:?}");
+    }
+
+    #[test]
+    fn a_captive_portal_wins_over_a_tunnel_that_still_answers() {
+        // The captive answer lands inside the grace; the rest of the checks outlast it.
+        let (verdict, _) = play(vec![
+            (0, Signal::Tunnel(true)),
+            (20, Signal::Direct(Connectivity::Captive)),
+            (300, Signal::Direct(Connectivity::Unavailable)),
+            (0, Signal::DirectDone),
+        ]);
+        assert_eq!(verdict, Connectivity::Captive);
+    }
+
+    #[test]
+    fn a_tunnel_still_reconnecting_gets_its_full_window() {
+        let (verdict, _) = play(vec![(0, Signal::DirectDone), (300, Signal::Tunnel(true))]);
+        assert_eq!(verdict, Connectivity::Online);
+        let (verdict, _) = play(vec![(0, Signal::DirectDone), (50, Signal::Tunnel(false))]);
+        assert_eq!(verdict, Connectivity::Unavailable);
+    }
+
     #[test]
     fn endpoint_contracts_and_captive_responses() {
         assert_eq!(classify(204, None, "", 204, ""), Connectivity::Online);
