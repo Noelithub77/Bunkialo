@@ -9,9 +9,11 @@ original 540×1170 resolution. They show dashboard, attendance, timetable, mess,
 academic calendar, grade calculator, and faculty, in that order. These captures
 use the landing page's demo data; they are not new native phone captures.
 
-The six Wear screenshots are native 480×480 captures from the Wear OS emulator
-on October 17, 2026: Monday and Tuesday classes, a Thursday lab, and Saturday's
-snacks, breakfast, and expanded dinner details.
+The four Wear screenshots are native 454×454 captures of watch version 1.0.4 from
+the large round Wear OS emulator on December 28, 2026: Monday classes, the mess
+menu, open snacks, and the end of the class list.
+Take them again whenever the watch layout changes: Google rejected the December 24
+submission, phone release 2.1.1 included, because these still showed the old layout.
 They have no added device frames, masks, or transparency. Do not use the landing
 page's 320×320 Wear posters for Play; the minimum is 384×384.
 
