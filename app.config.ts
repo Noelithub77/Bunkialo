@@ -18,10 +18,8 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
   if (
     otaRuntime &&
     ![
-      "1.4.1-sdk58-widgets-v1",
-      "1.5.0-sdk58-widgets-v1",
-      "1.5.0-sdk58-widgets-pdf-v1",
-      "1.5.1-sdk58-widgets-pdf-v1",
+      // Matches COMPATIBLE_VERSIONS in scripts/ota-publish.ts.
+      "2.0.0-sdk58-widgets-pdf-v1",
       `${pkgVersion}-sdk58-widgets-pdf-v1`,
     ].includes(otaRuntime)
   ) {
