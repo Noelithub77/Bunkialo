@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { rewindPages } from "@/components/rewind/pages";
 import type { AcademicTermInfo, PortalAttendanceStatus } from "@/types";
 import {
-  buildRewind, freshlyFinished, isRewindStale, lastFinishedTerm, portalTermFor, rewindNotice, type RewindCourse, type RewindSource,
+  buildRewind, freshlyFinished, isRewindStale, lastFinishedTerm, lateRewindTerm, portalTermFor, rewindNotice, type RewindCourse, type RewindSource,
 } from "@/utils/rewind";
 
 const term = (id: AcademicTermInfo["id"], startDate: string, endDate: string): AcademicTermInfo => ({
@@ -106,4 +106,14 @@ test("the offer lasts three weeks and the notice waits for the last evening", ()
   expect(freshlyFinished(terms, "2027-01-04")).toBeUndefined();
   expect(rewindNotice(terms, Date.parse("2027-02-01T00:00:00Z"))).toBeNull();
   expect(rewindNotice(terms, Date.parse("2027-03-20T00:00:00Z"))?.date).toBe(Date.parse("2027-03-30T12:30:00Z"));
+});
+
+test("a missed notice comes late once, by day, and not after Rewind was opened", () => {
+  const late = (now: string, told: (string | null)[] = [null]) => lateRewindTerm(terms, Date.parse(`${now}+05:30`), told)?.id;
+  expect(late("2026-12-13T17:59:00")).toBeUndefined();
+  expect(late("2026-12-29T08:59:00")).toBeUndefined();
+  expect(late("2026-12-29T09:00:00")).toBe("odd-2026-27");
+  expect(late("2026-12-29T21:00:00")).toBeUndefined();
+  expect(late("2026-12-29T12:00:00", [null, "odd-2026-27"])).toBeUndefined();
+  expect(late("2027-01-04T12:00:00")).toBeUndefined();
 });

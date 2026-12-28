@@ -369,7 +369,8 @@ Attendance inference remains selectable and is the default for unknown rolls.
 4. Each page is a small moving scene in `scenes/`, drawn with the few strokes in `pen.ts`. `skia-pen.ts` draws them on Android and `canvas-pen.ts` in browsers, so a new stroke needs both. `player.ts` breaks one scene into dots that land as the next.
 5. Words and scene labels use Nunito (`font-files.ts`). Skia cannot see fonts loaded by `expo-font`, so `use-rewind-fonts.ts` loads the files for both. `student.ts` holds the student who acts out several pages.
 6. Rewind is black in light mode too. Each page holds one idea and is shared as a picture. Keep buttons outside the captured view.
-7. The dashboard offers it for three weeks after classes end, until it is opened. A notice goes out at 6 pm on the last day of classes. More always has it.
+7. For three weeks after classes end, the dashboard loads it and opens it by itself once (`rewind-opening.ts`). Other popups then wait for the next time the app opens. Until it has been seen, a card offers it too. A notice goes out at 6 pm on the last day of classes. When that evening was missed, for example because the term has no `classes` range, the background check sends it once between 9 am and 9 pm. More always has it.
+8. The first page is a thin dial with a tick for every percent. Only the ticks past 80% are gold. Keep it quiet: no glow, rays or running shine.
 
 ### Leave
 
@@ -599,7 +600,7 @@ pnpm run ota -- --message "<summary>"
 - Check which app changes are present before publishing. Metro bundles the working directory, including uncommitted app edits. Keep unrelated work out of the release.
 - Run the checks appropriate to the change during development. For an update-only request, go straight to the local command. Avoid repeating tests, type checks or builds as part of publishing.
 - [The publisher](scripts/ota-publish.ts) exports Android once and sends that bundle to the `production` branch with `eas update --skip-bundler`. Report its runtime, update group and elapsed time. Use `--dry-run` only for an export without publication.
-- Target only the latest Play Store runtime, derived from the package version as `<version>-sdk58-widgets-pdf-v1`. Users on older builds should update through the Play Store. Leave the package version and runtime unchanged for over-the-air updates.
+- The runtime comes from the package version as `<version>-sdk58-widgets-pdf-v1`. When a new version waits for review, add `--also <version>` to send the same export to the build that is live on Google Play. `COMPATIBLE_VERSIONS` in the publisher lists the builds this is safe for; check that no native code changed since that build. Users on other older builds should update through the Play Store. Leave the package version and runtime unchanged for over-the-air updates.
 - Changes that require new native code need a new Android build with a matching runtime. Never set `OTA_RUNTIME_VERSION` for native builds.
 - Keep the optional AttachmentPreview fallback for builds without native PDF rendering and public Android Downloads. Use an external viewer and persistent app-local downloads there.
 

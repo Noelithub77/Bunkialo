@@ -1,47 +1,39 @@
 import { TARGET, type Rewind } from "@/utils/rewind";
-import { clamp, INK, noise, rise, type Dot, type Point, type Scene } from "./pen";
+import { clamp, INK, mix, noise, rise, type Dot, type Point, type Scene } from "./pen";
 
 const TURN = Math.PI * 2;
-const RINGS = [120, 107, 94];
 const CENTER = { x: 150, y: 212 };
 
-/** The part of the ring past what the institute asks for. */
-const EXTRA = "#FFF0CF";
+const TICK = { inner: 108, outer: 126, past: 10, width: 1.8 };
+const IVORY = "#EDE8DF";
+const UNLIT = "#2E2C29";
 
-/** The semester's attendance as a ring of light. */
+/** The semester's attendance as a watch dial with a tick for every percent. Only the ticks past what the institute asks for are gold. */
 export function ringScene({ percent, term }: Rewind): Scene {
-  const dots = RINGS.flatMap((radius, ring) => {
-    const count = Math.round(radius * 0.86);
-    return Array.from({ length: count }, (_, index) => {
-      const share = index / count;
-      const angle = share * TURN - Math.PI / 2;
-      return { x: CENTER.x + radius * Math.cos(angle), y: CENTER.y + radius * Math.sin(angle), share, ring, on: share < percent / 100, extra: share >= TARGET / 100 };
-    });
+  const at = (tick: number, radius: number): Point => {
+    const angle = ((tick + 0.5) / 100) * TURN;
+    return [CENTER.x + radius * Math.sin(angle), CENTER.y - radius * Math.cos(angle)];
+  };
+  // Rounded down, so only a real 100% closes the dial.
+  const ticks = Array.from({ length: 100 }, (_, tick) => {
+    const [on, past] = [tick < Math.floor(percent), tick >= TARGET];
+    return { tick, on, past, ink: !on ? UNLIT : past ? INK.amber : IVORY };
   });
   return {
-    tint: INK.amber,
-    dots: dots.map(({ x, y, on, extra }): Dot => [x, y, 3.6, on ? (extra ? EXTRA : INK.amber) : INK.dim]),
+    tint: "#4A443B",
+    dots: ticks.map(({ tick, ink }): Dot => [...at(tick, 117), TICK.width, ink]),
     draw: (pen, time) => {
-      const burst = clamp(time / 1.5);
-      for (let ray = 0; ray < 36 && burst < 1; ray += 1) {
-        const angle = (ray / 36) * TURN;
-        const [near, far] = [136 + 60 * rise(time, 0, 1.3), 136 + (100 + 40 * noise(ray)) * rise(time, 0, 0.9)];
-        pen.line([
-          [CENTER.x + near * Math.cos(angle), CENTER.y + near * Math.sin(angle)],
-          [CENTER.x + far * Math.cos(angle), CENTER.y + far * Math.sin(angle)],
-        ], 2, INK.amber, 0.6 * (1 - burst));
+      const sweep = rise(time, 0, 1.8) * 100;
+      for (const { tick, on, past, ink } of ticks) {
+        pen.line([at(tick, TICK.inner), at(tick, TICK.outer)], TICK.width, UNLIT);
+        const shown = on ? clamp((sweep - tick) / 6) : 0;
+        if (!shown) continue;
+        const outer = TICK.outer + (past ? TICK.past * shown : 0);
+        pen.line([at(tick, TICK.inner), at(tick, outer)], TICK.width, ink, shown * (past ? 1 : mix(0.45, 0.95, tick / TARGET)));
       }
-      // A glint keeps running along the filled part.
-      const glint = ((time / 5) % 1) * 1.3 - 0.15;
-      for (const { x, y, share, on, ring, extra } of dots) {
-        const light = on ? clamp(1 - Math.abs(share + ring * 0.012 - glint) * 14) : 0;
-        const past = on && extra;
-        if (light || past) pen.glow(x, y, 13, INK.amber, Math.max(0.5 * light, past ? 0.42 : 0));
-        pen.circle(x, y, 3.6 + 1.2 * light, on ? (light > 0.45 || past ? EXTRA : INK.amber) : INK.dim);
-      }
-      const counted = rise(time, 0, 1.1);
-      pen.text(`${counted < 1 ? Math.round(percent * counted) : percent}%`, CENTER.x, CENTER.y + 12, { size: 45, ink: INK.bright, bold: true, align: "center" });
-      pen.text(term, CENTER.x, CENTER.y + 37, { size: 15, ink: INK.soft, align: "center" });
+      const counted = rise(time, 0.1, 1.5);
+      pen.text(`${counted < 1 ? Math.round(percent * counted) : percent}%`, CENTER.x, CENTER.y + 13, { size: 44, ink: INK.bright, bold: true, align: "center" });
+      pen.text(term, CENTER.x, CENTER.y + 38, { size: 14, ink: "#8F8B85", align: "center" });
     },
   };
 }

@@ -57,6 +57,7 @@ export interface Rewind {
   trips: { label: string; reason: string; days: number }[];
 }
 
+const INDIA_OFFSET = 5.5 * 60 * 60 * 1000;
 const lastClassDay = ({ classes, endDate }: AcademicTermInfo) => classes?.endsOn ?? endDate;
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY;
 /** Monday is 0. */
@@ -189,13 +190,23 @@ export function buildRewind({ courses, trips }: RewindSource, term: AcademicTerm
   };
 }
 
+/** The semester to announce late, between 9 am and 9 pm, when its last evening went by without a notice. */
+export function lateRewindTerm(terms: AcademicTermInfo[], now: number, told: readonly (string | null)[]): AcademicTermInfo | null {
+  const india = new Date(now + INDIA_OFFSET);
+  const hour = india.getUTCHours();
+  if (hour < 9 || hour >= 21) return null;
+  const term = freshlyFinished(terms, india.toISOString().slice(0, 10));
+  if (!term || told.includes(term.id)) return null;
+  return now >= Date.parse(`${lastClassDay(term)}T18:00:00+05:30`) ? term : null;
+}
+
 /** The notice for 6 pm on the last day of classes, once that is less than a month away. */
-export function rewindNotice(terms: AcademicTermInfo[], now: number): { id: string; date: number; term: string } | null {
+export function rewindNotice(terms: AcademicTermInfo[], now: number): { id: string; date: number; termId: AcademicTermInfo["id"]; term: string } | null {
   for (const { id, classes, shortTitle } of terms) {
     if (!classes) continue;
     const date = Date.parse(`${classes.endsOn}T18:00:00+05:30`);
     // The date is part of the id, so a changed calendar replaces the old notice.
-    if (date > now && date - now < 30 * DAY) return { id: `rewind:${id}:${classes.endsOn}`, date, term: shortTitle };
+    if (date > now && date - now < 30 * DAY) return { id: `rewind:${id}:${classes.endsOn}`, date, termId: id, term: shortTitle };
   }
   return null;
 }

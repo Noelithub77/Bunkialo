@@ -11,7 +11,11 @@ export interface OtaCliOptions {
   clearCache: boolean;
   dryRun: boolean;
   outputJson?: string;
+  also: string[];
 }
+
+/** Older Play builds whose native code still runs the current JavaScript. Remove one when a change needs newer native code. */
+export const COMPATIBLE_VERSIONS: readonly string[] = ["2.0.0"];
 
 const USAGE = [
   "Usage: pnpm run ota -- --message <text> [options]",
@@ -21,6 +25,7 @@ const USAGE = [
   "Options:",
   "  -m, --message <text>    Update message (required unless --dry-run)",
   "  --branch <name>         EAS branch (default: production)",
+  `  --also <version>        Send the same export to an older build too (${COMPATIBLE_VERSIONS.join(", ")})`,
   "  --source-maps           Upload Hermes source maps to EAS",
   "  --clear-cache           Clear Metro bundler cache before exporting",
   "  --output-json <path>    Write EAS JSON output to file",
@@ -43,6 +48,7 @@ export function parseOtaArgs(argv: readonly string[]): OtaCliOptions | "help" {
   let clearCache = false;
   let dryRun = false;
   let outputJson: string | undefined;
+  const also: string[] = [];
 
   const requireValue = (flag: string, index: number): string => {
     const value = argv[index + 1];
@@ -68,6 +74,15 @@ export function parseOtaArgs(argv: readonly string[]): OtaCliOptions | "help" {
     }
     if (arg === "--output-json") {
       outputJson = requireValue(arg, i).trim();
+      i++;
+      continue;
+    }
+    if (arg === "--also") {
+      const version = requireValue(arg, i).trim();
+      if (!COMPATIBLE_VERSIONS.includes(version)) {
+        throw new Error(`Build ${version} cannot run this update\n\n${USAGE}`);
+      }
+      also.push(version);
       i++;
       continue;
     }
@@ -101,6 +116,7 @@ export function parseOtaArgs(argv: readonly string[]): OtaCliOptions | "help" {
     clearCache,
     dryRun,
     outputJson,
+    also,
   };
 }
 
@@ -243,18 +259,18 @@ export async function runOtaPublish(argv: readonly string[]): Promise<void> {
   const exportDir = mkdtempSync(join(tmpdir(), "bunkialo-ota-"));
 
   try {
-    const runtime = resolveLatestRuntime(readPackageVersion(repoRoot));
+    const runtimes = [readPackageVersion(repoRoot), ...options.also].map(resolveLatestRuntime);
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       CI: "1",
       EXPO_NO_TELEMETRY: "1",
       NODE_ENV: "production",
-      OTA_RUNTIME_VERSION: runtime,
+      OTA_RUNTIME_VERSION: runtimes[0],
     };
 
     const exportStart = performance.now();
     console.log(
-      `Exporting android OTA (${maxWorkers} workers) -> ${options.branch} / ${runtime}`,
+      `Exporting android OTA (${maxWorkers} workers) -> ${options.branch} / ${runtimes.join(", ")}`,
     );
     await runCommand(
       resolveBin(repoRoot, "expo"),
@@ -275,18 +291,23 @@ export async function runOtaPublish(argv: readonly string[]): Promise<void> {
       sourceMaps: options.sourceMaps,
     });
 
-    let rawOutput: unknown = { dryRun: true, runtime };
-    if (options.dryRun) {
-      console.log(`[dry-run] OTA_RUNTIME_VERSION=${runtime} eas ${easArgs.join(" ")}`);
-    } else {
+    const results: unknown[] = [];
+    for (const runtime of runtimes) {
+      if (options.dryRun) {
+        console.log(`[dry-run] OTA_RUNTIME_VERSION=${runtime} eas ${easArgs.join(" ")}`);
+        results.push({ dryRun: true, runtime });
+        continue;
+      }
       const publishStart = performance.now();
       const stdout = await runCommand(resolveBin(repoRoot, "eas"), easArgs, {
         cwd: repoRoot,
-        env,
+        // EAS reads the runtime from the app config, not from the export.
+        env: { ...env, OTA_RUNTIME_VERSION: runtime },
         label: `eas update (${runtime})`,
       });
       const publishElapsed = ((performance.now() - publishStart) / 1000).toFixed(1);
-      rawOutput = JSON.parse(stdout);
+      const rawOutput: unknown = JSON.parse(stdout);
+      results.push(rawOutput);
       const groupId = extractGroupId(rawOutput);
       console.log(
         `Published ${runtime} in ${publishElapsed}s${groupId ? ` · group ${groupId}` : ""}`,
@@ -296,7 +317,7 @@ export async function runOtaPublish(argv: readonly string[]): Promise<void> {
     if (options.outputJson) {
       writeFileSync(
         options.outputJson,
-        `${JSON.stringify(rawOutput, null, 2)}\n`,
+        `${JSON.stringify(results.length === 1 ? results[0] : results, null, 2)}\n`,
         "utf8",
       );
     }

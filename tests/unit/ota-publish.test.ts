@@ -15,7 +15,12 @@ describe("ota-publish CLI helpers", () => {
       clearCache: false,
       dryRun: false,
       outputJson: undefined,
+      also: [],
     });
+  });
+
+  it("refuses an older build that cannot run the current code", () => {
+    expect(() => parseOtaArgs(["-m", "Fix", "--also", "1.6.0"])).toThrow(/cannot run this update/);
   });
 
   it("requires --message unless --dry-run is passed", () => {

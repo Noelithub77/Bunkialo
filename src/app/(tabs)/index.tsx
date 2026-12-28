@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/container";
 import { WifixQuickAction } from "@/components/wifix/wifix-quick-action";
 import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
+import { prepareRewindOpening } from "@/services/rewind-opening";
 import { hasUnreadNotices } from "@/services/popup-queue";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
@@ -102,6 +103,9 @@ export default function DashboardScreen() {
   const notificationBellRef = useRef<ComponentRef<typeof View> | null>(null);
   const [showNoticesModal, setShowNoticesModal] = useState(false);
   const [popupReady, setPopupReady] = useState(false);
+  const [noticeTurn, setNoticeTurn] = useState(false);
+  // Whether nothing covers the dashboard, so Rewind may open over it.
+  const isClear = useRef(false);
   const hasUnseenPopups = usePopupStore(
     (state) => state.hasHydrated && hasUnreadNotices(POPUP_NOTICES, state),
   );
@@ -121,6 +125,25 @@ export default function DashboardScreen() {
     );
     return cancel;
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      isClear.current = !showDevInfo && !showNoticesModal;
+      return () => { isClear.current = false; };
+    }, [showDevInfo, showNoticesModal]),
+  );
+
+  // A new Rewind opens by itself once. Other popups wait for the next time the app opens.
+  useEffect(() => {
+    if (!popupReady) return;
+    let active = true;
+    void prepareRewindOpening(new Date()).catch(() => false).then((ready) => {
+      if (!active) return;
+      if (!ready) setNoticeTurn(true);
+      else if (isClear.current) router.push("/rewind");
+    });
+    return () => { active = false; };
+  }, [popupReady]);
 
   useEffect(() => {
     if (
@@ -518,7 +541,7 @@ export default function DashboardScreen() {
           />
         </Suspense>
       ) : null}
-      {popupReady ? (
+      {noticeTurn ? (
         <Suspense fallback={null}>
           <NoticePopup anchorRef={notificationBellRef} />
         </Suspense>
