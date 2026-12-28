@@ -363,9 +363,13 @@ Attendance inference remains selectable and is the default for unknown rolls.
 
 ### Bunkialo Rewind
 
-1. `src/utils/rewind.ts` turns saved attendance into a short story of a semester. Dates decide the term, because the portal's own term ids say nothing about time.
-2. The dashboard offers it for three weeks after classes end, until it is opened. A notice goes out at 6 pm on the last day of classes. More always has it, with "so far" while the semester runs.
-3. Each page holds one idea and is shared as a picture. Keep buttons outside the captured view.
+1. Rewind looks back on the last semester whose classes have ended, never the running one. The portal answers for an older term only when `termId` is sent, for the course list and for each course's sessions. `rewind-source.ts` reads it once and `rewind-store.ts` keeps it, because a finished semester no longer changes. A copy from the last days is read again after a day.
+2. `src/utils/rewind.ts` turns that into numbers. Dates decide the term. The portal holds a few afternoon classes as 3:30 am, so hours before 8 count as afternoon.
+3. `pages.ts` picks the pages and their words. At 80% or more it opens on "You made it" with how far above 80% the student is, from the exact percentage; below that it ends on the plain percentage. Lecturers come before subjects. A page with nothing to say is left out. Trips show the reason but never the address or phone number.
+4. Each page is a small moving scene in `scenes/`, drawn with the few strokes in `pen.ts`. `skia-pen.ts` draws them on Android and `canvas-pen.ts` in browsers, so a new stroke needs both. `player.ts` breaks one scene into dots that land as the next.
+5. Words and scene labels use Nunito (`font-files.ts`). Skia cannot see fonts loaded by `expo-font`, so `use-rewind-fonts.ts` loads the files for both. `student.ts` holds the student who acts out several pages.
+6. Rewind is black in light mode too. Each page holds one idea and is shared as a picture. Keep buttons outside the captured view.
+7. The dashboard offers it for three weeks after classes end, until it is opened. A notice goes out at 6 pm on the last day of classes. More always has it.
 
 ### Leave
 

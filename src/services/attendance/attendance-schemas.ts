@@ -296,6 +296,7 @@ export const portalSessionSchema: Parser<ParsedPortalSession> = makeParser((valu
 
 export const portalCourseSessionsSchema: Parser<{
   courseId: string;
+  faculty: string[];
   sessions: ParsedPortalSession[];
 }> = makeParser((value) => {
   const obj = expectRecord(value, "portalCourseSessions");
@@ -312,6 +313,9 @@ export const portalCourseSessionsSchema: Parser<{
   }
   return {
     courseId: courseId ?? "",
+    faculty: Array.isArray(obj.faculty)
+      ? obj.faculty.map((item) => expectString(expectRecord(item, "portalFaculty").name, "portalFaculty.name").trim())
+      : [],
     sessions: obj.sessions.map((item) => portalSessionSchema.parse(item)),
   };
 });

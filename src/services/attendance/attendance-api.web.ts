@@ -69,23 +69,27 @@ export const getPortalTerms = async (): Promise<AttendanceTerm[]> => {
   });
 };
 
-export const getPortalAttendance = async (): Promise<PortalAttendanceSummary> => {
+/** The running term, unless another one is named. */
+export const getPortalAttendance = async (termId?: string): Promise<PortalAttendanceSummary> => {
   return request("Attendance summary request failed", async () => {
-    const response = await attendanceClient.get("/api/students/me/attendance");
+    const response = await attendanceClient.get("/api/students/me/attendance", { params: { termId } });
     return portalAttendanceSchema.parse(response.data);
   });
 };
 
 export const getPortalCourseSessions = async (
   attendanceCourseId: string,
+  termId?: string,
 ): Promise<PortalCourseSessions> => {
   return request("Attendance course sessions request failed", async () => {
     const response = await attendanceClient.get(
       `/api/students/me/courses/${encodeURIComponent(attendanceCourseId)}/sessions`,
+      { params: { termId } },
     );
     const parsed = portalCourseSessionsSchema.parse(response.data);
     return {
       courseId: parsed.courseId || attendanceCourseId,
+      faculty: parsed.faculty,
       sessions: parsed.sessions,
     };
   });

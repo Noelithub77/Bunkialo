@@ -47,6 +47,8 @@ export interface PortalSession {
 
 export interface PortalCourseSessions {
   courseId: string;
+  /** Names of the lecturers. */
+  faculty: string[];
   sessions: PortalSession[];
 }
 
