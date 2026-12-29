@@ -1,5 +1,6 @@
 import LiveUpdates from "@/utils/live-updates/native";
 import { COLLEGE_URL } from "@/constants/dashboard";
+import { AssistantsBanner, AssistantsButtons } from "@/components/dashboard/popup/assistants-popup";
 import { CampusMapBanner, CampusMapPopupContent } from "@/components/dashboard/popup/campus-map-popup";
 import { LiveUpdatesBanner, LiveUpdatesButton } from "@/components/dashboard/popup/live-updates-popup";
 import { AllpyqLaunchPopupContent } from "@/components/dashboard/popup/allpyq-launch-popup-content";
@@ -30,6 +31,19 @@ export const LIVE_UPDATES_NOTICE: PopupNotice | null = liveUpdates
 
 export const POPUP_NOTICES: PopupNotice[] = [
   ...(LIVE_UPDATES_NOTICE ? [LIVE_UPDATES_NOTICE] : []),
+  {
+    id: "assistants-2026-12",
+    title: "Bunkialo in Claude and ChatGPT",
+    description: "Ask about your day, or hand in work. Nothing is sent until you confirm.",
+    timestamp: "2026-12-29T12:00:00+05:30",
+    iconColor: Colors.accent,
+    isImportant: true,
+    ctaLabel: "Add in Settings",
+    ctaAction: "add-assistant",
+    ctaButton: AssistantsButtons,
+    closeButton: true,
+    banner: AssistantsBanner,
+  },
   {
     id: "campus-map-2026-12",
     title: "Find any cabin",

@@ -14,7 +14,7 @@ export type PopupIconType =
   | "sparkles"
   | "star";
 
-export type PopupCtaAction = "enable-live-updates" | "open-campus-map" | "open-course-feedback" | "open-url";
+export type PopupCtaAction = "add-assistant" | "enable-live-updates" | "open-campus-map" | "open-course-feedback" | "open-url";
 
 export interface PopupCustomContentProps {
   popup: PopupNotice;

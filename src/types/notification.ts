@@ -24,7 +24,7 @@ export type NotificationInboxAction =
   | { type: "openUrl"; label: string; url: string }
   | { type: "openCourseFeedback"; label: string }
   | { type: "openCampusMap"; label: string }
-  | { type: "openLiveUpdates"; label: string };
+  | { type: "openLiveUpdates" | "openSettings"; label: string };
 
 export interface NotificationInboxItem {
   id: string;

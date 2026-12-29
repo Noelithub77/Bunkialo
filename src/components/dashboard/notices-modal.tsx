@@ -137,6 +137,8 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
               ? { type: "openCampusMap" as const, label: notice.ctaLabel ?? "Open" }
               : notice.ctaAction === "enable-live-updates"
                 ? { type: "openLiveUpdates" as const, label: notice.ctaLabel ?? "Open" }
+              : notice.ctaAction === "add-assistant"
+                ? { type: "openSettings" as const, label: notice.ctaLabel ?? "Open" }
                 : undefined,
     }));
 
@@ -232,6 +234,7 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
       return;
     }
     onClose();
+    if (item.action.type === "openSettings") return router.push("/settings");
     router.push(item.action.type === "openCampusMap" ? "/campus-map" : "/course-feedback");
   };
 

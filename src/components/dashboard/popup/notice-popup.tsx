@@ -118,7 +118,8 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
     (current.ctaAction === "open-url" && Boolean(current.ctaUrl)) ||
     current.ctaAction === "open-course-feedback" ||
     current.ctaAction === "enable-live-updates" ||
-    current.ctaAction === "open-campus-map";
+    current.ctaAction === "open-campus-map" ||
+    current.ctaAction === "add-assistant";
   const runCta = () => {
     if (current.ctaAction === "enable-live-updates") {
       void openLiveUpdatesSwitch();
@@ -126,6 +127,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
     }
     if (current.ctaAction === "open-course-feedback") router.push("/course-feedback");
     else if (current.ctaAction === "open-campus-map") router.push("/campus-map");
+    // "add-assistant" needs nothing here: its two buttons open the assistant themselves.
     else if (current.ctaUrl) void Linking.openURL(current.ctaUrl);
     close("cta");
   };
