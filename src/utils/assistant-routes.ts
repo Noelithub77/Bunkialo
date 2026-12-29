@@ -11,3 +11,5 @@ export const MCP_ADDRESS = `${WEB_APP_URL}/mcp`;
 /** Opens Claude's own form with Bunkialo filled in. The student still confirms it there. */
 export const ADD_TO_CLAUDE_URL =
   `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bunkialo&connectorUrl=${encodeURIComponent(MCP_ADDRESS)}`;
+/** Where ChatGPT adds a custom server. The query keeps iPhones on the website instead of the app. */
+export const CHATGPT_PLUGINS_URL = "https://chatgpt.com/plugins?no_universal_links=1";
