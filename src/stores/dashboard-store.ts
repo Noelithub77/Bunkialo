@@ -79,6 +79,15 @@ export const useDashboardStore = create<DashboardStore>()(
         const silent = options?.silent ?? false;
         const source = options?.source ?? "foreground";
 
+        if (process.env.EXPO_OS === "web") {
+          const { syncAppData } = await import("@/services/sync/app-sync");
+          const { lms } = await syncAppData({ silent, source });
+          if (lms.status === "rejected") return { error: get().error ?? "Sync failed", ok: false };
+          return {
+            newUpcomingCount: 0, ok: true, overdueCount: get().overdueEvents.length, upcomingCount: get().upcomingEvents.length,
+          };
+        }
+
         if (silent) {
           set((state) => ({ error: null, isLoading: state.isLoading }));
         } else {

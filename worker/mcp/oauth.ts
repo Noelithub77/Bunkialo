@@ -1,5 +1,6 @@
 import { OAuthProvider, getOAuthApi, type OAuthHelpers, type OAuthProviderOptions } from "@cloudflare/workers-oauth-provider";
 import type { WorkerBindings } from "../bindings";
+import { SESSION_TTL_DAYS } from "../session-object";
 import { serveMcp } from "./server";
 
 export const MCP_PATH = "/mcp";
@@ -27,8 +28,9 @@ const options = (origin: string): OAuthProviderOptions<WorkerBindings> => ({
   allowPrivateUseRedirectUris: true,
   // A day between renewals keeps storage writes low. Disconnecting still works at once.
   accessTokenTTL: DAY,
-  refreshTokenTTL: 30 * DAY,
-  refreshTokenIdleTTL: 30 * DAY,
+  // As long as the saved login lasts. Every use starts this time again.
+  refreshTokenTTL: SESSION_TTL_DAYS * DAY,
+  refreshTokenIdleTTL: SESSION_TTL_DAYS * DAY,
   requiredScopes: [SCOPE],
   resourceMetadata: { authorization_servers: [origin], resource: `${origin}${MCP_PATH}`, resource_name: "Bunkialo" },
   scopesSupported: [SCOPE, "offline_access"],

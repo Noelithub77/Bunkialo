@@ -61,6 +61,8 @@ export default defineConfig({
       ATTENDANCE_PORTAL_URL: bindings.text("https://attendance.iiitkottayam.ac.in"),
       VAPID_ADMIN_CONTACT: bindings.text("mailto:noelmcv7@gmail.com"),
       VAPID_PRIVATE_KEY: bindings.secret(),
+      // Locks the saved college logins. Nobody can read it back, not even in the Cloudflare dashboard.
+      LOGIN_KEY: bindings.secretsStoreSecret({ storeId: "238a99f437b5456d819fef4e9501b6be", secretName: "bunkialo-login-key" }),
     },
     observability: { enabled: true, logs: { headSamplingRate: 1 } },
   },

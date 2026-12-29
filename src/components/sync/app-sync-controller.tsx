@@ -87,6 +87,8 @@ export function AppSyncController() {
   }, [intervalMinutes, isLoggedIn, syncIfStale]);
 
   useEffect(() => {
+    // On the web, notices arrive with each sync.
+    if (process.env.EXPO_OS === "web") return;
     const cancelInit = scheduleIdleTask(() => {
       void import("@/background/portal-notification-background")
         .then(({ setPortalBackgroundSync }) =>

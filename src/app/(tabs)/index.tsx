@@ -57,6 +57,9 @@ const NoticePopup = lazy(() =>
   })),
 );
 
+/** Opening the web app again within this time shows what is there, without a request. */
+const WEB_FRESH_MS = 5 * 60 * 1000;
+
 const formatSyncTime = (timestamp: number | null): string => {
   if (!timestamp) return "";
   const date = new Date(timestamp);
@@ -173,6 +176,8 @@ export default function DashboardScreen() {
   ]);
 
   const queueInvisibleAttendanceRefresh = useCallback(() => {
+    // On the web one request brings everything.
+    if (process.env.EXPO_OS === "web") return;
     if (isAttendanceRefreshQueued.current) return;
     isAttendanceRefreshQueued.current = true;
 
@@ -205,6 +210,10 @@ export default function DashboardScreen() {
     if (isOffline && lastSyncTime === null) return;
     if (isOffline) return;
     hasAutoRefreshed.current = true;
+    if (process.env.EXPO_OS === "web" && lastSyncTime !== null && Date.now() - lastSyncTime < WEB_FRESH_MS) {
+      hasCompletedInitialRefresh.current = true;
+      return;
+    }
 
     const task = scheduleDeferredTask(() => {
       if (lastSyncTime === null) {
@@ -256,7 +265,8 @@ export default function DashboardScreen() {
   }, [hasHydrated]);
 
   useEffect(() => {
-    if (!hasHydrated || !resourcesHydrated || isOffline) return;
+    // In a browser each course is a request to our server, so its files load when the course is opened.
+    if (process.env.EXPO_OS === "web" || !hasHydrated || !resourcesHydrated || isOffline) return;
     if (hasDeferredResourcePrefetch.current) return;
     hasDeferredResourcePrefetch.current = true;
 

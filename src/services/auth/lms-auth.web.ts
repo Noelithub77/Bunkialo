@@ -1,4 +1,5 @@
 import type { Credentials } from "@/types";
+import { forgetPush } from "@/utils/push-memory";
 import { getBaseUrl } from "../baseurl";
 import { offerWebCredential, preventAutomaticWebSignIn } from "./web-password-manager.web";
 
@@ -76,30 +77,23 @@ export const login = async (
     headers: { "Content-Type": "application/json" },
     method: "POST",
   });
-  if (!response.ok) return false;
-  const data = await response.json() as { success?: boolean };
-  if (!data.success) return false;
+  if (response.status === 401) return false;
+  if (!response.ok) throw new Error("The LMS is unavailable right now.");
+  forgetPush();
   username = nextUsername;
   await saveCredentials(nextUsername, password);
   return true;
 };
 
-export const checkSession = async (): Promise<boolean> => {
-  const response = await fetch("/api/auth/lms/session", {
-    credentials: "same-origin",
-  });
-  if (!response.ok) return false;
-  const data = await response.json() as { valid?: boolean };
-  return data.valid === true;
-};
+/** The server renews the LMS session by itself, so nothing has to be asked before a request. */
+export const checkSession = async (): Promise<boolean> => getCredentialsSync() !== null;
 
 export const tryAutoLogin = async (): Promise<boolean> => {
-  const credentials = await getCredentials();
-  if (!credentials) return false;
-  if (await checkSession()) return true;
-  return login(credentials.username, credentials.password);
+  if (!navigator.onLine) throw new Error("No network.");
+  return checkSession();
 };
 
+/** Signs in again after the server answered that it could not. */
 export const refreshAuthSession = async (): Promise<boolean> => {
   const credentials = await getCredentials();
   return credentials ? login(credentials.username, credentials.password) : false;
@@ -110,6 +104,7 @@ export const logout = async (clearSavedCredentials = true): Promise<void> => {
     credentials: "same-origin",
     method: "POST",
   });
+  forgetPush();
   if (clearSavedCredentials) await clearCredentials();
 };
 

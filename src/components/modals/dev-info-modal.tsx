@@ -1,3 +1,4 @@
+import { SOURCE_URL } from "@/constants/links";
 import { checkForAppUpdate, updateMessage } from "@/services/app-updates";
 import { PillButton } from "@/components/ui/pill-button";
 import { Colors } from "@/constants/theme";
@@ -17,7 +18,6 @@ type DevInfoModalProps = {
   onClose: () => void;
 };
 
-const GITHUB_REPO_URL = "https://github.com/Noelithub77/bunkialo2";
 const COFFEE_URL = "upi://pay?pa=noelmcv7@oksbi&cu=INR";
 const APP_ICON = require("../../../assets/images/icon.png");
 
@@ -268,7 +268,7 @@ export const DevInfoModal = ({ visible, onClose }: DevInfoModalProps) => {
                 icon="logo-github"
                 label="Star"
                 accessibilityRole="link"
-                onPress={() => openUrl(GITHUB_REPO_URL)}
+                onPress={() => openUrl(SOURCE_URL)}
               />
             </View>
           </View>

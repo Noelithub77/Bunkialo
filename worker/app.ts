@@ -4,7 +4,7 @@ import type { DesktopCredentials, DesktopPairingCode } from "../shared/desktop";
 import type { WorkerBindings } from "./bindings";
 import { assistantRoutes } from "./mcp/routes";
 import type { DesktopDirectory } from "./desktop/desktop-directory";
-import { UserSession, type FullSyncPayload } from "./session-object";
+import { SESSION_TTL_DAYS, UserSession, type FullSyncPayload } from "./session-object";
 import { publicVapidKeyFromPrivateJwk } from "./push/send-push";
 import {
   applyApiHeaders,
@@ -12,7 +12,6 @@ import {
   isTrustedBrowserRequest,
 } from "./security/request-policy";
 import {
-  isRecord,
   attendanceLoginSchema,
   lmsLoginSchema,
   pushReminderSchema,
@@ -98,7 +97,7 @@ app.use("/api/*", async (context, next) => {
   if (!desktopKey && context.res.ok && (SIGN_IN_PATHS.has(context.req.path) || context.req.path === "/api/sync")) {
     setCookie(context, SESSION_COOKIE, sessionId, {
       httpOnly: true,
-      maxAge: 30 * 24 * 60 * 60,
+      maxAge: SESSION_TTL_DAYS * 24 * 60 * 60,
       path: "/",
       sameSite: "Strict",
       secure: true,
@@ -121,7 +120,7 @@ app.get("/api/academic-calendar/club-events", async (context) => {
     );
   }
   return new Response(await response.text(), {
-    headers: { "Content-Type": "text/calendar; charset=utf-8" },
+    headers: { "Cache-Control": "public, max-age=21600", "Content-Type": "text/calendar; charset=utf-8" },
     status: 200,
   });
 });
@@ -222,7 +221,7 @@ app.all("/api/lms/*", async (context) => {
   const body = method === "GET" || method === "HEAD"
     ? null
     : await context.req.arrayBuffer();
-  return context.var.session.relayLms({
+  return context.var.session.openLms({
     body,
     contentType: context.req.header("content-type") ?? null,
     method,
@@ -322,13 +321,6 @@ app.delete("/api/push/subscription", async (context) => {
 });
 
 app.get("/api/push/reminders", async (context) => context.json(await context.var.session.listScheduledReminderIds()));
-
-app.post("/api/push/preferences", async (context) => {
-  const value = await readJson(context.req.raw);
-  if (!isRecord(value) || typeof value.enabled !== "boolean") return context.json({ error: "Invalid notification preference." }, 400);
-  await context.var.session.setPushEnabled(value.enabled);
-  return context.body(null, 204);
-});
 
 app.post("/api/push/reminders", async (context) => {
   const value = pushReminderSchema.safeParse(await readJson(context.req.raw));

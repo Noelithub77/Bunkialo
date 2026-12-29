@@ -1,12 +1,12 @@
 import { checkAttendanceSession } from "@/services/auth/attendance-auth";
-import { tryAutoLogin } from "@/services/auth/lms-auth";
+import { refreshAuthSession } from "@/services/auth/lms-auth";
 import type { Approval, AssistantConnection, ConnectRequest } from "../../shared/assistant";
 
 /** Calls the assistant routes, signing in again with the saved accounts when the browser session has lapsed. */
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const send = () => fetch(`/api/mcp${path}`, { credentials: "same-origin", ...init });
   let response = await send();
-  if (response.status === 401 && await tryAutoLogin()) {
+  if (response.status === 401 && await refreshAuthSession()) {
     await checkAttendanceSession();
     response = await send();
   }

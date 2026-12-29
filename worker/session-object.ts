@@ -1,8 +1,4 @@
 import { fetchInTime } from "./fetch-in-time";
-import { portalNotificationsSchema } from "../src/services/attendance/attendance-schemas";
-import { presentPortalNotification, webNotificationIdentifier } from "../src/utils/portal-notification";
-import { PORTAL_NOTIFICATION_POLL_MINUTES } from "../src/constants/portal-notifications";
-import { isNotificationRecent, NOTIFICATION_RETENTION_MS } from "../src/utils/notification-inbox";
 import { DurableObject } from "cloudflare:workers";
 import type { PushSubscription } from "@pushforge/builder";
 import type { StoredCookie } from "./lms/cookie-jar";
@@ -16,6 +12,7 @@ import {
   isLmsLoginSuccessful,
 } from "./lms/login-check";
 import { sendReminderPush } from "./push/send-push";
+import { isSealed, loadLoginKey, seal, unseal } from "./security/secret-box";
 import type {
   DesktopCredentials,
   DesktopPairingCode,
@@ -28,6 +25,13 @@ export type LmsSession = {
   origin: string;
   password: string;
   username: string;
+};
+
+type LmsRequest = {
+  body: ArrayBuffer | null;
+  contentType: string | null;
+  method: string;
+  path: string;
 };
 
 export type AssistantLogin = {
@@ -54,6 +58,8 @@ type ReminderRow = {
 };
 
 export interface FullSyncPayload {
+  /** Why attendance is missing although the LMS answered. */
+  attendanceError?: string;
   attendance: {
     notifications: unknown;
     sessions: Record<string, unknown>;
@@ -66,7 +72,12 @@ export interface FullSyncPayload {
   } | null;
 }
 
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** As long as a browser keeps a cookie, so a student signs in once. */
+export const SESSION_TTL_DAYS = 400;
+const SESSION_TTL_MS = SESSION_TTL_DAYS * DAY_MS;
+/** Values that open a student's accounts. They are locked before they are written. */
+const SECRETS = ["attendance", "attendance-credentials", "lms", "login"];
 const SIGN_IN_PAUSE_MS = 5 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 const ATTENDANCE_PATHS = [
@@ -121,7 +132,10 @@ const readJsonIfPossible = async (response: Response): Promise<unknown> => {
 };
 
 export class UserSession extends DurableObject<WorkerBindings> {
+  private key: Uint8Array | null = null;
   private renewal: Promise<AttendanceTokens | null> | null = null;
+  private signingIn: Promise<boolean> | null = null;
+  protected signIns = 0;
 
   constructor(ctx: DurableObjectState, env: WorkerBindings) {
     super(ctx, env);
@@ -143,16 +157,32 @@ export class UserSession extends DurableObject<WorkerBindings> {
         CREATE INDEX IF NOT EXISTS reminders_due_at
           ON reminders(due_at, sent_at);
       `);
+      this.key = await loadLoginKey(env.LOGIN_KEY);
+      this.sealOldValues();
     });
   }
 
+  /** Locks what was saved before logins were locked. */
+  private sealOldValues(): void {
+    for (const name of SECRETS) {
+      const [row] = this.ctx.storage.sql.exec<{ value: string }>("SELECT value FROM session_values WHERE key = ?", name).toArray();
+      if (row && !isSealed(row.value)) this.setValue(name, JSON.parse(row.value));
+    }
+  }
+
+  private loginKey(): Uint8Array {
+    if (!this.key) throw new Error("The login key is not loaded.");
+    return this.key;
+  }
+
   protected setValue(key: string, value: unknown): void {
+    const text = JSON.stringify(value);
     this.ctx.storage.sql.exec(
       `INSERT INTO session_values (key, value, updated_at)
        VALUES (?, ?, ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
       key,
-      JSON.stringify(value),
+      SECRETS.includes(key) ? seal(this.loginKey(), `${this.ctx.id}:${key}`, text) : text,
       Date.now(),
     );
   }
@@ -162,6 +192,15 @@ export class UserSession extends DurableObject<WorkerBindings> {
       .exec<{ value: string }>("SELECT value FROM session_values WHERE key = ?", key)
       .toArray()[0];
     if (!row) return null;
+    if (isSealed(row.value)) {
+      try {
+        return JSON.parse(unseal(this.loginKey(), `${this.ctx.id}:${key}`, row.value)) as T;
+      } catch {
+        // Kept, because the right key would still open it.
+        console.error(JSON.stringify({ key, message: "A saved login could not be opened" }));
+        return null;
+      }
+    }
     try {
       return JSON.parse(row.value) as T;
     } catch {
@@ -176,7 +215,9 @@ export class UserSession extends DurableObject<WorkerBindings> {
     }
   }
 
+  /** Every request extends the time, but writing that down once a day is enough. */
   protected async keepAlive(): Promise<void> {
+    if ((this.getValue<number>("expires-at") ?? 0) > Date.now() + SESSION_TTL_MS - DAY_MS) return;
     this.setValue("expires-at", Date.now() + SESSION_TTL_MS);
     await this.scheduleNextAlarm();
   }
@@ -217,7 +258,6 @@ export class UserSession extends DurableObject<WorkerBindings> {
       } satisfies LmsSession);
       await this.keepAlive();
     } else {
-      this.deleteValues("lms");
       console.warn(JSON.stringify({
         finalPath: loginResult.url.pathname,
         message: "LMS login validation failed",
@@ -226,6 +266,24 @@ export class UserSession extends DurableObject<WorkerBindings> {
       }));
     }
     return success;
+  }
+
+  protected lmsLogin(): { password: string; username: string } | null {
+    return this.getValue<LmsSession>("lms");
+  }
+
+  /** Signs in once for every request that found the session ended. */
+  protected signIn(): Promise<boolean> {
+    this.signingIn ??= (async () => {
+      const login = this.lmsLogin();
+      // Trying a refused password again and again could lock the student's account.
+      if (!login || this.isPaused("lms-refused")) return false;
+      const accepted = await this.loginLms(login.username, login.password);
+      if (accepted) this.signIns += 1;
+      else this.pause("lms-refused");
+      return accepted;
+    })().finally(() => { this.signingIn = null; });
+    return this.signingIn;
   }
 
   async checkLms(): Promise<boolean> {
@@ -291,12 +349,17 @@ export class UserSession extends DurableObject<WorkerBindings> {
     this.deleteValues("desktop-pairing");
   }
 
-  async relayLms(input: {
-    body: ArrayBuffer | null;
-    contentType: string | null;
-    method: string;
-    path: string;
-  }): Promise<Response> {
+  /** A browser's request. A session that ended is renewed here, so the browser never has to ask about it first. */
+  async openLms(input: LmsRequest): Promise<Response> {
+    const signIns = this.signIns;
+    const response = await this.relayLms(input);
+    // A form belongs to the session that opened it, so only reads are repeated.
+    if (input.method !== "GET" || !response.headers.get("content-type")?.includes("text/html")) return response;
+    if (!isLmsLoginPage(await response.clone().text())) return response;
+    return signIns !== this.signIns || await this.signIn() ? this.relayLms(input) : response;
+  }
+
+  async relayLms(input: LmsRequest): Promise<Response> {
     const session = this.getValue<LmsSession>("lms");
     if (!session) return Response.json({ error: "LMS session is missing." }, { status: 401 });
     const target = new URL(input.path, session.origin);
@@ -415,13 +478,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
     lms.cookies = page.cookies;
     const pageHtml = await page.response.text();
     if (!page.response.ok || isLmsLoginPage(pageHtml)) {
-      if (desktopCredentials && retryLms) {
-        const [lmsUsername, lmsPassword] = Object.entries(desktopCredentials)[0] ?? [];
-        if (lmsUsername && lmsPassword && await this.loginLms(lmsUsername, lmsPassword)) {
-          return this.syncAll(desktopCredentials, false);
-        }
-      }
-      this.deleteValues("lms");
+      if (retryLms && await this.signIn()) return this.syncAll(undefined, false);
       return { attendance: null, lms: null };
     }
 
@@ -459,6 +516,13 @@ export class UserSession extends DurableObject<WorkerBindings> {
         args: { offset: 0, limit: 0, classification: "inprogress", sort: "fullname" },
       },
     ]);
+    // Both portals at once. One that is down does not take the other with it.
+    let attendanceError: string | undefined;
+    const attendanceSync = this.syncAttendance().catch((error: unknown) => {
+      attendanceError = error instanceof Error ? error.message : "Attendance could not be loaded.";
+      console.error(JSON.stringify({ error: attendanceError, message: "Attendance sync failed" }));
+      return null;
+    });
     const lmsBatch = await fetchLmsWithCookies({
       body: lmsBody,
       cookies: lms.cookies,
@@ -477,8 +541,8 @@ export class UserSession extends DurableObject<WorkerBindings> {
       ? { courses: Array.isArray(batchData) ? batchData[2] ?? null : null, timeline: Array.isArray(batchData) ? batchData.slice(0, 2) : null }
       : null;
 
-    const attendance = await this.syncAttendance();
-    return { attendance, lms: lmsPayload };
+    const attendance = await attendanceSync;
+    return { attendance, attendanceError, lms: lmsPayload };
   }
 
   async syncDesktop(credentials: DesktopCredentials): Promise<DesktopSyncResult> {
@@ -646,7 +710,6 @@ export class UserSession extends DurableObject<WorkerBindings> {
   }
 
   async relayAttendance(input: {
-    background?: boolean;
     body: ArrayBuffer | null;
     contentType: string | null;
     method: string;
@@ -691,23 +754,23 @@ export class UserSession extends DurableObject<WorkerBindings> {
     if (target.pathname === "/api/auth/logout" && response.ok) {
       this.deleteValues("attendance", "attendance-credentials", "desktop-pairing");
     }
-    if (!input.background) await this.keepAlive();
+    await this.keepAlive();
     return limitedResponse(response);
   }
 
   async logout(): Promise<void> {
-    this.deleteValues("attendance", "attendance-credentials", "desktop-pairing", "lms", "push", "portal-poll-at", "portal-receipts", "push-enabled", "expires-at", "attendance-refused");
+    this.deleteValues("attendance", "attendance-credentials", "desktop-pairing", "lms", "push", "portal-poll-at", "portal-receipts", "push-enabled", "expires-at", "attendance-refused", "lms-refused");
     this.ctx.storage.sql.exec("DELETE FROM reminders");
     await this.ctx.storage.deleteAlarm();
   }
 
   async savePushSubscription(subscription: PushSubscription): Promise<void> {
     this.setValue("push", subscription);
-    await this.keepAlive();
+    await this.scheduleNextAlarm();
   }
 
   async removePushSubscription(): Promise<void> {
-    this.deleteValues("push", "portal-poll-at");
+    this.deleteValues("push");
     this.ctx.storage.sql.exec("DELETE FROM reminders");
     await this.scheduleNextAlarm();
   }
@@ -755,38 +818,6 @@ export class UserSession extends DurableObject<WorkerBindings> {
     return this.ctx.storage.sql.exec<{id: string}>("SELECT id FROM reminders WHERE sent_at IS NULL").toArray().map((row) => row.id);
   }
 
-  async setPushEnabled(enabled: boolean): Promise<void> {
-    this.setValue("push-enabled", enabled);
-    if (!enabled) this.ctx.storage.sql.exec("DELETE FROM reminders");
-    await this.keepAlive();
-  }
-
-  private async pollPortalNotifications(): Promise<void> {
-    const expiresAt = this.getValue<number>("expires-at");
-    let response: Response;
-    try {
-      response = await this.relayAttendance({ background: true, body: null, contentType: null, method: "GET", path: "/api/notifications" });
-    } finally {
-      // A token-refresh login must not keep an otherwise inactive session alive forever.
-      if (expiresAt !== null) this.setValue("expires-at", expiresAt);
-    }
-    if (!response.ok) throw new Error(`Notification fetch returned ${response.status}`);
-    const page = portalNotificationsSchema.parse(await response.json());
-    if (!this.getValue<PushSubscription>("push") || this.getValue<boolean>("push-enabled") === false) return;
-    const saved = this.getValue<Record<string, number>>("portal-receipts");
-    const receipts = Object.fromEntries(Object.entries(saved ?? {}).filter(([, at]) => at >= Date.now() - NOTIFICATION_RETENTION_MS));
-    for (const item of page.items.filter((item) => isNotificationRecent(item.createdAt))) {
-      if (saved !== null && !item.readAt && receipts[item.id] === undefined) {
-        const presentation = presentPortalNotification(item);
-        // Stable IDs share the same receipt as foreground web delivery.
-        this.ctx.storage.sql.exec(`INSERT INTO reminders (id, title, body, due_at, url, sent_at) VALUES (?, ?, ?, ?, ?, NULL) ON CONFLICT(id) DO NOTHING`,
-          webNotificationIdentifier(`attendance-portal-${item.id}`), presentation.title, presentation.body, Date.now() + 1000, "/attendance");
-      }
-      receipts[item.id] = Date.parse(item.createdAt);
-    }
-    this.setValue("portal-receipts", receipts);
-  }
-
   private async scheduleNextAlarm(): Promise<void> {
     const now = Date.now();
     let expiresAt = this.getValue<number>("expires-at");
@@ -797,17 +828,6 @@ export class UserSession extends DurableObject<WorkerBindings> {
     const times = [expiresAt];
     const next = this.ctx.storage.sql.exec<{ due_at: number | null }>("SELECT MIN(due_at) AS due_at FROM reminders WHERE sent_at IS NULL").one().due_at;
     if (next !== null) times.push(next);
-    if (this.getValue<PushSubscription>("push") && this.env.VAPID_PRIVATE_KEY && this.getValue<boolean>("push-enabled") !== false && (this.getValue("attendance") || this.getAttendanceCredentials())) {
-      let pollAt = this.getValue<number>("portal-poll-at");
-      if (pollAt === null) {
-        // The first fetch establishes a historical baseline immediately.
-        pollAt = now + 1000;
-        this.setValue("portal-poll-at", pollAt);
-      }
-      times.push(pollAt);
-    } else {
-      this.deleteValues("portal-poll-at");
-    }
     await this.ctx.storage.setAlarm(Math.max(now + 1000, Math.min(...times)));
   }
 
@@ -815,11 +835,6 @@ export class UserSession extends DurableObject<WorkerBindings> {
     const now = Date.now();
     const expiresAt = this.getValue<number>("expires-at");
     if (expiresAt !== null && expiresAt <= now) { await this.logout(); return; }
-    const pollAt = this.getValue<number>("portal-poll-at");
-    if (pollAt !== null && pollAt <= now && this.getValue<PushSubscription>("push") && this.getValue<boolean>("push-enabled") !== false) {
-      this.setValue("portal-poll-at", now + PORTAL_NOTIFICATION_POLL_MINUTES * 60000);
-      try { await this.pollPortalNotifications(); } catch { console.warn("Background attendance notification fetch failed; will retry at next interval"); }
-    }
     const due = this.ctx.storage.sql
       .exec<ReminderRow>(
         `SELECT id, title, body, due_at, url, sent_at

@@ -181,6 +181,8 @@ const worker = new Miniflare({
   }],
 });
 await worker.ready;
+const loginKey = await worker.getSecretsStoreSecretAPI("LOGIN_KEY");
+await loginKey().create(Buffer.alloc(32, 7).toString("base64"));
 
 if (process.argv.includes("--serve")) {
   console.log(`Serving ${ORIGIN}. Sign in as ${ROLL} with the password "right", then any email and password.`);
@@ -230,6 +232,14 @@ try {
   assert.equal(cookie, "", "a refused sign-in leaves no cookie");
   assert.equal((await site("/api/auth/lms/login", { body: { password: "right", username: ROLL } })).status, 200);
   assert.equal((await site("/api/attendance/auth", { body: { email: "a@b.in", mode: "password", password: "x" } })).status, 200);
+  // The LMS ends its session. The browser only syncs, and the server signs in again by itself.
+  lmsSession = "";
+  const logins = count.lmsLogins;
+  const synced = await site("/api/sync", { body: {} });
+  assert.equal(synced.status, 200);
+  assert.ok((synced.json as { attendance: unknown }).attendance);
+  assert.equal(count.lmsLogins, logins + 1);
+  passed("an ended LMS session is renewed without the student");
   assert.deepEqual((await site(`/api/mcp/connect${query}`)).json, { client: "Test assistant", destination: "assistant.example" });
   const cancelled = new URL(((await site("/api/mcp/connect", { body: { allow: false, query } })).json as { redirectTo: string }).redirectTo);
   assert.deepEqual([cancelled.searchParams.get("error"), cancelled.searchParams.get("state")], ["access_denied", "a+b="]);

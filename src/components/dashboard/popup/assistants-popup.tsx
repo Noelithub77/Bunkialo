@@ -1,5 +1,6 @@
 import { addToClaude, AssistantLogo } from "@/components/assistant/assistant-links";
 import { ChatGptSteps } from "@/components/assistant/chatgpt-steps";
+import { CloudNote } from "@/components/assistant/cloud-note";
 import { Text } from "@/components/ui/text";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -57,12 +58,15 @@ export function AssistantsButtons({ onPress }: { onPress: () => void }) {
     </Pressable>
   );
   return (
-    <View className="flex-row gap-2.5">
-      {button("claude", "Claude", () => {
-        addToClaude();
-        onPress();
-      })}
-      {button("chatgpt", "ChatGPT", () => setShowsSteps(true))}
+    <View>
+      <View className="flex-row gap-2.5">
+        {button("claude", "Claude", () => {
+          addToClaude();
+          onPress();
+        })}
+        {button("chatgpt", "ChatGPT", () => setShowsSteps(true))}
+      </View>
+      <CloudNote />
       {/* The popup stays underneath, because closing it would take the steps with it. */}
       {showsSteps ? <ChatGptSteps onClose={onPress} /> : null}
     </View>

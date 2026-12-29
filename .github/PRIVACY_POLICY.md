@@ -59,9 +59,11 @@ Bunkialo is a student-focused Android and web app designed to help IIIT Kottayam
 A browser cannot talk to the college portals directly, so the web app uses Bunkialo's server, which runs on Cloudflare.
 
 - **What it keeps**: your LMS and attendance portal logins, their session cookies, and, when you turn on notifications, your notification address and reminders
-- **Why**: to sign in again when a portal ends your session, and to check for new notices
-- **How long**: until you sign out, or 30 days after your last use
-- **AI assistants**: when you allow an assistant such as Claude or ChatGPT, the server keeps a separate copy of the same logins for it. It is deleted when you disconnect your last assistant, or 30 days after its last use. The assistant never receives your passwords
+- **How it is kept**: encrypted, with a key held in Cloudflare Secrets Store that cannot be read back. The server unlocks a login only to sign in to the college portals for you
+- **Why**: to sign in again when a portal ends your session, so that you sign in to Bunkialo once
+- **How long**: until you sign out, or 400 days after your last use
+- **In your browser**: the web app also remembers your logins in this browser until you sign out
+- **AI assistants**: when you allow an assistant such as Claude or ChatGPT, the server keeps a separate copy of the same logins for it. It is deleted when you disconnect your last assistant, or 400 days after its last use. The assistant never receives your passwords
 - **Your approval**: an assistant can read your data. It cannot submit or remove work, send or withdraw a leave, post in a forum or give course feedback until you confirm that request, in Bunkialo's card inside the assistant or on Bunkialo's website. Leaves are confirmed on the website only
 
 ## 5. Data Sharing and Disclosure

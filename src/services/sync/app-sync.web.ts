@@ -6,7 +6,11 @@ import {
 } from "@/services/attendance/attendance-sync";
 import { syncPortalNotificationsFromPage } from "@/services/attendance/portal-notification-sync";
 import { portalNotificationsSchema } from "@/services/attendance/attendance-schemas";
+import { checkAttendanceSession } from "@/services/auth/attendance-auth";
+import { getAttendanceCredentials } from "@/services/auth/secure-auth-storage";
+import { refreshAuthSession } from "@/services/auth/lms-auth";
 import { parseCoursesPayload } from "@/services/lms-courses";
+import { useAuthStore } from "@/stores/auth-store";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useAcademicCalendarFeedStore } from "@/stores/academic-calendar-feed-store";
@@ -15,6 +19,7 @@ import type { CourseAttendance, PortalNotificationPage } from "@/types";
 import { getErrorMessage } from "@/utils/error-details";
 
 interface FullSyncPayload {
+  attendanceError?: string;
   attendance: {
     notifications: unknown;
     sessions: Record<string, unknown>;
@@ -33,13 +38,29 @@ const isFullSyncPayload = (value: unknown): value is FullSyncPayload => {
   return "lms" in payload && "attendance" in payload;
 };
 
+const postSync = () => fetch("/api/sync", {
+  credentials: "same-origin",
+  headers: { Accept: "application/json" },
+  method: "POST",
+});
+
 const requestFullSync = async (): Promise<FullSyncPayload> => {
-  const response = await fetch("/api/sync", {
-    credentials: "same-origin",
-    headers: { Accept: "application/json" },
-    method: "POST",
-  });
-  const payload: unknown = await response.json().catch(() => null);
+  let response = await postSync();
+  if (response.status === 401) {
+    if (!(await refreshAuthSession())) {
+      useAuthStore.setState({ isLoggedIn: false, username: null });
+      throw new Error("Sign in again.");
+    }
+    await checkAttendanceSession();
+    response = await postSync();
+  }
+  let payload: unknown = await response.json().catch(() => null);
+  // The server lost the attendance login, for example after a new LMS sign-in.
+  if (response.ok && isFullSyncPayload(payload) && !payload.attendance && !payload.attendanceError &&
+    await getAttendanceCredentials() && await checkAttendanceSession()) {
+    response = await postSync();
+    payload = await response.json().catch(() => null);
+  }
   if (!response.ok) {
     const message =
       typeof payload === "object" && payload !== null && "error" in payload &&
@@ -68,12 +89,26 @@ export interface AppSyncResult {
   notifications: PromiseSettledResult<unknown>;
 }
 
-export const syncAppData = async (options?: {
-  silent?: boolean;
-  source?: "foreground" | "background";
-}): Promise<AppSyncResult> => {
+type SyncOptions = { silent?: boolean; source?: "foreground" | "background" };
+
+let running: Promise<AppSyncResult> | null = null;
+
+/** Everything in one request. Screens that ask at the same time share it. */
+export const syncAppData = (options?: SyncOptions): Promise<AppSyncResult> => {
+  if (!options?.silent) {
+    useDashboardStore.setState({ error: null, isLoading: true });
+    useAttendanceStore.setState({ error: null, isLoading: true });
+  }
+  running ??= runSync(options).finally(() => {
+    running = null;
+    useDashboardStore.setState({ isLoading: false });
+    useAttendanceStore.setState({ isLoading: false });
+  });
+  return running;
+};
+
+const runSync = async (options?: SyncOptions): Promise<AppSyncResult> => {
   const source = options?.source ?? "foreground";
-  const silent = options?.silent ?? false;
   try {
     const payload = await requestFullSync();
     if (!payload.lms) throw new Error("Could not restore LMS session");
@@ -88,14 +123,13 @@ export const syncAppData = async (options?: {
       source,
       upcomingEvents: upcoming,
     });
-    useDashboardStore.setState((state) => ({
+    useDashboardStore.setState({
       error: null,
       events: [...overdue, ...upcoming],
-      isLoading: silent ? state.isLoading : false,
       lastSyncTime: Date.now(),
       overdueEvents: overdue,
       upcomingEvents: upcoming,
-    }));
+    });
     useDashboardStore.getState().addLog(
       `Synced ${upcoming.length} upcoming, ${overdue.length} overdue (${source})`,
       "success",
@@ -117,7 +151,6 @@ export const syncAppData = async (options?: {
       useAttendanceStore.setState({
         courses,
         error: null,
-        isLoading: silent ? useAttendanceStore.getState().isLoading : false,
         lastSyncTime: Date.now(),
       });
       useDashboardStore
@@ -137,6 +170,12 @@ export const syncAppData = async (options?: {
       };
     }
 
+    if (payload.attendanceError) {
+      useAttendanceStore.setState({ error: payload.attendanceError });
+      useDashboardStore.getState().addLog(`Attendance sync failed: ${payload.attendanceError}`, "error");
+      const failure = rejected(new Error(payload.attendanceError));
+      return { attendance: failure, lms: fulfilled(), notifications: failure };
+    }
     return {
       attendance: fulfilled(),
       lms: fulfilled(),
@@ -147,11 +186,10 @@ export const syncAppData = async (options?: {
     const failure = rejected(error);
     useDashboardStore.setState({
       error: message,
-      isLoading: false,
     });
     useDashboardStore.getState().addLog(`Full sync failed: ${message}`, "error");
     if (message.toLowerCase().includes("attendance")) {
-      useAttendanceStore.setState({ error: message, isLoading: false });
+      useAttendanceStore.setState({ error: message });
     }
     return { attendance: failure, lms: failure, notifications: failure };
   }

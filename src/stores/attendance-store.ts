@@ -33,7 +33,12 @@ export const useAttendanceStore = create<
 
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
 
-      fetchAttendance: (options) => {
+      fetchAttendance: async (options) => {
+        if (process.env.EXPO_OS === "web") {
+          const { syncAppData } = await import("@/services/sync/app-sync");
+          await syncAppData({ silent: options?.background || options?.silent });
+          return;
+        }
         if (activeAttendanceFetch) {
           if (!options?.background && !options?.silent) {
             set({ isLoading: true, error: null });

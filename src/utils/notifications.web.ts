@@ -1,6 +1,9 @@
 import { webNotificationIdentifier } from "./portal-notification";
+import { readPushMemory, rememberPush } from "./push-memory";
 import type { NotificationLook } from "@/types";
 import type { NotificationChannelConfig } from "./notifications.types";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const parsePublicKey = (value: unknown): string => {
   if (
@@ -59,6 +62,7 @@ const saveSubscription = async (
     method: "POST",
   });
   if (!response.ok) throw new Error("Could not save the push subscription.");
+  rememberPush({ endpoint: subscription.endpoint, savedAt: Date.now() });
 };
 
 const ensurePushSubscription = async (): Promise<boolean> => {
@@ -66,6 +70,9 @@ const ensurePushSubscription = async (): Promise<boolean> => {
   const registration = await getRegistration();
   const existing = await registration.pushManager.getSubscription();
   if (existing) {
+    const { endpoint, savedAt = 0 } = readPushMemory();
+    // Told again once a week, in case the server dropped it.
+    if (endpoint === existing.endpoint && Date.now() - savedAt < 7 * DAY_MS) return true;
     await saveSubscription(existing);
     return true;
   }
@@ -86,6 +93,7 @@ export const ensureNotificationChannels = async (
 
 export const hasNotificationPermissions = async (): Promise<boolean> => {
   if (!("Notification" in globalThis) || Notification.permission !== "granted") return false;
+  if (readPushMemory().endpoint) return true;
   try {
     const response = await fetch("/api/push/status", { credentials: "same-origin" });
     return response.ok && parseSubscribedStatus(await response.json());
@@ -108,6 +116,10 @@ export const initializeNotifications = async (): Promise<void> => {
   }
 };
 
+/** The page a tap opens. Only pages of this app. */
+const pageOf = (data?: Record<string, unknown>): string =>
+  typeof data?.route === "string" && data.route.startsWith("/") && !data.route.startsWith("//") ? data.route : "/";
+
 export const scheduleDateNotification = async (params: NotificationLook & {
   identifier?: string;
   body: string;
@@ -119,7 +131,7 @@ export const scheduleDateNotification = async (params: NotificationLook & {
   const id = params.identifier ? webNotificationIdentifier(params.identifier) : crypto.randomUUID();
   const date = typeof params.date === "number" ? params.date : params.date.getTime();
   const response = await fetch("/api/push/reminders", {
-    body: JSON.stringify({ body: params.body.slice(0, 500) || " ", date, id, title: params.title.slice(0, 160), url: typeof params.data?.route === "string" && params.data.route.startsWith("/") && !params.data.route.startsWith("//") ? params.data.route : "/" }),
+    body: JSON.stringify({ body: params.body.slice(0, 500) || " ", date, id, title: params.title.slice(0, 160), url: pageOf(params.data) }),
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     method: "POST",
@@ -134,7 +146,18 @@ export const sendImmediateNotification = async (params: NotificationLook & {
   channelId?: string;
   data?: Record<string, unknown>;
   title: string;
-}): Promise<string> => scheduleDateNotification({ ...params, date: Date.now() + 1000 });
+}): Promise<string> => {
+  // The page is open, so the browser shows it without our server.
+  const id = params.identifier ? webNotificationIdentifier(params.identifier) : crypto.randomUUID();
+  await (await getRegistration()).showNotification(params.title, {
+    badge: "/icons/icon-192.png",
+    body: params.body,
+    data: { url: pageOf(params.data) },
+    icon: "/icons/icon-192.png",
+    tag: id,
+  });
+  return id;
+};
 
 export const cancelNotificationRequests = async (
   notificationIds: string[],
@@ -155,9 +178,13 @@ export const cancelAllNotifications = async (): Promise<void> => {
 
 export const requestNotificationPermissionsWithExplanation = requestNotificationPermissions;
 
+/** Null means the reminders this browser remembers still stand. The server is asked once a day. */
 export const getScheduledNotificationIds = async (): Promise<string[] | null> => {
+  if (Date.now() - (readPushMemory().checkedAt ?? 0) < DAY_MS) return null;
   const response = await fetch("/api/push/reminders", { credentials: "same-origin" });
   if (response.status === 404) return null; // Older deployed web backends lack reconciliation.
   if (!response.ok) throw new Error("Could not read scheduled reminders.");
-  return parseStringArray(await response.json());
+  const ids = parseStringArray(await response.json());
+  rememberPush({ checkedAt: Date.now() });
+  return ids;
 };

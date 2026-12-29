@@ -36,15 +36,13 @@ type ApprovalRow = { id: string; state: ApprovalState; message: string | null; a
 
 /**
  * One student as their AI assistants see them, named by roll number. It holds its own login, so signing out of a
- * browser does not cut the assistant off, and it lapses after 30 days without use.
+ * browser does not cut the assistant off, and it lapses after 400 days without use.
  * Anything that changes the student's accounts waits here until the student approves it on the website or in the card.
  */
 export class McpStudent extends UserSession {
   /** Recent answers, in memory only. */
   private readonly recent = new Map<string, { at: number; value: Promise<string> }>();
   private minute: number[] = [];
-  private signingIn: Promise<boolean> | null = null;
-  private signIns = 0;
   private taking: Promise<number> | null = null;
 
   constructor(ctx: DurableObjectState, env: WorkerBindings) {
@@ -64,16 +62,10 @@ export class McpStudent extends UserSession {
 
   async adoptLogin({ attendance, lms }: AssistantLogin): Promise<void> {
     this.setValue("lms", lms);
-    this.setValue("login", { password: lms.password, username: lms.username });
     if (attendance) this.saveAttendanceCredentials(attendance);
-    this.deleteValues("attendance", "lms-refused", "sesskey");
+    this.deleteValues("attendance", "lms-refused", "login", "sesskey");
     this.forget();
     await this.keepAlive();
-  }
-
-  /** Every request extends the 30 days, but writing that down once a day is enough. */
-  protected override async keepAlive(): Promise<void> {
-    if ((this.getValue<number>("expires-at") ?? 0) < Date.now() + 29 * DAY_MS) await super.keepAlive();
   }
 
   /** Counts one portal request, or refuses it. Every assistant's read passes here before anything is sent. */
@@ -135,24 +127,15 @@ export class McpStudent extends UserSession {
   }
 
   override async logout(): Promise<void> {
-    this.deleteValues("login", "lms-refused", "sesskey", "used");
+    this.deleteValues("login", "sesskey", "used");
     this.forget();
     this.ctx.storage.sql.exec("DELETE FROM approvals");
     await super.logout();
   }
 
-  /** Signs in once for every request that found the session ended. */
-  private signIn(): Promise<boolean> {
-    this.signingIn ??= (async () => {
-      const login = this.getValue<{ password: string; username: string }>("login");
-      // Trying a refused password again and again could lock the student's account.
-      if (!login || this.isPaused("lms-refused")) return false;
-      const accepted = await this.loginLms(login.username, login.password);
-      if (accepted) this.signIns += 1;
-      else this.pause("lms-refused");
-      return accepted;
-    })().finally(() => { this.signingIn = null; });
-    return this.signingIn;
+  /** Connections made before the login was kept once hold it separately. */
+  protected override lmsLogin(): { password: string; username: string } | null {
+    return super.lmsLogin() ?? this.getValue<{ password: string; username: string }>("login");
   }
 
   /** One LMS request, signing in again when Moodle has ended the session. */

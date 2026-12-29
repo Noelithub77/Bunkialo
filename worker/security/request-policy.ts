@@ -13,7 +13,8 @@ export const isTrustedBrowserRequest = (request: Request): boolean => {
 
 export const applyApiHeaders = (response: Response): Response => {
   const headers = new Headers(response.headers);
-  headers.set("Cache-Control", "no-store");
+  // Only a route with nothing personal in it says otherwise.
+  if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-store");
   headers.set("Cross-Origin-Resource-Policy", "same-origin");
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "no-referrer");

@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import type { ConnectRequest } from "../../../shared/assistant";
 import { AssistantRows } from "./assistant-rows";
+import { CloudNote } from "./cloud-note";
 import { AssistantPage, Facts, useTheme } from "./assistant-page";
 
 const messageOf = (error: unknown) => error instanceof Error ? error.message : "Something went wrong. Try again.";
@@ -62,6 +63,7 @@ function AllowAssistant({ query }: { query: string }) {
       <View className="w-full gap-2">
         <Button title="Allow" onPress={() => void answer(true)} loading={answering === "allow"} disabled={answering !== null} />
         <Button title="Cancel" variant="ghost" onPress={() => void answer(false)} loading={answering === "cancel"} disabled={answering !== null} />
+        <CloudNote />
       </View>
     </AssistantPage>
   );
