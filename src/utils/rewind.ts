@@ -4,8 +4,8 @@ const FEWEST_CLASSES = 5;
 /** How long the dashboard keeps offering a finished semester. */
 const FRESH_DAYS = 21;
 const DAY = 86_400_000;
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** The attendance the institute asks for, in percent. */
 export const TARGET = 80;
@@ -94,10 +94,9 @@ const minuteOf = (time: string) => {
 };
 
 function tripLabel(from: string, to: string) {
-  const month = (date: string) => monthOf(date).slice(0, 3);
-  if (from === to) return `${Number(to.slice(8))} ${month(to)}`;
-  const start = month(from) === month(to) ? `${Number(from.slice(8))}` : `${Number(from.slice(8))} ${month(from)}`;
-  return `${start} to ${Number(to.slice(8))} ${month(to)}`;
+  if (from === to) return `${Number(to.slice(8))} ${monthOf(to)}`;
+  const start = monthOf(from) === monthOf(to) ? `${Number(from.slice(8))}` : `${Number(from.slice(8))} ${monthOf(from)}`;
+  return `${start} to ${Number(to.slice(8))} ${monthOf(to)}`;
 }
 
 function countBy<T>(items: T[], key: (item: T) => string) {

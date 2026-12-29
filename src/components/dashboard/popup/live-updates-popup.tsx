@@ -42,7 +42,7 @@ export function LiveUpdatesBanner() {
           <Ionicons name="battery-half" size={18} color={Colors.white} />
         </View>
         <View className="items-center pt-9">
-          <Text className="text-[14px] font-medium" style={{ color: "#CFE9DE" }}>Wednesday</Text>
+          <Text className="text-[14px] font-medium" style={{ color: "#CFE9DE" }}>Wed</Text>
           <Text className="text-[68px] font-semibold leading-[78px]" style={{ color: Colors.white, letterSpacing: -2 }}>9:31</Text>
         </View>
         <View className="mx-2.5 mt-8 gap-2.5 rounded-[24px] p-4" style={{ backgroundColor: CARD }}>

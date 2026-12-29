@@ -1,13 +1,4 @@
 const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-const FULL_DAYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-] as const;
 const SHORT_MONTHS = [
   "Jan",
   "Feb",
@@ -70,10 +61,10 @@ export const formatDayMonthYear = (isoDate: string): string => {
   return `${day} ${SHORT_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 };
 
-/** Formats an ISO date string as full weekday name (e.g. "Thursday"). */
-export const formatWeekdayFull = (isoDate: string): string => {
+/** Formats an ISO date string as a weekday (e.g. "Thu"). */
+export const formatWeekday = (isoDate: string): string => {
   const date = parseIsoDateLocal(isoDate);
-  return FULL_DAYS[date.getDay()];
+  return SHORT_DAYS[date.getDay()];
 };
 
 /** Compact relative timestamp (e.g. "5m", "2h", "3d"). */

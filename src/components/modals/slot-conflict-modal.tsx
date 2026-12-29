@@ -380,7 +380,7 @@ export function SlotConflictModal({
                 >
                   {dayFilter === "all"
                     ? "No time clashes"
-                    : `No clashes on ${getDayName(dayFilter, false)}`}
+                    : `No clashes on ${getDayName(dayFilter)}`}
                 </Text>
               </View>
             )}
@@ -394,7 +394,7 @@ export function SlotConflictModal({
                       className="text-[10px] font-semibold"
                       style={{ color: theme.textSecondary }}
                     >
-                      {getDayName(day, false)}
+                      {getDayName(day)}
                     </Text>
                     <View
                       className="flex-1 h-px"
@@ -633,7 +633,7 @@ export function SlotConflictModal({
                       className="text-[8px]"
                       style={{ color: theme.textSecondary }}
                     >
-                      {getDayName(conflict.slot.dayOfWeek, false)} ·{" "}
+                      {getDayName(conflict.slot.dayOfWeek)} ·{" "}
                       {formatTimeDisplay(conflict.slot.startTime)} -{" "}
                       {formatTimeDisplay(conflict.slot.endTime)}
                     </Text>

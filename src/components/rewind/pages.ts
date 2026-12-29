@@ -53,7 +53,7 @@ export function rewindPages(rewind: Rewind): RewindPage[] {
     add("time", timeText(most.minute), `Your most bunked time, ${most.bunks} of ${bunks}`, bedScene(rewind));
     // On a tie, the day with fewer classes was bunked harder.
     const [day] = [...weekdays].sort((a, b) => b.bunks - a.bunks || a.held - b.held);
-    add("weekday", `${day.name}s`, `Your most bunked day, ${plural(day.bunks, "time")}`, hammockScene(day.name.slice(0, 3)));
+    add("weekday", day.name, `Your most bunked day, ${plural(day.bunks, "time")}`, hammockScene(day.name));
   }
   if (bunks) {
     const [most] = [...courses].sort((a, b) => b.bunks - a.bunks || a.held - b.held);

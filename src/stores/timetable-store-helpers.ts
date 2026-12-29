@@ -81,20 +81,9 @@ export const formatTimeDisplay = (time: string): string => {
   return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"}`;
 };
 
-export const getDayName = (day: DayOfWeek, short = true): string => {
-  const names = short
-    ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-    : [
-        "Sunday",
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-      ];
-  return names[day];
-};
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+export const getDayName = (day: DayOfWeek): string => DAY_NAMES[day];
 
 export const getNearbySlots = (
   slots: TimetableSlot[],

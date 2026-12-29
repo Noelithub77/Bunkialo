@@ -44,7 +44,7 @@ test("duty leave is neither a bunk nor attendance", () => {
   const rewind = buildRewind(source([
     course("Networks", [["2026-08-03", "PRESENT"], ["2026-08-04", "DUTY_LEAVE"], ["2026-08-05", "PRESENT"], ["2026-08-06", "PRESENT"], ["2026-08-07", "PRESENT"], ["2026-08-10", "ABSENT"]]),
   ]), odd);
-  expect(rewind).toMatchObject({ percent: 80, bunks: 1, months: [{ percent: 80 }], streak: { count: 5 }, dutyMonths: [{ name: "August", count: 1 }] });
+  expect(rewind).toMatchObject({ percent: 80, bunks: 1, months: [{ percent: 80 }], streak: { count: 5 }, dutyMonths: [{ name: "Aug", count: 1 }] });
   expect(rewind?.days.filter(({ perfect }) => perfect)).toHaveLength(5);
 });
 

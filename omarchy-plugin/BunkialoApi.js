@@ -11,10 +11,6 @@ function formatTime(value) {
     + (hours >= 12 ? " PM" : " AM")
 }
 
-function dayName(day) {
-  return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][Number(day) || 0]
-}
-
 function dayShortName(day) {
   return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][Number(day) || 0]
 }
@@ -202,7 +198,7 @@ function mealWindow(menu, now) {
 function groupByDay(slots) {
   var groups = []
   for (var day = 0; day < 7; day += 1) {
-    groups.push({ day: day, name: dayName(day), shortName: dayShortName(day), slots: sortSlots(slots).filter(function(slot) {
+    groups.push({ day: day, shortName: dayShortName(day), slots: sortSlots(slots).filter(function(slot) {
       return Number(slot.dayOfWeek) === day
     }) })
   }

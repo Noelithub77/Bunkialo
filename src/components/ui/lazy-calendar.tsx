@@ -19,7 +19,7 @@ export function Calendar(props: CalendarProps) {
         </View>
       }
     >
-      <DeferredCalendar {...props} />
+      <DeferredCalendar monthFormat="MMM yyyy" {...props} />
     </Suspense>
   );
 }

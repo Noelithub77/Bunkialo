@@ -506,6 +506,11 @@ debug.scraper("Dashboard refresh triggered", data);
 | "Alert.prompt not found"  | Prefer app `Toast` for notices; use `Alert.alert` only for confirmations |
 | "Index signature missing" | Remove unnecessary type assertions in API args |
 
+## Days and months
+
+- Always show days and months as three letters: Wed, Feb, "Wed 3 Feb". Never show Wednesday or February, in the app, widgets, notifications, watch, web, shared pictures or mockups. "Today" and "Tomorrow" are fine.
+- Use `getDayName` or the helpers in `src/utils/date-format.ts`. The shared `Calendar` in `src/components/ui/lazy-calendar.tsx` already shows short months.
+
 ## UI Feedback Rule
 
 - Prefer the app toast system for non-blocking feedback (copied, saved, error, etc.): wrap the app with `ToastProviderWithViewport` and use `Toast.show(...)` or `useToast()` from `@/components`.
