@@ -13,12 +13,20 @@ import {
 } from "./lms/login-check";
 import { sendReminderPush } from "./push/send-push";
 import { isSealed, loadLoginKey, seal, unseal } from "./security/secret-box";
+import type { ReminderChanges } from "./security/validation";
 import type {
   DesktopCredentials,
   DesktopPairingCode,
   DesktopSyncResult,
 } from "../shared/desktop";
 import { buildDesktopSnapshot } from "./desktop/timetable";
+import {
+  portalAttendanceSchema, portalCourseSessionsSchema, portalTermsSchema,
+} from "../src/services/attendance/attendance-schemas";
+import { leavePageSchema } from "../src/services/attendance/leave-schemas";
+import type { AcademicTermInfo } from "../src/types/academic-calendar";
+import type { RewindSource } from "../src/utils/rewind";
+import { readRewindSource } from "../src/utils/rewind-source";
 
 export type LmsSession = {
   cookies: StoredCookie[];
@@ -61,15 +69,20 @@ export interface FullSyncPayload {
   /** Why attendance is missing although the LMS answered. */
   attendanceError?: string;
   attendance: {
+    leaves?: unknown;
     notifications: unknown;
     sessions: Record<string, unknown>;
     summary: unknown;
     terms: unknown;
   } | null;
+  /** The club calendar as text, when the browser's copy is old. */
+  clubEvents?: string;
   lms: {
     courses: unknown;
     timeline: unknown;
   } | null;
+  /** Reminders still waiting here, so the browser never asks for them separately. */
+  reminderIds?: string[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -518,7 +531,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
     ]);
     // Both portals at once. One that is down does not take the other with it.
     let attendanceError: string | undefined;
-    const attendanceSync = this.syncAttendance().catch((error: unknown) => {
+    const attendanceSync = this.syncAttendance(!desktopCredentials).catch((error: unknown) => {
       attendanceError = error instanceof Error ? error.message : "Attendance could not be loaded.";
       console.error(JSON.stringify({ error: attendanceError, message: "Attendance sync failed" }));
       return null;
@@ -542,7 +555,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
       : null;
 
     const attendance = await attendanceSync;
-    return { attendance, attendanceError, lms: lmsPayload };
+    return { attendance, attendanceError, lms: lmsPayload, reminderIds: this.listScheduledReminderIds() };
   }
 
   async syncDesktop(credentials: DesktopCredentials): Promise<DesktopSyncResult> {
@@ -569,7 +582,8 @@ export class UserSession extends DurableObject<WorkerBindings> {
     };
   }
 
-  private async syncAttendance(): Promise<FullSyncPayload["attendance"]> {
+  /** Reads the attendance portal as this student. Null when it was never connected. */
+  private async attendanceReader(): Promise<((path: string) => Promise<unknown>) | null> {
     let tokens = this.getValue<AttendanceTokens>("attendance");
     if (!tokens) {
       const credentials = this.getAttendanceCredentials();
@@ -581,7 +595,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
       if (!tokens) throw new Error("Attendance authentication returned no tokens.");
     }
 
-    const fetchJson = async (path: string): Promise<unknown> => {
+    return async (path) => {
       const request = (): Promise<Response> => fetchInTime(
         new URL(path, this.env.ATTENDANCE_PORTAL_URL),
         { headers: { Accept: "application/json", Authorization: `Bearer ${tokens?.accessToken ?? ""}` } },
@@ -608,11 +622,33 @@ export class UserSession extends DurableObject<WorkerBindings> {
       }
       return data;
     };
+  }
 
-    const [summary, terms, notifications] = await Promise.all([
+  /** One finished semester for Rewind, read here so the browser needs one request instead of one per course. */
+  async readRewind(term: AcademicTermInfo): Promise<RewindSource | null> {
+    const read = await this.attendanceReader();
+    if (!read) return null;
+    const inTerm = (path: string, termId: string) => read(`${path}?termId=${encodeURIComponent(termId)}`);
+    const source = await readRewindSource(term, {
+      attendance: async (termId) => portalAttendanceSchema.parse(await inTerm("/api/students/me/attendance", termId)),
+      leaves: async () => leavePageSchema.parse(await read("/api/students/me/leaves")),
+      sessions: async (courseId, termId) => portalCourseSessionsSchema.parse(
+        await inTerm(`/api/students/me/courses/${encodeURIComponent(courseId)}/sessions`, termId),
+      ),
+      terms: async () => portalTermsSchema.parse(await read("/api/terms")),
+    });
+    await this.keepAlive();
+    return source;
+  }
+
+  private async syncAttendance(withLeaves: boolean): Promise<FullSyncPayload["attendance"]> {
+    const fetchJson = await this.attendanceReader();
+    if (!fetchJson) return null;
+    const [summary, terms, notifications, leaves] = await Promise.all([
       fetchJson("/api/students/me/attendance"),
       fetchJson("/api/terms").catch(() => null),
       fetchJson("/api/notifications").catch(() => null),
+      withLeaves ? fetchJson("/api/students/me/leaves").catch(() => null) : undefined,
     ]);
     if (!summary) throw new Error("Attendance summary was empty.");
 
@@ -636,9 +672,8 @@ export class UserSession extends DurableObject<WorkerBindings> {
     if (courseIds.length > 0 && sessionResults.every((loaded) => !loaded)) {
       throw new Error("Attendance course sessions could not be loaded.");
     }
-    if (tokens) this.setValue("attendance", tokens);
     await this.keepAlive();
-    return { notifications, sessions, summary, terms };
+    return { leaves, notifications, sessions, summary, terms };
   }
 
   private extractAttendanceCourseIds(value: unknown): string[] {
@@ -775,33 +810,26 @@ export class UserSession extends DurableObject<WorkerBindings> {
     await this.scheduleNextAlarm();
   }
 
-  async scheduleReminder(reminder: {
-    body: string;
-    date: number;
-    id: string;
-    title: string;
-    url?: string;
-  }): Promise<void> {
-    this.ctx.storage.sql.exec(
-      `INSERT INTO reminders (id, title, body, due_at, url, sent_at)
-       VALUES (?, ?, ?, ?, ?, NULL)
-       ON CONFLICT(id) DO UPDATE SET
-         title = excluded.title,
-         body = excluded.body,
-         due_at = excluded.due_at,
-         url = excluded.url,
-         sent_at = reminders.sent_at`,
-      reminder.id,
-      reminder.title,
-      reminder.body,
-      reminder.date,
-      reminder.url ?? "/",
-    );
-    await this.scheduleNextAlarm();
-  }
-
-  async cancelReminder(id: string): Promise<void> {
-    this.ctx.storage.sql.exec("DELETE FROM reminders WHERE id = ?", id);
+  /** Adds and drops reminders in one request. One that was already sent is not sent again. */
+  async changeReminders({ add, remove }: ReminderChanges): Promise<void> {
+    for (const id of remove) this.ctx.storage.sql.exec("DELETE FROM reminders WHERE id = ?", id);
+    for (const reminder of add) {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO reminders (id, title, body, due_at, url, sent_at)
+         VALUES (?, ?, ?, ?, ?, NULL)
+         ON CONFLICT(id) DO UPDATE SET
+           title = excluded.title,
+           body = excluded.body,
+           due_at = excluded.due_at,
+           url = excluded.url,
+           sent_at = reminders.sent_at`,
+        reminder.id,
+        reminder.title,
+        reminder.body,
+        reminder.date,
+        reminder.url ?? "/",
+      );
+    }
     await this.scheduleNextAlarm();
   }
 
@@ -814,7 +842,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
     return this.getValue<PushSubscription>("push") !== null;
   }
 
-  async listScheduledReminderIds(): Promise<string[]> {
+  listScheduledReminderIds(): string[] {
     return this.ctx.storage.sql.exec<{id: string}>("SELECT id FROM reminders WHERE sent_at IS NULL").toArray().map((row) => row.id);
   }
 

@@ -7,6 +7,7 @@ import {
   getAttendanceCredentials,
   saveAttendanceCredentials,
 } from "./secure-auth-storage";
+import { keepEarlySync } from "../sync/early-sync";
 
 export const ATTENDANCE_PORTAL_URL = "https://attendance.iiitkottayam.ac.in";
 
@@ -73,7 +74,8 @@ export const loginToAttendancePortal = async (
       method: "POST",
     });
     if (!response.ok) return failure(response.status);
-    const parsed = parseAuthResponse(await response.json());
+    const answer: unknown = await response.json();
+    const parsed = parseAuthResponse(answer);
     if (!parsed) {
       return {
         status: "failure",
@@ -99,6 +101,7 @@ export const loginToAttendancePortal = async (
       };
     }
     if (!parsed.authenticated) return failure(401);
+    keepEarlySync((answer as { sync?: unknown }).sync);
     if (pendingCredentials) await saveAttendanceCredentials(pendingCredentials);
     pendingCredentials = null;
     return { status: "success", provider: "attendancePortal" };

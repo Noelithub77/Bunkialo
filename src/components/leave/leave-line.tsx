@@ -2,6 +2,7 @@ import { MARK_SIZE, StatusLine, StatusMark } from "@/components/dashboard/status
 import { Colors } from "@/constants/theme";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
+import { useDashboardStore } from "@/stores/dashboard-store";
 import { useLeaveStore } from "@/stores/leave-store";
 import { currentLeaves, dayLabel, requestTrip, reviewProgress, timeLabel } from "@/utils/leave";
 import { router, useFocusEffect } from "expo-router";
@@ -20,6 +21,7 @@ const RADIUS = (SIZE - LINE) / 2;
 const AROUND = 2 * Math.PI * RADIUS;
 /** With no leave on its way, one check now and then finds one sent from the website. */
 const IDLE_MS = 6 * 60 * 60_000;
+const WEB_LIVE_MS = 5 * 60_000;
 
 /** How many of the people who decide have agreed. */
 function AgreedRing({ agreed, of }: { agreed: number; of: number }) {
@@ -50,6 +52,11 @@ export function LeaveLine({ now }: { now: Date }) {
     const check = () => {
       const saved = useLeaveStore.getState();
       const live = currentLeaves(saved.requests, saved.longLeaveDays, Date.now()).length > 0;
+      if (process.env.EXPO_OS === "web") {
+        // Leaves arrive with each sync. One on its way is worth a sync of its own, which the dashboard shares.
+        if (live && Date.now() - (saved.lastSyncAt ?? 0) > WEB_LIVE_MS) void useDashboardStore.getState().fetchDashboard({ silent: true });
+        return;
+      }
       const first = saved.lastSyncAt === null && !saved.failed && useAttendanceStore.getState().lastSyncTime !== null;
       if (live || first || (saved.lastSyncAt !== null && Date.now() - saved.lastSyncAt > IDLE_MS)) void saved.load();
     };

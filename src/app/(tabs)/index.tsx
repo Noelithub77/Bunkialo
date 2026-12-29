@@ -150,7 +150,9 @@ export default function DashboardScreen() {
   }, [popupReady]);
 
   useEffect(() => {
+    // In a browser the club events arrive with the sync.
     if (
+      process.env.EXPO_OS === "web" ||
       !hasHydrated ||
       !academicCalendarFeedHydrated ||
       isOffline ||

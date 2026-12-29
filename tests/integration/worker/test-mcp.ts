@@ -18,14 +18,14 @@ const OUTPUT = path.resolve(".cloudflare/output/v1/workers/default");
 
 let password = "right";
 let ajaxFails = false;
-let portalToken = "a";
+let portalToken = "portal-token-a";
 const count = { ajax: 0, attendance: 0, lmsLogins: 0, refreshes: 0 };
 const fileUrl = "https://lmsug24.iiitkottayam.ac.in/pluginfile.php/9/assignsubmission_file/submission_files/7/old.pdf?forcedownload=1";
 let submitted = false;
 const forumPosts = ["Exam is on Friday"];
 const feedbackGiven: string[] = [];
 const deleted: string[] = [];
-const seen = { leaves: [] as string[], saved: [] as string[], uploads: [] as string[] };
+const seen = { sessionTerms: [] as (string | null)[], leaves: [] as string[], saved: [] as string[], uploads: [] as string[] };
 let lmsSession = "";
 let leaveAnswer: "ok" | "lost" | "lost-but-arrived" = "ok";
 const leaves: Record<string, unknown>[] = [];
@@ -132,6 +132,11 @@ async function portal(request: Request, url: URL) {
     count.attendance += 1;
     return MfResponse.json({ byCourse: [{ code: "ICS311", courseId: "c1", name: "Computer networks", percentage: 80, present: 24, total: 30 }] });
   }
+  if (url.pathname === "/api/terms") return MfResponse.json([{ id: "t1", name: "2026-27 Odd", startDate: "2026-07-20", endDate: "2026-11-30" }]);
+  if (url.pathname.endsWith("/courses/c1/sessions")) {
+    seen.sessionTerms.push(url.searchParams.get("termId"));
+    return MfResponse.json({ courseId: "c1", faculty: [], sessions: [] });
+  }
   if (url.pathname === "/api/students/me/contacts") {
     return MfResponse.json({ facultyAdvisor: { email: "advisor@iiitkottayam.ac.in", name: "Dr. A" }, hod: null, hostel: { code: "M", name: "Manimala" }, wardens: { list: [] } });
   }
@@ -173,6 +178,7 @@ const worker = new Miniflare({
           const url = new URL(request.url);
           if (url.hostname.startsWith("lmsug")) return lms(request, url);
           if (url.hostname === "attendance.example") return portal(request, url);
+          if (url.hostname === "calendar.google.com") return new MfResponse("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:test\r\nEND:VCALENDAR\r\n");
           throw new Error(`Unexpected request to ${url.hostname}`);
         },
         type: "fetcher",
@@ -231,13 +237,24 @@ try {
   assert.equal((await site("/api/auth/lms/login", { body: { password: "wrong", username: ROLL } })).status, 401);
   assert.equal(cookie, "", "a refused sign-in leaves no cookie");
   assert.equal((await site("/api/auth/lms/login", { body: { password: "right", username: ROLL } })).status, 200);
-  assert.equal((await site("/api/attendance/auth", { body: { email: "a@b.in", mode: "password", password: "x" } })).status, 200);
+  const connected = await site("/api/attendance/auth", { body: { email: "a@b.in", mode: "password", password: "x" } });
+  assert.equal(connected.status, 200);
+  const { sync } = connected.json as { sync?: { attendance: { leaves: unknown } | null; clubEvents?: string; lms: unknown } };
+  assert.ok(sync?.lms && sync.attendance?.leaves && sync.clubEvents);
+  assert.ok(!JSON.stringify(connected.json).includes(portalToken), "the portal's token stays on the server");
+  assert.equal((await site("/api/push/reminders", { body: { add: [{ body: "", date: Date.now() + 3_600_000, id: "r1", title: "Due" }], remove: [] } })).status, 204);
+  passed("signing in brings the first sync along");
+  const rewind = await site("/api/rewind?term=odd-2026-27");
+  assert.deepEqual((rewind.json as { courses: { code: string }[] }).courses.map(({ code }) => code), ["ICS311"]);
+  assert.equal(seen.sessionTerms.at(-1), "t1", "the portal answers for an old semester only when it is named");
+  passed("a finished semester is one request");
   // The LMS ends its session. The browser only syncs, and the server signs in again by itself.
   lmsSession = "";
   const logins = count.lmsLogins;
   const synced = await site("/api/sync", { body: {} });
   assert.equal(synced.status, 200);
   assert.ok((synced.json as { attendance: unknown }).attendance);
+  assert.deepEqual((synced.json as { reminderIds: string[] }).reminderIds, ["r1"]);
   assert.equal(count.lmsLogins, logins + 1);
   passed("an ended LMS session is renewed without the student");
   assert.deepEqual((await site(`/api/mcp/connect${query}`)).json, { client: "Test assistant", destination: "assistant.example" });
@@ -304,7 +321,7 @@ try {
   // A new session and a new token, then everything at once.
   await connect();
   lmsSession = "";
-  portalToken = "b";
+  portalToken = "portal-token-b";
   Object.assign(count, { ajax: 0, attendance: 0, lmsLogins: 0, refreshes: 0 });
   await Promise.all([
     ...Array.from({ length: 6 }, () => tool("get_attendance")), tool("get_leaves"), tool("get_notifications"),

@@ -1,5 +1,5 @@
 import { webNotificationIdentifier } from "./portal-notification";
-import { readPushMemory, rememberPush } from "./push-memory";
+import { readPushMemory, rememberPush, takeReminders } from "./push-memory";
 import type { NotificationLook } from "@/types";
 import type { NotificationChannelConfig } from "./notifications.types";
 
@@ -26,13 +26,6 @@ const parseSubscribedStatus = (value: unknown): boolean => {
     return (value as Record<string, unknown>).subscribed as boolean;
   }
   throw new Error("Invalid push status response.");
-};
-
-const parseStringArray = (value: unknown): string[] => {
-  if (Array.isArray(value) && value.every((item) => typeof item === "string")) {
-    return value;
-  }
-  throw new Error("Invalid scheduled reminders response.");
 };
 
 const base64UrlToBytes = (value: string): ArrayBuffer => {
@@ -116,6 +109,32 @@ export const initializeNotifications = async (): Promise<void> => {
   }
 };
 
+type Reminder = { body: string; date: number; id: string; title: string; url: string };
+const BATCH_MS = 300;
+/** Reminders to add, or null to drop one, sent together. */
+let changes = new Map<string, Reminder | null>();
+
+const change = (id: string, reminder: Reminder | null): void => {
+  if (changes.size === 0) setTimeout(sendChanges, BATCH_MS);
+  changes.set(id, reminder);
+};
+
+const sendChanges = (): void => {
+  if (changes.size === 0) return;
+  const entries = [...changes];
+  changes = new Map();
+  // When this fails, the next sync says which reminders the server has, and the missing ones are sent again.
+  void fetch("/api/push/reminders", {
+    body: JSON.stringify({
+      add: entries.flatMap(([, reminder]) => reminder ?? []),
+      remove: entries.flatMap(([id, reminder]) => reminder ? [] : id),
+    }),
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    method: "POST",
+  }).catch((error: unknown) => console.warn("Reminders could not be saved", error));
+};
+
 /** The page a tap opens. Only pages of this app. */
 const pageOf = (data?: Record<string, unknown>): string =>
   typeof data?.route === "string" && data.route.startsWith("/") && !data.route.startsWith("//") ? data.route : "/";
@@ -130,13 +149,7 @@ export const scheduleDateNotification = async (params: NotificationLook & {
 }): Promise<string> => {
   const id = params.identifier ? webNotificationIdentifier(params.identifier) : crypto.randomUUID();
   const date = typeof params.date === "number" ? params.date : params.date.getTime();
-  const response = await fetch("/api/push/reminders", {
-    body: JSON.stringify({ body: params.body.slice(0, 500) || " ", date, id, title: params.title.slice(0, 160), url: pageOf(params.data) }),
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    method: "POST",
-  });
-  if (!response.ok) throw new Error("Could not schedule the web reminder.");
+  change(id, { body: params.body.slice(0, 500) || " ", date, id, title: params.title.slice(0, 160), url: pageOf(params.data) });
   return id;
 };
 
@@ -162,29 +175,15 @@ export const sendImmediateNotification = async (params: NotificationLook & {
 export const cancelNotificationRequests = async (
   notificationIds: string[],
 ): Promise<void> => {
-  await Promise.all(
-    notificationIds.map((id) =>
-      fetch(`/api/push/reminders/${encodeURIComponent(id)}`, {
-        credentials: "same-origin",
-        method: "DELETE",
-      }),
-    ),
-  );
+  for (const id of notificationIds) change(id, null);
 };
 
 export const cancelAllNotifications = async (): Promise<void> => {
+  changes.clear();
   await fetch("/api/push/reminders", { credentials: "same-origin", method: "DELETE" });
 };
 
 export const requestNotificationPermissionsWithExplanation = requestNotificationPermissions;
 
-/** Null means the reminders this browser remembers still stand. The server is asked once a day. */
-export const getScheduledNotificationIds = async (): Promise<string[] | null> => {
-  if (Date.now() - (readPushMemory().checkedAt ?? 0) < DAY_MS) return null;
-  const response = await fetch("/api/push/reminders", { credentials: "same-origin" });
-  if (response.status === 404) return null; // Older deployed web backends lack reconciliation.
-  if (!response.ok) throw new Error("Could not read scheduled reminders.");
-  const ids = parseStringArray(await response.json());
-  rememberPush({ checkedAt: Date.now() });
-  return ids;
-};
+/** What the last sync said is waiting on the server. Null means the reminders this browser remembers still stand. */
+export const getScheduledNotificationIds = async (): Promise<string[] | null> => takeReminders();

@@ -515,7 +515,10 @@ Everything that talks to the campus FortiGate lives in Kotlin, in `modules/wifix
 - `worker/session-object.ts` holds one browser's logins. Passwords, cookies and tokens are encrypted by `setValue` with `LOGIN_KEY` from Cloudflare Secrets Store (`worker/security/secret-box.ts`). Add a new secret value to `SECRETS`. Replacing the key makes every saved login unreadable.
 - For `pnpm run worker:dev`, create the key once: `pnpm exec cf secrets-store secrets create <store-id> --local`, with the store and name from `cloudflare.config.ts` and 32 random bytes in base64.
 - A student signs in once. The server signs in again when a portal ends its session (`openLms`, `signIn`), so the web app never asks whether a session is valid. Browser sessions and assistants last 400 days after the last use.
-- Each request to `/api/*` is billed twice, for the Worker and for the Durable Object. `/api/sync` brings deadlines, attendance and notices in one request; on the web `fetchDashboard` and `fetchAttendance` both use it. Opening the app again within 5 minutes sends nothing.
+- Each request to `/api/*` is billed twice, for the Worker and for the Durable Object. What the server reads from the portals inside one request adds nothing, so put new data into `/api/sync` instead of a new path. It brings deadlines, attendance, notices, leaves and the waiting reminder IDs, and the club events when the browser's copy is six hours old.
+- Signing in is 2 requests: the attendance answer carries the first sync (`early-sync.ts`). Opening the app is 1, and none within 5 minutes. Rewind adds one after a semester (`/api/rewind`). New or dropped reminders go out together in one request.
+- `/` runs the Worker to choose between the landing page and the app. Once a student is signed in, the service worker opens the app from `/login`, a free file (`app-shell.web.ts`).
+- The server signs in to the college only while it answers the student or their assistant, never on a timer.
 - The server never checks for notices by itself. The web app gets them with a sync and shows them itself. Only a reminder that is due wakes the server. `push-memory.ts` keeps the browser from repeating what the server knows.
 
 ## Background Tasks & Notifications

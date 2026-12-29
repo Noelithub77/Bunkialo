@@ -26,9 +26,9 @@ export const pushSubscriptionSchema = z.object({
   }),
 });
 
-export const reminderIdSchema = z.string().min(1).max(160).regex(/^[a-zA-Z0-9_-]+$/);
+const reminderIdSchema = z.string().min(1).max(160).regex(/^[a-zA-Z0-9_-]+$/);
 
-export const pushReminderSchema = z.object({
+const pushReminderSchema = z.object({
   body: z.string().max(500),
   date: z.number().int().positive(),
   id: reminderIdSchema,
@@ -36,6 +36,12 @@ export const pushReminderSchema = z.object({
   url: z.string().startsWith("/").max(2048).optional(),
 });
 
+/** Every reminder a sync adds or drops, in one request. */
+export const reminderChangesSchema = z.object({
+  add: z.array(pushReminderSchema).max(200),
+  remove: z.array(reminderIdSchema).max(400),
+});
+export type ReminderChanges = z.infer<typeof reminderChangesSchema>;
 
 export const readJson = async (
   request: Request,

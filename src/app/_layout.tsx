@@ -7,6 +7,7 @@ import "@/background";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuthStore } from "@/stores/auth-store";
+import { rememberSignedIn } from "@/utils/app-shell";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { ToastProviderWithViewport } from "@/components/shared/ui/molecules/toast";
 import { Portal, PortalProvider } from "@/components/ui/portal";
@@ -142,6 +143,10 @@ export default function RootLayout() {
       // The app remains usable if the PWA worker is unavailable.
     });
   }, []);
+
+  useEffect(() => {
+    if (!isCheckingAuth) void rememberSignedIn(isLoggedIn).catch(() => undefined);
+  }, [isCheckingAuth, isLoggedIn]);
 
   useEffect(() => {
     if (!isCheckingAuth) {

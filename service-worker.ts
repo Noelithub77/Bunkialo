@@ -26,6 +26,8 @@ if (!isBunkialoServiceWorker(runtime)) {
 const serviceWorker = runtime;
 
 const APP_CACHE = "bunkialo-app-v2";
+/** The app keeps `/signed-in` here while a student is signed in. Same name in src/utils/app-shell.web.ts. */
+const STATE_CACHE = "bunkialo-state";
 // `/` can be the landing page, so offline visits open the app from its own address.
 const APP_SHELL = "/login";
 const manifestUrls = [APP_SHELL, ...serviceWorker.__WB_MANIFEST.map((entry) => entry.url)];
@@ -45,7 +47,7 @@ serviceWorker.addEventListener("activate", (event: ExtendableEvent) => {
         .then((keys) =>
           Promise.all(
             keys
-              .filter((key) => key !== APP_CACHE)
+              .filter((key) => key !== APP_CACHE && key !== STATE_CACHE)
               .map((key) => caches.delete(key)),
           ),
         ),
@@ -64,8 +66,12 @@ serviceWorker.addEventListener("fetch", (event: FetchEvent) => {
     return;
   }
 
+  // `/` asks our server which page to show. A signed-in student gets the app, from its free address.
+  const load = event.request.mode === "navigate" && url.pathname === "/"
+    ? caches.match("/signed-in", { cacheName: STATE_CACHE }).then((signedIn) => fetch(signedIn ? APP_SHELL : event.request))
+    : fetch(event.request);
   event.respondWith(
-    fetch(event.request).catch(async () => {
+    load.catch(async () => {
       const cached = await caches.match(event.request);
       if (cached) return cached;
       if (event.request.mode === "navigate") {

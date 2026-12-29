@@ -6,30 +6,37 @@ import {
 } from "@/services/attendance/attendance-sync";
 import { syncPortalNotificationsFromPage } from "@/services/attendance/portal-notification-sync";
 import { portalNotificationsSchema } from "@/services/attendance/attendance-schemas";
-import { checkAttendanceSession } from "@/services/auth/attendance-auth";
+import { loginToAttendancePortal } from "@/services/auth/attendance-auth";
 import { getAttendanceCredentials } from "@/services/auth/secure-auth-storage";
 import { refreshAuthSession } from "@/services/auth/lms-auth";
+import { leavePageSchema } from "@/services/attendance/leave-schemas";
 import { parseCoursesPayload } from "@/services/lms-courses";
+import { takeEarlySync } from "./early-sync";
 import { useAuthStore } from "@/stores/auth-store";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useAcademicCalendarFeedStore } from "@/stores/academic-calendar-feed-store";
+import { useLeaveStore } from "@/stores/leave-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { CourseAttendance, PortalNotificationPage } from "@/types";
 import { getErrorMessage } from "@/utils/error-details";
+import { rememberReminders } from "@/utils/push-memory";
 
 interface FullSyncPayload {
   attendanceError?: string;
   attendance: {
+    leaves?: unknown;
     notifications: unknown;
     sessions: Record<string, unknown>;
     summary: unknown;
     terms: unknown;
   } | null;
+  clubEvents?: string;
   lms: {
     courses: unknown;
     timeline: unknown;
   } | null;
+  reminderIds?: string[];
 }
 
 const isFullSyncPayload = (value: unknown): value is FullSyncPayload => {
@@ -38,26 +45,45 @@ const isFullSyncPayload = (value: unknown): value is FullSyncPayload => {
   return "lms" in payload && "attendance" in payload;
 };
 
-const postSync = () => fetch("/api/sync", {
-  credentials: "same-origin",
-  headers: { Accept: "application/json" },
-  method: "POST",
-});
+const CLUB_EVENTS_STALE_MS = 6 * 60 * 60 * 1000;
+
+const postSync = () => {
+  const { lastFetchedAt } = useAcademicCalendarFeedStore.getState();
+  const clubEventsAreOld = Date.now() - (lastFetchedAt ?? 0) > CLUB_EVENTS_STALE_MS;
+  return fetch(`/api/sync${clubEventsAreOld ? "?club=1" : ""}`, {
+    credentials: "same-origin",
+    headers: { Accept: "application/json" },
+    method: "POST",
+  });
+};
+
+/** Connects attendance again with the login saved in this browser. The answer brings a whole sync. */
+const reconnectAttendance = async (): Promise<boolean> => {
+  const credentials = await getAttendanceCredentials();
+  if (!credentials) return false;
+  const { status } = await loginToAttendancePortal({ mode: "password", provider: "attendancePortal", ...credentials });
+  return status === "success";
+};
 
 const requestFullSync = async (): Promise<FullSyncPayload> => {
+  const early = takeEarlySync();
+  if (isFullSyncPayload(early)) return early;
   let response = await postSync();
   if (response.status === 401) {
     if (!(await refreshAuthSession())) {
       useAuthStore.setState({ isLoggedIn: false, username: null });
       throw new Error("Sign in again.");
     }
-    await checkAttendanceSession();
+    await reconnectAttendance();
+    const synced = takeEarlySync();
+    if (isFullSyncPayload(synced)) return synced;
     response = await postSync();
   }
   let payload: unknown = await response.json().catch(() => null);
   // The server lost the attendance login, for example after a new LMS sign-in.
-  if (response.ok && isFullSyncPayload(payload) && !payload.attendance && !payload.attendanceError &&
-    await getAttendanceCredentials() && await checkAttendanceSession()) {
+  if (response.ok && isFullSyncPayload(payload) && !payload.attendance && !payload.attendanceError && await reconnectAttendance()) {
+    const synced = takeEarlySync();
+    if (isFullSyncPayload(synced)) return synced;
     response = await postSync();
     payload = await response.json().catch(() => null);
   }
@@ -71,6 +97,26 @@ const requestFullSync = async (): Promise<FullSyncPayload> => {
   }
   if (!isFullSyncPayload(payload)) throw new Error("Invalid full sync response");
   return payload;
+};
+
+/** Club events and leaves are extras: one that cannot be read leaves the saved copy and the rest of the sync alone. */
+const keepExtras = async ({ attendance, clubEvents }: FullSyncPayload, askedAt: number): Promise<void> => {
+  try {
+    if (clubEvents) {
+      const { parseGoogleCalendarFeed } = await import("@/services/academic-calendar-feed");
+      useAcademicCalendarFeedStore.setState({ error: null, googleEvents: parseGoogleCalendarFeed(clubEvents), lastFetchedAt: Date.now() });
+    }
+  } catch (error) {
+    console.warn("Club events could not be read", error);
+  }
+  try {
+    // A leave sent while the sync ran is newer than this answer.
+    if (attendance?.leaves && (useLeaveStore.getState().lastSyncAt ?? 0) < askedAt) {
+      useLeaveStore.setState({ ...leavePageSchema.parse(attendance.leaves), failed: false, lastSyncAt: Date.now() });
+    }
+  } catch (error) {
+    console.warn("Leaves could not be read", error);
+  }
 };
 
 const fulfilled = (): PromiseSettledResult<unknown> => ({
@@ -110,8 +156,11 @@ export const syncAppData = (options?: SyncOptions): Promise<AppSyncResult> => {
 const runSync = async (options?: SyncOptions): Promise<AppSyncResult> => {
   const source = options?.source ?? "foreground";
   try {
+    const askedAt = Date.now();
     const payload = await requestFullSync();
     if (!payload.lms) throw new Error("Could not restore LMS session");
+    await keepExtras(payload, askedAt);
+    if (payload.reminderIds) rememberReminders(payload.reminderIds);
 
     const { overdue, upcoming } = parseDashboardPayload(payload.lms.timeline);
     const settings = useSettingsStore.getState();

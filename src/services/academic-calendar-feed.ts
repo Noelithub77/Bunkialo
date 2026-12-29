@@ -53,15 +53,11 @@ type EventOccurrence = {
 };
 
 const fetchCalendarResponse = async (): Promise<CalendarFetchResponse> => {
-  const url =
-    process.env.EXPO_OS === "web"
-      ? "/api/academic-calendar/club-events"
-      : GOOGLE_CALENDAR_ICS_URL;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 15_000);
 
   try {
-    const response = await fetch(url, {
+    const response = await fetch(GOOGLE_CALENDAR_ICS_URL, {
       headers: { Accept: "text/calendar" },
       signal: controller.signal,
     });

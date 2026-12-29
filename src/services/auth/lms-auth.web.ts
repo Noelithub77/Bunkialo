@@ -1,6 +1,7 @@
 import type { Credentials } from "@/types";
 import { forgetPush } from "@/utils/push-memory";
 import { getBaseUrl } from "../baseurl";
+import { keepEarlySync } from "../sync/early-sync";
 import { offerWebCredential, preventAutomaticWebSignIn } from "./web-password-manager.web";
 
 let username: string | null = null;
@@ -80,6 +81,7 @@ export const login = async (
   if (response.status === 401) return false;
   if (!response.ok) throw new Error("The LMS is unavailable right now.");
   forgetPush();
+  keepEarlySync(null);
   username = nextUsername;
   await saveCredentials(nextUsername, password);
   return true;
@@ -105,6 +107,7 @@ export const logout = async (clearSavedCredentials = true): Promise<void> => {
     method: "POST",
   });
   forgetPush();
+  keepEarlySync(null);
   if (clearSavedCredentials) await clearCredentials();
 };
 

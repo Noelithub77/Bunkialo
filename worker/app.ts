@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { DesktopCredentials, DesktopPairingCode } from "../shared/desktop";
+import { ACADEMIC_TERMS } from "../src/data/acad-cal";
 import type { WorkerBindings } from "./bindings";
 import { assistantRoutes } from "./mcp/routes";
 import type { DesktopDirectory } from "./desktop/desktop-directory";
@@ -14,10 +15,9 @@ import {
 import {
   attendanceLoginSchema,
   lmsLoginSchema,
-  pushReminderSchema,
   pushSubscriptionSchema,
   readJson,
-  reminderIdSchema,
+  reminderChangesSchema,
 } from "./security/validation";
 
 type AppEnv = {
@@ -31,7 +31,7 @@ type AppEnv = {
 };
 
 const SESSION_COOKIE = "__Host-bunkialo-session";
-const PUBLIC_PATHS = new Set(["/api/health", "/api/academic-calendar/club-events", "/api/push/key"]);
+const PUBLIC_PATHS = new Set(["/api/health", "/api/push/key"]);
 const SIGN_IN_PATHS = new Set(["/api/auth/lms/login", "/api/attendance/auth"]);
 const GOOGLE_CALENDAR_ICS_URL =
   "https://calendar.google.com/calendar/ical/c_6924fc2085f9177ac3c9719e1db5188a11bb7461cae26d03757a1db670a649ae%40group.calendar.google.com/public/basic.ics";
@@ -109,21 +109,34 @@ app.get("/api/health", (context) =>
   context.json({ ok: true, service: "bunkialo" }),
 );
 
-app.get("/api/academic-calendar/club-events", async (context) => {
-  const response = await fetch(GOOGLE_CALENDAR_ICS_URL, {
-    headers: { Accept: "text/calendar" },
-  });
-  if (!response.ok) {
-    return context.json(
-      { error: `Google Calendar feed failed (${response.status}).` },
-      502,
-    );
+/** The club calendar, kept at Cloudflare for six hours for everyone. A sync goes on without it. */
+const readClubEvents = async (): Promise<string | undefined> => {
+  try {
+    const response = await fetch(GOOGLE_CALENDAR_ICS_URL, {
+      cf: { cacheEverything: true, cacheTtl: 6 * 60 * 60 },
+      headers: { Accept: "text/calendar" },
+      signal: AbortSignal.timeout(8_000),
+    });
+    return response.ok ? await response.text() : undefined;
+  } catch {
+    return undefined;
   }
-  return new Response(await response.text(), {
-    headers: { "Cache-Control": "public, max-age=21600", "Content-Type": "text/calendar; charset=utf-8" },
-    status: 200,
-  });
-});
+};
+
+const syncEverything = async (session: DurableObjectStub<UserSession>, withClubEvents: boolean): Promise<FullSyncPayload> => {
+  const [payload, clubEvents] = await Promise.all([
+    session.syncAll() as Promise<FullSyncPayload>,
+    withClubEvents ? readClubEvents() : undefined,
+  ]);
+  return { ...payload, clubEvents };
+};
+
+/** The first sync travels with the sign-in's own answer. When it is slow, the app asks for it as usual. */
+const firstSync = async (session: DurableObjectStub<UserSession>): Promise<FullSyncPayload | undefined> => {
+  const sync = syncEverything(session, true).catch(() => undefined);
+  const payload = await Promise.race([sync, new Promise<undefined>((resolve) => { setTimeout(() => resolve(undefined), 12_000); })]);
+  return payload?.lms ? payload : undefined;
+};
 
 app.post("/api/auth/lms/login", async (context) => {
   const request = lmsLoginSchema.safeParse(await readJson(context.req.raw));
@@ -184,7 +197,7 @@ app.get("/api/desktop/snapshot", async (context) => {
 
 app.post("/api/sync", async (context) => {
   try {
-    const payload: FullSyncPayload = await context.var.session.syncAll();
+    const payload = await syncEverything(context.var.session, context.req.query("club") === "1");
     if (!payload.lms) {
       return context.json({ error: "LMS session is missing or expired." }, 401);
     }
@@ -277,7 +290,18 @@ app.post("/api/attendance/auth", async (context) => {
   const authenticated =
     typeof record.access === "string" ||
     typeof record.accessToken === "string";
-  return Response.json({ ...safeData, authenticated }, { status: response.status });
+  return Response.json({
+    ...safeData,
+    authenticated,
+    sync: authenticated && response.ok ? await firstSync(context.var.session) : undefined,
+  }, { status: response.status });
+});
+
+app.get("/api/rewind", async (context) => {
+  const term = ACADEMIC_TERMS.find(({ id }) => id === context.req.query("term"));
+  if (!term) return context.json({ error: "Unknown semester." }, 400);
+  const source = await context.var.session.readRewind(term);
+  return source ? context.json(source) : context.json({ error: "Attendance is not connected." }, 401);
 });
 
 app.all("/api/attendance/*", async (context) => {
@@ -320,19 +344,10 @@ app.delete("/api/push/subscription", async (context) => {
   return context.body(null, 204);
 });
 
-app.get("/api/push/reminders", async (context) => context.json(await context.var.session.listScheduledReminderIds()));
-
 app.post("/api/push/reminders", async (context) => {
-  const value = pushReminderSchema.safeParse(await readJson(context.req.raw));
-  if (!value.success) return context.json({ error: "Invalid reminder." }, 400);
-  await context.var.session.scheduleReminder(value.data);
-  return context.body(null, 204);
-});
-
-app.delete("/api/push/reminders/:id", async (context) => {
-  const id = reminderIdSchema.safeParse(context.req.param("id"));
-  if (!id.success) return context.json({ error: "Invalid reminder ID." }, 400);
-  await context.var.session.cancelReminder(id.data);
+  const value = reminderChangesSchema.safeParse(await readJson(context.req.raw, 256 * 1024));
+  if (!value.success) return context.json({ error: "Invalid reminders." }, 400);
+  await context.var.session.changeReminders(value.data);
   return context.body(null, 204);
 });
 

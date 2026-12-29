@@ -146,12 +146,15 @@ export default function LoginScreen() {
       if (result.status === "success") {
         const attendanceCredentials = await getAttendanceCredentials();
         if (attendanceCredentials) {
-          void checkAttendanceSession().catch((error: unknown) => {
-            console.error(
-              "Could not verify the saved attendance session.",
-              error,
-            );
-          });
+          // In a browser the first sync signs in to attendance itself.
+          if (process.env.EXPO_OS !== "web") {
+            void checkAttendanceSession().catch((error: unknown) => {
+              console.error(
+                "Could not verify the saved attendance session.",
+                error,
+              );
+            });
+          }
           completeLogin(rollNumber.trim());
           return;
         }

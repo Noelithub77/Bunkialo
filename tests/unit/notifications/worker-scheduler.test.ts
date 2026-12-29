@@ -33,17 +33,22 @@ beforeEach(async () => {
 afterEach(()=>{nowMock.mockRestore();fetchMock.mockRestore();database.close();});
 describe("web reminder alarms",()=>{
  test("no notice checks run by themselves; the object sleeps until a reminder is due",async()=>{
-   await session.scheduleReminder({id:"deadline",title:"Assignment",body:"",date:clock+3*3600000});
+   await session.changeReminders({add:[{id:"deadline",title:"Assignment",body:"",date:clock+3*3600000}],remove:[]});
    expect(alarmAt).toBe(clock+3*3600000);
    clock=alarmAt??0;await session.alarm();
    expect(fetchMock).not.toHaveBeenCalled();expect(pushes).toEqual(["deadline"]);expect(alarmAt).toBeGreaterThan(clock+300*86400000);
  });
  test("an empty early alarm preserves login and future calendar reminders",async()=>{
-   await session.scheduleReminder({id:"calendar-fixture",title:"Club event",body:"Starts in 30 min",date:clock+3600000,url:"/acad-cal"});
-   clock+=1000;await session.alarm();expect(rowCount("reminders")).toBe(1);expect(await session.listScheduledReminderIds()).toEqual(["calendar-fixture"]);
+   await session.changeReminders({add:[{id:"calendar-fixture",title:"Club event",body:"Starts in 30 min",date:clock+3600000,url:"/acad-cal"}],remove:[]});
+   clock+=1000;await session.alarm();expect(rowCount("reminders")).toBe(1);expect(session.listScheduledReminderIds()).toEqual(["calendar-fixture"]);
  });
  test("logout removes subscriptions and credentials, then stops all alarms",async()=>{await session.logout();expect(await session.hasPushSubscription()).toBe(false);expect(rowCount("session_values")).toBe(0);expect(alarmAt).toBeNull();});
- test("stable reminder IDs retain delivered receipts across retries",async()=>{await session.scheduleReminder({id:"stable",title:"Event",body:"",date:clock});await session.alarm();expect(pushes).toEqual(["stable"]);await session.scheduleReminder({id:"stable",title:"Event",body:"",date:clock});await session.alarm();expect(pushes).toEqual(["stable"]);});
+ test("stable reminder IDs retain delivered receipts across retries",async()=>{await session.changeReminders({add:[{id:"stable",title:"Event",body:"",date:clock}],remove:[]});await session.alarm();expect(pushes).toEqual(["stable"]);await session.changeReminders({add:[{id:"stable",title:"Event",body:"",date:clock}],remove:[]});await session.alarm();expect(pushes).toEqual(["stable"]);});
+ test("a sync's batch drops and adds reminders at once and wakes for the earliest one left",async()=>{
+   await session.changeReminders({add:[{id:"old",title:"Moved",body:"",date:clock+3600000}],remove:[]});
+   await session.changeReminders({add:[{id:"late",title:"B",body:"",date:clock+9*3600000},{id:"soon",title:"A",body:"",date:clock+5*3600000}],remove:["old"]});
+   expect([...session.listScheduledReminderIds()].sort()).toEqual(["late","soon"]);expect(alarmAt).toBe(clock+5*3600000);
+ });
  test("logins saved in plain text before are locked when the object wakes, and still work",async()=>{
    seed("attendance-credentials",{email:"a@b.c",password:"plain-secret"});
    let ready=Promise.resolve();
