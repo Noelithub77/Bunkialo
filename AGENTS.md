@@ -444,7 +444,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 6. The router decodes a query twice. Take an assistant's request from `window.location.search`, never from route params.
 7. `serverInfo.icons` announces `/icons/icon-192.png`. Keep `/icons/*` readable from other sites in `public/_headers`, or assistants cannot show the logo.
 8. Settings and `/connect` show the same rows (`assistant-rows.tsx`): Add, or Connected with Disconnect. Claude opens with everything filled in. ChatGPT has no such link, so `chatgpt-steps.tsx` shows what to press, copies the address and opens its Plugins page in the browser. It needs ChatGPT Plus. Its labels are ChatGPT's own, so check them when that page changes.
-   The Android app has no session on the website. It signs `/api/app/connections` with the LMS password (`shared/app-signature.ts`), and the Worker checks that against the login it keeps for a connected student (`app-routes.ts`). Never send the password itself, and answer every refusal the same way.
+   The Android app never sends anything to our server about the student, so its rows only offer to add, and "Connected assistants" opens the website.
    Mark each tool that only reads with `READ`, so chat apps can run it without asking. A server cannot switch that on for the student.
 9. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
 

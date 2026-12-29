@@ -62,7 +62,6 @@ A browser cannot talk to the college portals directly, so the web app uses Bunki
 - **Why**: to sign in again when a portal ends your session, and to check for new notices
 - **How long**: until you sign out, or 30 days after your last use
 - **AI assistants**: when you allow an assistant such as Claude or ChatGPT, the server keeps a separate copy of the same logins for it. It is deleted when you disconnect your last assistant, or 30 days after its last use. The assistant never receives your passwords
-- **Connected assistants in the Android app**: opening Settings sends your LMS username and a signature made with your password, so the server can show what you connected. Your password is not sent, and nothing is saved if you have no assistant
 - **Your approval**: an assistant can read your data. It cannot submit or remove work, send or withdraw a leave, post in a forum or give course feedback until you confirm that request, in Bunkialo's card inside the assistant or on Bunkialo's website. Leaves are confirmed on the website only
 
 ## 5. Data Sharing and Disclosure

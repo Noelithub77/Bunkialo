@@ -47,7 +47,6 @@
     "@expo/ui": "~58.2.0",
     "@expo/vector-icons": "^15.1.1",
     "@modelcontextprotocol/server": "^2.6.0",
-    "@noble/hashes": "^2.5.1",
     "@pushforge/builder": "^2.0.5",
     "@react-navigation/bottom-tabs": "^7.23.0",
     "@react-navigation/elements": "^2.9.48",

@@ -3,11 +3,10 @@
  * Build first: `pnpm run web:build && pnpm exec cf build`. Add `--serve` to keep it running for a browser.
  */
 import assert from "node:assert/strict";
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { signedText } from "../../../shared/app-signature";
 
 const require = createRequire(import.meta.url);
 const { Miniflare, Response: MfResponse } = createRequire(require.resolve("wrangler/package.json"))("miniflare");
@@ -448,27 +447,6 @@ try {
 
   const connections = (await site("/api/mcp/connections")).json as { client: string; id: string }[];
   assert.deepEqual(connections.map(({ client }) => client), ["Test assistant"]);
-
-  // The Android app has no cookie. It signs with the password instead.
-  const phone = (signer: { at?: number; method?: string; password?: string; roll?: string; signedMethod?: string } = {}, path = "/api/app/connections") => {
-    const { at = Date.now(), method = "GET", password: secret = "right", roll = ROLL.toLowerCase(), signedMethod = method } = signer;
-    const signature = createHmac("sha256", secret).update(signedText(signedMethod, path, roll, at)).digest("hex");
-    return fetch(`${ORIGIN}${path}`, { headers: { Authorization: `Bunkialo ${roll}:${at}:${signature}` }, method });
-  };
-  assert.deepEqual(await (await phone()).json(), connections, "the phone sees what the website sees");
-  assert.equal((await phone({ at: Date.now() - 6 * 60_000 })).status, 401, "an old signature");
-  assert.equal((await phone({ method: "DELETE", signedMethod: "GET" }, `/api/app/connections/${encodeURIComponent(connections[0].id)}`)).status, 401, "a signature for another action");
-  assert.equal((await phone()).status, 401, "a wrong signature makes the next try wait");
-  await connect();
-  const strangers = [await phone({ password: "guess" }), await phone({ roll: "2024bcs0099" })];
-  assert.deepEqual(await strangers[0].json(), await strangers[1].json(), "a wrong password looks like a student without assistants");
-  await connect();
-  const [renewed] = await (await phone()).json() as { id: string }[];
-  assert.equal((await phone({ method: "DELETE" }, `/api/app/connections/${encodeURIComponent(renewed.id)}`)).status, 204);
-  assert.equal((await rpc("tools/list", {})).status, 401);
-  passed("the phone sees and removes connections without a session, and nobody else can");
-  await connect();
-  connections.splice(0, 1, ...(await site("/api/mcp/connections")).json as typeof connections);
   assert.equal((await site(`/api/mcp/connections/${encodeURIComponent(connections[0].id)}`, { method: "DELETE" })).status, 204);
   assert.equal((await rpc("tools/list", {})).status, 401);
   passed("disconnecting works at once");

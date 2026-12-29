@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { DesktopCredentials, DesktopPairingCode } from "../shared/desktop";
 import type { WorkerBindings } from "./bindings";
-import { appRoutes } from "./mcp/app-routes";
 import { assistantRoutes } from "./mcp/routes";
 import type { DesktopDirectory } from "./desktop/desktop-directory";
 import { UserSession, type FullSyncPayload } from "./session-object";
@@ -71,9 +70,6 @@ const desktopDirectory = (
 ): DurableObjectStub<DesktopDirectory> => env.DESKTOP_DIRECTORY.getByName(key.slice(0, 2));
 
 const app = new Hono<AppEnv>();
-
-// Before the session check below, because the Android app has no session here.
-app.route("/api/app", appRoutes);
 
 app.use("/api/*", async (context, next) => {
   const desktopCredentials = parseDesktopCredentials(context.req.raw);

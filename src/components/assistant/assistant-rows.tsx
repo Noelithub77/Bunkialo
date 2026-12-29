@@ -1,7 +1,7 @@
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Text } from "@/components/ui/text";
 import { Colors } from "@/constants/theme";
-import { disconnect } from "@/services/assistant-connections";
+import { disconnect } from "@/services/assistant";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Fragment, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
