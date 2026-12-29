@@ -42,10 +42,10 @@ export function MealCarouselCard({ meal, minute, focused, expanded, onPress }: {
     >
       <RiseCard
         color={photo ? null : MEAL_COLORS[meal.type]}
+        photo={photo ? <DishGlass photo={photo} /> : null}
         outline={serving ? Colors.status.success : undefined}
         className="min-h-[174px] p-4"
       >
-      {photo ? <DishGlass photo={photo} /> : null}
       <View className="flex-row items-center gap-1.5">
         {serving ? <View className="h-2 w-2 rounded-full" style={{ backgroundColor: Colors.status.success }} /> : null}
         <Text className="flex-1 text-[13px] font-medium" numberOfLines={1} style={{ color: quiet, opacity: photo ? 0.8 : 1 }}>

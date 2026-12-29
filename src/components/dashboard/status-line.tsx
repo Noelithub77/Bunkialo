@@ -20,7 +20,7 @@ export interface StatusAction {
   /** What a screen reader says, when the label is too short on its own. */
   hint?: string;
   icon?: IconName;
-  /** An outline, for something the student rarely needs. */
+  /** Softer than the accent, for something the student rarely needs. */
   quiet?: boolean;
   onPress: () => void;
 }
@@ -36,14 +36,15 @@ export function StatusLine({ mark, title, detail, opens, busy = false, action, o
   action?: StatusAction | null;
   onPress: () => void;
 }) {
-  const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
+  const dark = useColorScheme() === "dark";
+  const theme = dark ? Colors.dark : Colors.light;
   const button = busy ? null : action;
   const ink = button?.quiet ? theme.text : Colors.dark.onAmber;
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={`${title}, ${detail}`} accessibilityHint={`Opens ${opens}`} onPress={onPress}
-      className="flex-row items-center gap-3 rounded-[28px] border py-2 pl-2.5 active:opacity-80"
-      style={{ borderColor: theme.border, backgroundColor: theme.background, paddingRight: button ? 8 : 16 }}
+      className="flex-row items-center gap-3 rounded-[28px] border py-2 active:opacity-80"
+      style={dark ? { borderColor: "transparent", paddingHorizontal: 4 } : { borderColor: theme.border, backgroundColor: theme.background, paddingLeft: 10, paddingRight: button ? 8 : 16 }}
     >
       {mark}
       <View className="flex-1">
@@ -54,7 +55,7 @@ export function StatusLine({ mark, title, detail, opens, busy = false, action, o
         <Pressable
           accessibilityRole="button" accessibilityLabel={button.hint ?? button.label} onPress={button.onPress} hitSlop={{ top: 8, bottom: 8, right: 8 }}
           className="h-10 flex-row items-center gap-2 rounded-full border px-4 active:opacity-80"
-          style={button.quiet ? { borderColor: theme.border } : { borderColor: Colors.accent, backgroundColor: Colors.accent }}
+          style={button.quiet ? (dark ? { borderColor: "transparent", backgroundColor: "#FFFFFF14" } : { borderColor: theme.border }) : { borderColor: Colors.accent, backgroundColor: Colors.accent }}
         >
           {button.icon && <Ionicons name={button.icon} size={16} color={ink} />}
           <Text className="text-[14px] font-bold" style={{ color: ink }}>{button.label}</Text>

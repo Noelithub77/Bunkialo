@@ -16,15 +16,16 @@ import { Text } from "@/components/ui/text";
 
 const COUNTDOWN_MINUTES = 60;
 
-function GlanceCard({ label, glow, onPress, children }: {
+function GlanceCard({ label, glow, photo, onPress, children }: {
   label: string;
   glow: string | null;
+  photo?: ReactNode;
   onPress: () => void;
   children: ReactNode;
 }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="min-h-[132px] flex-1 active:opacity-80">
-      <RiseCard color={glow} className="p-3.5">{children}</RiseCard>
+      <RiseCard color={glow} photo={photo} className="p-3.5">{children}</RiseCard>
     </Pressable>
   );
 }
@@ -121,8 +122,7 @@ export function MealGlance({ meal, active, onPress }: { meal: Meal | null; activ
   const photo = dishPhoto(dish);
   const when = active ? `until ${clockText(minuteOf(meal.endTime))}` : clockText(minuteOf(meal.startTime));
   return (
-    <GlanceCard label={`${meal.name}, ${when}, ${dish}`} glow={photo ? null : MEAL_COLORS[meal.type]} onPress={onPress}>
-      {photo ? <DishGlass photo={photo} /> : null}
+    <GlanceCard label={`${meal.name}, ${when}, ${dish}`} glow={photo ? null : MEAL_COLORS[meal.type]} photo={photo ? <DishGlass photo={photo} /> : null} onPress={onPress}>
       <Text className="text-[12.5px] font-medium" numberOfLines={1} style={{ color: photo ? theme.text : theme.textSecondary, opacity: photo ? 0.8 : 1 }}>
         {meal.name}, {when}
       </Text>
