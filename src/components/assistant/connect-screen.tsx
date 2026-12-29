@@ -3,10 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { answerConnect, disconnect, getConnectRequest, getConnections } from "@/services/assistant";
 import { useAuthStore } from "@/stores/auth-store";
+import { ADD_TO_CLAUDE_URL, MCP_ADDRESS } from "@/utils/assistant-routes";
 import { copyText } from "@/utils/copy-text";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, View } from "react-native";
 import type { AssistantConnection, ConnectRequest } from "../../../shared/assistant";
 import { AssistantPage, Facts, useTheme } from "./assistant-page";
 
@@ -68,7 +69,6 @@ function AllowAssistant({ query }: { query: string }) {
 /** Opened from Settings: the address to add, and who already has access. */
 function ManageAssistants() {
   const theme = useTheme();
-  const address = `${window.location.origin}/mcp`;
   const [connections, setConnections] = useState<AssistantConnection[] | null>(null);
 
   useEffect(() => {
@@ -90,17 +90,18 @@ function ManageAssistants() {
 
   return (
     <AssistantPage title="Use Bunkialo in your AI">
+      <Button className="w-full" title="Add to Claude" onPress={() => void Linking.openURL(ADD_TO_CLAUDE_URL)} />
       <Text className="text-center text-[15px] leading-[21px]" style={{ color: theme.textSecondary }}>
-        Add this address as a connector in Claude, ChatGPT or Cursor.
+        For ChatGPT, add this address yourself
       </Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Copy address"
         className="w-full flex-row items-center justify-between gap-3 rounded-full border px-5 py-3.5"
         style={{ borderColor: theme.border }}
-        onPress={() => void copyText(address).then((copied) => copied && Toast.show("Copied", { type: "success" }))}
+        onPress={() => void copyText(MCP_ADDRESS).then((copied) => copied && Toast.show("Copied", { type: "success" }))}
       >
-        <Text className="flex-1 text-[15px] font-semibold" numberOfLines={1} style={{ color: theme.text }}>{address.replace("https://", "")}</Text>
+        <Text className="flex-1 text-[15px] font-semibold" numberOfLines={1} style={{ color: theme.text }}>{MCP_ADDRESS.replace("https://", "")}</Text>
         <Ionicons name="copy-outline" size={18} color={theme.amberInk} />
       </Pressable>
       {connections?.length ? (

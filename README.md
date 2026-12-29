@@ -159,13 +159,13 @@ Then just ask:
 
 > Do I have any quiz nearby?
 
-**No install, in Claude, ChatGPT or Cursor.** Add this address as a custom connector (MCP server):
+**No install.** [Add Bunkialo to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Bunkialo&connectorUrl=https%3A%2F%2Fbunkialo.allpyq.in%2Fmcp). In ChatGPT, add this address as a custom connector (MCP server):
 
 ```text
 https://bunkialo.allpyq.in/mcp
 ```
 
-Bunkialo opens and asks you to allow it. If you are already signed in on the web app, that is one tap. The assistant can then read your attendance, leaves, deadlines, timetable, courses and files. It cannot submit an assignment or send a leave by itself: it gives you a link, and nothing goes out until you slide to confirm. See or disconnect assistants under **Settings → AI assistants** in the web app.
+Bunkialo opens and asks you to allow it. If you are already signed in on the web app, that is one tap. The assistant can then read your attendance, leaves, deadlines, timetable, courses and files. It cannot submit an assignment or send a leave by itself: it gives you a link, and nothing goes out until you slide to confirm. See or disconnect assistants under **Settings → AI assistants**.
 
 ## Build and contribute
 

@@ -89,7 +89,7 @@ A browser cannot talk to the college portals directly, so the web app uses Bunki
 ### 6.2 Account Management
 
 - **Login/Logout**: Full control over your LMS session
-- **AI Assistants**: See and disconnect assistants under Settings, AI assistants in the web app
+- **AI Assistants**: See and disconnect assistants under Settings, AI assistants
 - **Background Sync**: Control over automatic data refresh intervals
 
 ## 7. Children's Privacy

@@ -1,7 +1,7 @@
 import type { Colors } from "@/constants/theme";
-import { CONNECT_ROUTE } from "@/utils/assistant-routes";
 import { DESKTOP_PAIRING_ROUTE } from "@/services/desktop-pairing";
 import { router } from "expo-router";
+import { AssistantSettingsSection } from "./assistant-settings-section";
 import { RowDivider, SettingRow, SettingsGroup } from "./setting-row";
 import { UpdateRow } from "./update-row";
 
@@ -33,16 +33,11 @@ export function GeneralSettingsSection({
           </>
         )}
         <RowDivider theme={theme} />
-        {process.env.EXPO_OS === "web" && (
-          <>
-            <SettingRow icon="sparkles-outline" label="AI assistants" onPress={() => router.push(CONNECT_ROUTE)} theme={theme} />
-            <RowDivider theme={theme} />
-          </>
-        )}
         <SettingRow icon="desktop-outline" label="Pair desktop" value="Omarchy" onPress={() => router.push(DESKTOP_PAIRING_ROUTE)} theme={theme} />
         <RowDivider theme={theme} />
         <SettingRow icon="chatbox-ellipses-outline" label="Course feedback" onPress={onOpenCourseFeedback} theme={theme} />
       </SettingsGroup>
+      <AssistantSettingsSection theme={theme} />
       <SettingsGroup title="Data and access" theme={theme}>
         <SettingRow icon="trash-outline" label="Clear attendance cache" onPress={onClearCache} theme={theme} />
         <RowDivider theme={theme} />

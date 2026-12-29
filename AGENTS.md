@@ -428,7 +428,8 @@ Attendance inference remains selectable and is the default for unknown rolls.
 4. Tools reuse the app's own parsers and data (`course-page.ts`, `assignment-page.ts`, `src/data`), so keep those free of React Native imports. The Worker runs in UTC; use `worker/mcp/time.ts` for campus time.
 5. The router decodes a query twice. Take an assistant's request from `window.location.search`, never from route params.
 6. `serverInfo.icons` announces `/icons/icon-192.png`. Keep `/icons/*` readable from other sites in `public/_headers`, or assistants cannot show the logo.
-7. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
+7. Settings has the same "AI assistants" group on Android and web. Claude opens with everything filled in. ChatGPT has no such link, so its students paste the address.
+8. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
 
 ### WiFix (Captive Portal Auto Login)
 
