@@ -8,9 +8,19 @@ const CONVERTED: Readonly<Record<string, string>> = {
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
 };
+const IMAGES: Readonly<Record<string, string>> = { gif: "image/gif", jpeg: "image/jpeg", jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 const MAX_SLIDE_BYTES = 4 * 1024 * 1024;
 
 export const isDocument = (type: string): boolean => type === PPTX || type in CONVERTED;
+
+/** What a file is. Moodle sends some downloads without a real type, so its name decides then. */
+export const fileType = (sent: string, name: string): string => {
+  const type = sent.split(";")[0].trim().toLowerCase();
+  if (isDocument(type) || /^(image|text)\/|json$/.test(type)) return type;
+  const extension = name.split(".").pop()?.toLowerCase() ?? "";
+  if (extension === "pptx") return PPTX;
+  return Object.keys(CONVERTED).find((known) => CONVERTED[known] === extension) ?? IMAGES[extension] ?? type;
+};
 
 const inflate = async (bytes: Uint8Array): Promise<string> => {
   const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));

@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { collectFeedbackLinks, getFeedbackState, getFeedbackTitle } from "../../src/services/feedback-form";
 import { parseAssignmentDetails } from "../../src/utils/assignment-page";
-import { parseCoursePage } from "../../src/utils/course-page";
+import { parseCoursePage, parseEmbeddedFile } from "../../src/utils/course-page";
 import { parseCourseGrades } from "../../src/utils/grade-page";
 import { parseLmsDiscussions, parseLmsForumPosts } from "../../src/utils/lms-forum";
 import { toBase64 } from "./base64";
-import { documentText, isDocument } from "./document-text";
+import { documentText, fileType, isDocument } from "./document-text";
 import { answer, numericId, READ, SENDS, type ToolContext } from "./tool-kit";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -21,10 +21,18 @@ export function addCourseTools({ ai, askStudent, server, student }: ToolContext)
     inputSchema: z.object({ from: z.number().int().min(0).optional(), url: z.url() }),
   }, async ({ from = 0, url }) => {
     // The student's own LMS answers whichever host the link names, and it refuses other paths.
-    const { pathname, search } = new URL(url);
-    const { bytes, type } = await student.file(`${pathname}${search}`, MAX_FILE_BYTES);
+    const open = (link: string) => {
+      const { pathname, search } = new URL(link);
+      return student.file(`${pathname}${search}`, MAX_FILE_BYTES);
+    };
+    let file = await open(url);
+    if (file.bytes && file.type.includes("text/html") && new URL(url).pathname.startsWith("/mod/resource/")) {
+      const inside = parseEmbeddedFile(new TextDecoder().decode(file.bytes), new URL(url).origin);
+      if (inside) file = await open(inside);
+    }
+    const { bytes } = file;
     if (!bytes) return answer({ error: "This file is larger than 10 MB. Give the student the link.", url });
-    const mimeType = type.split(";")[0].trim().toLowerCase();
+    const mimeType = fileType(file.type, file.name);
     const isText = mimeType.startsWith("text/") || mimeType.includes("json");
     const text = isText ? new TextDecoder().decode(bytes) : isDocument(mimeType) ? await documentText(ai, bytes, mimeType) : null;
     if (text) {

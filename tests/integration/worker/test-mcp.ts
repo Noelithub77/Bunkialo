@@ -96,8 +96,14 @@ async function lms(request: Request, url: URL) {
     return html(`<form action="/mod/feedback/complete.php" method="post"><label><input type="radio" name="q1" value="1">1</label><label><input type="radio" name="q1" value="4">4</label>
       <textarea name="q2"></textarea><input type="submit" name="savevalues" value="Submit"></form>`);
   }
+  // A resource page that shows its file inside, which then comes as a download without a real type.
   if (url.pathname === "/mod/resource/view.php") {
-    return new MfResponse(await readFile("tests/integration/worker/slides.pptx"), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.presentationml.presentation" } });
+    return html(`<div role="main"><div class="resourcecontent"><object data="${url.origin}/pluginfile.php/9/mod_resource/content/1/unit.pptx"></object></div></div>`);
+  }
+  if (url.pathname.endsWith("/unit.pptx")) {
+    return new MfResponse(await readFile("tests/integration/worker/slides.pptx"), {
+      headers: { "Content-Disposition": 'attachment; filename="unit 3.pptx"', "Content-Type": "application/octet-stream" },
+    });
   }
   if (url.pathname === "/repository/repository_ajax.php") {
     seen.uploads.push((await request.text()).match(/filename="([^"]+)"/)?.[1] ?? "not a file");

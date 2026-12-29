@@ -79,6 +79,14 @@ const stripTrailingTypeLabel = (title: string, typeLabel: string | null): string
   return title.slice(0, title.length - typeLabel.length).trim();
 };
 
+/** The file a resource page shows inside itself, when Moodle does not send the file directly. */
+export const parseEmbeddedFile = (html: string, baseUrl: string): string | null => {
+  const doc = parseHtml(html);
+  const shown = querySelector(doc, ".resourcecontent [data*='pluginfile.php'], .resourcecontent [src*='pluginfile.php'], .resourceworkaround a[href*='pluginfile.php'], [role='main'] a[href*='/mod_resource/content/']");
+  const address = getAttr(shown, "data") ?? getAttr(shown, "src") ?? getAttr(shown, "href");
+  return address ? toAbsoluteUrl(address, baseUrl) : null;
+};
+
 /** The files inside a folder page. */
 export const parseFolderPage = (html: string, parentNodeId: string, baseUrl: string): LmsResourceFileNode[] => {
   const doc = parseHtml(html);

@@ -38,10 +38,14 @@ const options = (origin: string): OAuthProviderOptions<WorkerBindings> => ({
 export const isOAuthPath = (path: string): boolean =>
   path === MCP_PATH || path.startsWith("/oauth/") || path.startsWith("/.well-known/");
 
-/** One connected assistant, read from its token's student and connection, or the address of an unknown caller. */
-const callerKey = (request: Request): string => {
+/** Whether this caller asked too much in the last minute. Costs nothing, unlike the token check after it. */
+const isTooFast = async (request: Request, env: WorkerBindings): Promise<boolean> => {
+  // A token starts with its student and connection, so each assistant is counted by itself.
   const [roll, connection, secret] = (request.headers.get("authorization") ?? "").replace(/^Bearer /i, "").split(":");
-  return secret ? `${roll}:${connection}` : `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`;
+  const { success } = secret
+    ? await env.MCP_RATE.limit({ key: `${roll}:${connection}` })
+    : await env.MCP_SIGN_IN_RATE.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" });
+  return !success;
 };
 
 export const handleOAuth = async (request: Request, env: WorkerBindings, ctx: ExecutionContext): Promise<Response> => {
@@ -50,9 +54,8 @@ export const handleOAuth = async (request: Request, env: WorkerBindings, ctx: Ex
   if (url.pathname === MCP_PATH && request.method === "GET" && request.headers.get("accept")?.includes("text/html")) {
     return Response.redirect(`${url.origin}${CONNECT_PATH}`, 302);
   }
-  if (url.pathname === MCP_PATH || url.pathname.startsWith("/oauth/")) {
-    const { success } = await env.MCP_RATE.limit({ key: callerKey(request) });
-    if (!success) return Response.json({ error: "Too many requests. Wait a minute." }, { headers: { "Retry-After": "60" }, status: 429 });
+  if ((url.pathname === MCP_PATH || url.pathname.startsWith("/oauth/")) && await isTooFast(request, env)) {
+    return Response.json({ error: "Too many requests. Wait a minute." }, { headers: { "Retry-After": "60" }, status: 429 });
   }
   return new OAuthProvider(options(url.origin)).fetch(request, env, ctx);
 };

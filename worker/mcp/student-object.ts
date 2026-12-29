@@ -193,19 +193,22 @@ export class McpStudent extends UserSession {
   }
 
   /** One file, or no bytes when it is larger than `limit`. */
-  async file(path: string, limit: number): Promise<{ bytes: ArrayBuffer | null; type: string }> {
+  async file(path: string, limit: number): Promise<{ bytes: ArrayBuffer | null; name: string; type: string }> {
     await this.countRequest();
     const response = await this.requestLms(path);
     const type = response.headers.get("content-type") ?? "application/octet-stream";
+    const sent = response.headers.get("content-disposition") ?? "";
+    const encoded = sent.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+    const name = encoded ? decodeURIComponent(encoded) : sent.match(/filename="?([^";]+)/i)?.[1] ?? path.split("?", 1)[0].split("/").pop() ?? "";
     const chunks: Uint8Array[] = [];
     let size = 0;
     // The LMS does not always say how large a file is, so it is counted while reading.
     for await (const chunk of response.body ?? []) {
       size += chunk.byteLength;
-      if (size > limit) return { bytes: null, type };
+      if (size > limit) return { bytes: null, name, type };
       chunks.push(chunk);
     }
-    return { bytes: await new Blob(chunks).arrayBuffer(), type };
+    return { bytes: await new Blob(chunks).arrayBuffer(), name, type };
   }
 
   /** Several portal answers and page calls in one trip here. One that fails does not take the others with it. */

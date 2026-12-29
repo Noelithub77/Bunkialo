@@ -52,6 +52,8 @@ export default defineConfig({
       // Stops a looping assistant before anything that is billed besides the request itself. Counted in each
       // Cloudflare location, because this account cannot count across all of them.
       MCP_RATE: bindings.rateLimit({ namespace: "8021", simple: { limit: 120, period: 60 } }),
+      // Sign-ins, counted by address. Claude and ChatGPT connect whole classes from a few addresses.
+      MCP_SIGN_IN_RATE: bindings.rateLimit({ namespace: "8022", simple: { limit: 600, period: 60 } }),
       // Sign-ins of AI assistants, written by the OAuth library.
       OAUTH_KV: bindings.kv(),
       // Turns PDF, Word and Excel files into text for assistants, which Cloudflare does at no cost.
