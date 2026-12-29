@@ -7,7 +7,8 @@ import { searchEntries, type CampusSearchEntry } from "@/utils/campus-map/places
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Fuse from "fuse.js";
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, Text, View } from "react-native";
+import { FlatList, Modal, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { KeyboardAwareScrollView, KeyboardProvider } from "react-native-keyboard-controller";
 import { mapPalette } from "./palette";
 import type { RouteEnd } from "./route-card";

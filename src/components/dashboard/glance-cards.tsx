@@ -11,7 +11,8 @@ import { timetableColor } from "@/utils/course-color";
 import { dishPhoto, mealHighlights } from "@/utils/dishes";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const COUNTDOWN_MINUTES = 60;
 

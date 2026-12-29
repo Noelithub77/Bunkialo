@@ -6,7 +6,8 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useGpaStore } from "@/stores/gpa-store";
 import type { SemesterGpaEntry } from "@/types";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const parseNumberInput = (value: string, max?: number): number | null => {

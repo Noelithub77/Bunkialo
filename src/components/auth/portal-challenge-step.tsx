@@ -2,7 +2,8 @@ import { AuthSubmitButton } from "@/components/auth/auth-submit-button";
 import { CredentialForm } from "@/components/auth/credential-form";
 import { Input } from "@/components/ui/input";
 import type { AuthLoginRequest } from "@/types";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 type ChallengeMode = Extract<
   AuthLoginRequest,

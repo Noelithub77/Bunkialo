@@ -6,7 +6,8 @@ import { teachingDay } from "@/utils/campus-map/free-now";
 import { TEACHING_HOURS } from "@/utils/class-days";
 import { clockText, nowMinute } from "@/utils/clock";
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const { start: DAY_START, end: DAY_END } = TEACHING_HOURS;
 const share = (minute: number) => `${Math.min(100, Math.max(0, ((minute - DAY_START) / (DAY_END - DAY_START)) * 100))}%` as const;

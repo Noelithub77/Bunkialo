@@ -19,7 +19,8 @@ import { useWifixStore } from "@/stores/wifix-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const actions = {
   check: { label: "Check again", icon: "refresh-outline", busy: "Checking Wi-Fi…" },

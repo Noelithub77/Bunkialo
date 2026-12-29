@@ -1,5 +1,6 @@
 import { useState, type ComponentRef, type Ref } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { NOTE_FONT, TITLE_FONT } from "./font-files";
 import type { RewindPage } from "./pages";

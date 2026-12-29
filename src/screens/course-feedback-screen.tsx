@@ -13,7 +13,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatDistanceToNowWithSuffix } from "@/utils/date-format";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { appFont, Text } from "@/components/ui/text";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type Theme = typeof Colors.light;
@@ -224,7 +225,7 @@ export default function CourseFeedbackScreen() {
               placeholder="-"
               placeholderTextColor={theme.textSecondary}
               className="rounded-xl border px-3 py-2.5 text-[14px]"
-              style={{ borderColor: theme.border, color: theme.text }}
+              style={{ ...appFont, borderColor: theme.border, color: theme.text }}
             />
           </View>
 

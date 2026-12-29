@@ -13,7 +13,8 @@ import { copyText } from "@/utils/copy-text";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 export default function FacultyDetailScreen() {
   const colorScheme = useColorScheme();

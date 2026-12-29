@@ -13,9 +13,9 @@ import { MealCarouselCard } from "./meal-carousel-card";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type LayoutChangeEvent,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import { FlatList } from "react-native-gesture-handler";
 
 const CARD_SPACING = 8;

@@ -3,7 +3,8 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { TEACHING_HOURS } from "@/utils/class-days";
 import type { Busy, Span } from "@/utils/free-together";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const LENGTH = TEACHING_HOURS.end - TEACHING_HOURS.start;
 const share = (minute: number) => Math.min(100, Math.max(0, ((minute - TEACHING_HOURS.start) / LENGTH) * 100));

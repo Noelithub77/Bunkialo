@@ -1,3 +1,4 @@
+import { appFont } from "@/components/ui/text";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { floors } from "@/data/campus-map";
 import type { CampusFloorId, CampusLinkKind, CampusPoint, CampusRoom, CampusRoute } from "@/types";
@@ -68,7 +69,7 @@ function RoomLabel({ room, center, color }: { room: CampusRoom; center: CampusPo
   }
   if (!room.number || room.kind === "washroom") return null;
   return (
-    <SvgText x={x} y={y + 6.5} textAnchor="middle" fontSize={room.number.length > 3 ? 16 : 18.5} fontWeight="600" fill={color}>
+    <SvgText x={x} y={y + 6.5} textAnchor="middle" fontSize={room.number.length > 3 ? 16 : 18.5} {...appFont} fontWeight="600" fill={color}>
       {room.number}
     </SvgText>
   );

@@ -16,9 +16,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   type LayoutChangeEvent,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import { FlatList } from "react-native-gesture-handler";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 

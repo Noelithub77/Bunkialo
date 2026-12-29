@@ -22,7 +22,8 @@ import { getCurrentTermId } from "@/utils/current-term";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const GRADE_POINTS: Record<GradeLetter, number> = {
   A: 10,

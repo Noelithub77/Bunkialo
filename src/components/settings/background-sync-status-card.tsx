@@ -1,7 +1,8 @@
 import { DASHBOARD_BACKGROUND_INTERVAL_MINUTES } from "@/constants/dashboard";
 import { Colors } from "@/constants/theme";
 import type { DashboardBackgroundActivity } from "@/types";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 type BackgroundSyncStatusCardProps = {
   activity: DashboardBackgroundActivity;

@@ -1,3 +1,4 @@
+import { appFont } from "@/components/ui/text";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import type { MaterialTopTabBarProps } from "expo-router/js-top-tabs";
@@ -128,7 +129,7 @@ export function MicaTabBar({ state, descriptors, emitter, position, jumpTo }: Ma
                       allowFontScaling={false}
                       numberOfLines={1}
                       className="text-[11px] font-medium"
-                      style={{ color: theme.tabIconDefault, opacity: restingness }}
+                      style={{ ...appFont, color: theme.tabIconDefault, opacity: restingness }}
                     >
                       {label}
                     </Animated.Text>
@@ -136,7 +137,7 @@ export function MicaTabBar({ state, descriptors, emitter, position, jumpTo }: Ma
                       allowFontScaling={false}
                       numberOfLines={1}
                       className="absolute inset-x-0 text-center text-[11px] font-semibold"
-                      style={{ color: theme.text, opacity: activeness }}
+                      style={{ ...appFont, color: theme.text, opacity: activeness }}
                     >
                       {label}
                     </Animated.Text>

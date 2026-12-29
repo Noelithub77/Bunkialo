@@ -6,7 +6,8 @@ import type { CampusPlace } from "@/types";
 import { freeRooms } from "@/utils/campus-map/free-now";
 import { clockText, nowMinute } from "@/utils/clock";
 import { useMemo } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 /** Classrooms with no class right now, nearest first. Tapping one shows the way. */
 export function FreeRooms({ from, onPick }: { from: CampusPlace | null; onPick: (place: CampusPlace) => void }) {

@@ -1,3 +1,4 @@
+import { appFont } from "@/components/ui/text";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -42,7 +43,7 @@ export const SearchInput = forwardRef<ComponentRef<typeof TextInput>, SearchInpu
         <TextInput
           ref={ref}
           className="w-full py-0 web:outline-none"
-          style={[
+          style={[appFont,
             {
               minHeight: minHeight - 2,
               paddingLeft: horizontalPadding + iconSize + 12,

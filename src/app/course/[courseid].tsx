@@ -15,7 +15,8 @@ import { haptic } from "@/utils/haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ComponentProps } from "react";
-import { Linking, Pressable, RefreshControl, Text, View } from "react-native";
+import { Linking, Pressable, RefreshControl, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const ATTENDANCE_PORTAL = "https://attendance.iiitkottayam.ac.in/student";

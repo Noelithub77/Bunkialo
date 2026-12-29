@@ -18,10 +18,10 @@ import {
   Linking,
   Pressable,
   RefreshControl,
-  Text,
   TextInput,
   View,
 } from "react-native";
+import { appFont, Text } from "@/components/ui/text";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useLmsResourcesStore } from "@/stores/lms-resources-store";
 import { fetchAssignmentCourseName } from "@/services/assignment";
@@ -887,7 +887,7 @@ export default function AssignmentDetailScreen() {
                           placeholder="Submission text"
                           placeholderTextColor={theme.textSecondary}
                           className="min-h-[120px] rounded-xl border px-3 py-2 text-[13px]"
-                          style={{
+                          style={{ ...appFont,
                             color: theme.text,
                             borderColor: theme.border,
                             backgroundColor: theme.background,

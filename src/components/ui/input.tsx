@@ -1,9 +1,9 @@
 import {
   TextInput,
   View,
-  Text,
   TextInputProps,
 } from "react-native";
+import { appFont, Text } from "@/components/ui/text";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
@@ -34,7 +34,7 @@ export function Input({
       )}
       <TextInput
         className="min-h-[52px] rounded-xl border px-4 py-3 text-base leading-5"
-        style={[
+        style={[appFont,
           {
             backgroundColor: isDark ? theme.sheet : Colors.gray[100],
             color: theme.text,

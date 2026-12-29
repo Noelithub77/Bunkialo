@@ -4,9 +4,9 @@ import { PopupSheet } from "@/components/ui/popup-sheet";
 import { useState } from "react";
 import {
   View,
-  Text,
   Pressable,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import { Calendar, type DateData } from "@/components/ui/lazy-calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

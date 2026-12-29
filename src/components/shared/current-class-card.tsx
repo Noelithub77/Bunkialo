@@ -6,7 +6,8 @@ import type { TimetableSlot } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 interface CurrentClassCardProps {
   currentClass: TimetableSlot | null;

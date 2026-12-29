@@ -7,7 +7,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialBottomTabs from "expo-router/js-top-tabs";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { haptic } from "@/utils/haptics";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const unstable_settings = { anchor: "index" };

@@ -5,7 +5,8 @@ import { login } from "@/services/auth/login";
 import { getAttendanceCredentials } from "@/services/auth/secure-auth-storage";
 import type { AuthLoginRequest } from "@/types";
 import { useEffect, useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Pressable } from "react-native";
+import { Text } from "@/components/ui/text";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type ChallengeRequest = Extract<

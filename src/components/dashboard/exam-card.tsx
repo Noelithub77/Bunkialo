@@ -8,7 +8,8 @@ import { localDate } from "@/utils/clock";
 import { examCountdown } from "@/utils/exam-countdown";
 import { router } from "expo-router";
 import { useMemo } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const EXAM_COLOR = "#FF7A6B";
 

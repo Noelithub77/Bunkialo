@@ -2,7 +2,8 @@ import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { lazy, Suspense } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const GpaCalculatorScreen = lazy(() => import("@/screens/gpa-screen"));
 

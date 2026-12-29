@@ -4,7 +4,8 @@ import { MEAL_COLORS, getMenuForDay } from "@/data/mess";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { MEAL_ICONS, MealItems } from "./meal-card";
 
 interface DayMealsProps {

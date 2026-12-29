@@ -3,7 +3,8 @@ import { Colors } from "@/constants/theme";
 import type { LeaveDetails } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState, type ComponentProps } from "react";
-import { Pressable, Text, View, type TextInputProps } from "react-native";
+import { Pressable, View, type TextInputProps } from "react-native";
+import { Text } from "@/components/ui/text";
 import { useTicketColors } from "./ticket";
 
 type Field = keyof LeaveDetails;

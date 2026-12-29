@@ -2,7 +2,8 @@ import type { Colors } from "@/constants/theme";
 import { useCourseLinkStore } from "@/stores/course-link-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
-import { LayoutAnimation, Pressable, Text, View } from "react-native";
+import { LayoutAnimation, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 interface CourseLinkSettingsSectionProps {
   theme: typeof Colors.light;

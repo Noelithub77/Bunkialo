@@ -4,7 +4,8 @@ import { isLiveBarOn } from "@/utils/live-updates/is-on";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const MINT = "#36D988";
 const CARD = "#1B1F1D";

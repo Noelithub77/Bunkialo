@@ -3,7 +3,8 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { clockText, nowMinute } from "@/utils/clock";
 import type { Span } from "@/utils/free-together";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const spanText = ([start, end]: Span) => `${clockText(start)} to ${clockText(end)}`;
 

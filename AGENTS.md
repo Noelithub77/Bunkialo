@@ -509,6 +509,12 @@ debug.scraper("Dashboard refresh triggered", data);
 | "Alert.prompt not found"  | Prefer app `Toast` for notices; use `Alert.alert` only for confirmations |
 | "Index signature missing" | Remove unnecessary type assertions in API args |
 
+## Font
+
+- The app uses Nunito. Import `Text` from `@/components/ui/text`, never from `react-native`. Give `TextInput`, `Animated.Text` and `SvgText` the `appFont` style from the same file.
+- The Android build draws each weight one step bolder (`app.config.ts`), so keep the usual `font-medium`, `font-semibold` and `font-bold`. Builds without the font fall back to the phone's own.
+- Nunito is wider than Roboto. Check long course and professor names.
+
 ## Days and months
 
 - Always show days and months as three letters: Wed, Feb, "Wed 3 Feb". Never show Wednesday or February, in the app, widgets, notifications, watch, web, shared pictures or mockups. "Today" and "Tomorrow" are fine.

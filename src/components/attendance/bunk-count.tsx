@@ -2,7 +2,8 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
 import { haptic } from "@/utils/haptics";
-import { Pressable, Text } from "react-native";
+import { Pressable } from "react-native";
+import { Text } from "@/components/ui/text";
 
 /** Bunks left, with what they are counted against. A tap switches every course between the semester and 80%. */
 export function BunkCount({ value, caption }: { value: number; caption: string }) {

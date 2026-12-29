@@ -12,7 +12,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { copyText } from "@/utils/copy-text";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 export default function DesktopPairingScreen() {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;

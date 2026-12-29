@@ -3,7 +3,8 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { localDate } from "@/utils/clock";
 import { dateLabel, monthLabel } from "@/utils/leave";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import Svg, { Circle } from "react-native-svg";
 
 const SIZE = 40;

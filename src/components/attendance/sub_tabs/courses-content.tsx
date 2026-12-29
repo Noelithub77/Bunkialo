@@ -12,9 +12,9 @@ import {
   FlatList,
   Platform,
   RefreshControl,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import { ChangesModal } from "../changes-modal";
 import { CourseEditModal } from "../course-edit-modal";
 import { CourseCard } from "../course-card";

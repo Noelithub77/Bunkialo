@@ -1,7 +1,8 @@
 import type { LeaveRequest } from "@/types";
 import { nightsLabel, requestTrip, type LeaveState } from "@/utils/leave";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { openGate } from "./gate";
 import { Stamps } from "./stamps";
 import { Ticket, TripHeader, useTicketColors } from "./ticket";

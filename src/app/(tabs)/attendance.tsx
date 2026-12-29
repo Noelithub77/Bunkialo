@@ -21,9 +21,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Platform,
   Pressable,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import { SelectionModal } from "@/components/modals/selection-modal";
 
 const TABS: { tab: TabType; label: string }[] = [

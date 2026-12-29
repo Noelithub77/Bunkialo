@@ -5,7 +5,8 @@ import { haptic } from "@/utils/haptics";
 import { courseInitials, dayLabel, momentOf, timeLabel, type LeaveCalendar } from "@/utils/leave";
 import { coverage, dragEdge, edgeAt, edgeTime, minuteAt, type Edge, type Hours } from "@/utils/leave-slider";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { appFont, Text } from "@/components/ui/text";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   scrollTo, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue,
@@ -308,7 +309,7 @@ function Grip({ side, label, motion, drawn, scrollX, reveal, width, step, hours,
         }, place]}
       >
         {atStart && <Animated.View style={[LINE, line]} />}
-        <Animated.Text numberOfLines={1} style={[{ color: INK, fontWeight: "700", fontSize: width < 58 ? 11 : 12.5 }, text]}>{label}</Animated.Text>
+        <Animated.Text numberOfLines={1} style={[appFont,{ color: INK, fontWeight: "700", fontSize: width < 58 ? 11 : 12.5 }, text]}>{label}</Animated.Text>
         {!atStart && <Animated.View style={[LINE, line]} />}
       </Animated.View>
     </GestureDetector>

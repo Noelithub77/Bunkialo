@@ -5,7 +5,8 @@ import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
 import { haptic } from "@/utils/haptics";
 import { REQUIRED_PERCENT, SAFE_PERCENT } from "@/utils/attendance-limits";
 import { useId } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from "react-native-svg";
 
 const [WIDTH, HEIGHT, RADIUS, LINE] = [280, 142, 104, 11];

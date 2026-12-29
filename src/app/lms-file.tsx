@@ -5,9 +5,9 @@ import {
   FlatList,
   Platform,
   Pressable,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import { Image } from "expo-image";
 import { AttachmentZoom } from "@/components/lms/attachment-zoom";
 import Ionicons from "@expo/vector-icons/Ionicons";

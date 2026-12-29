@@ -1,9 +1,9 @@
 import {
   Pressable,
-  Text,
   ActivityIndicator,
   ViewStyle,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 

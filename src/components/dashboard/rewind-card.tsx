@@ -8,7 +8,8 @@ import { localDate } from "@/utils/clock";
 import { freshlyFinished } from "@/utils/rewind";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 /** Offers Bunkialo Rewind once a semester's classes end, until it has been opened. */
 export function RewindCard({ now }: { now: Date }) {

@@ -2,7 +2,8 @@ import type { Colors } from "@/constants/theme";
 import type { NotificationConcern } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 interface NotificationInboxControlsProps {
   concern: NotificationConcern;

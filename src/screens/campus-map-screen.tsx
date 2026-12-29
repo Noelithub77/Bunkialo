@@ -20,7 +20,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFonts } from "expo-font";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { BackHandler, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { BackHandler, Platform, Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const BUILDING_IDS = ["old", "new", "admin"] as const satisfies readonly CampusBuildingId[];
 const NOWHERE: string[] = [];

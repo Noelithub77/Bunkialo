@@ -1,3 +1,4 @@
+import { appFont } from "@/components/ui/text";
 import type { CampusFloor, CampusLinkKind, CampusPoint } from "@/types";
 import { boxCorners, roundedPolygon, type Projection } from "@/utils/campus-map/drawing";
 import { TAG_FONT, type PlacedTag, type Rail } from "@/utils/campus-map/layout";
@@ -20,7 +21,7 @@ function NameTag({ tag: { name, at: [x, y], width, center, lift }, colors, scale
         d={`M0 0L${tail - 5} ${base}H${left + 9}a9 9 0 0 1-9-9v-2a9 9 0 0 1 9-9H${right - 9}a9 9 0 0 1 9 9v2a9 9 0 0 1-9 9H${tail + 5}Z`}
         fill={colors.top} stroke={palette.hollow} strokeWidth={1.6} strokeLinejoin="round"
       />
-      <SvgText x={center} y={base - 5.9} textAnchor="middle" fontSize={TAG_FONT} fontWeight="700" fill={colors.ink}>{name}</SvgText>
+      <SvgText x={center} y={base - 5.9} textAnchor="middle" fontSize={TAG_FONT} {...appFont} fontWeight="700" fill={colors.ink}>{name}</SvgText>
     </G>
   );
 }
@@ -99,7 +100,7 @@ export function BuildingRail({ rail: { building, side, x, top, bottom }, name, s
           <Circle cx={x} cy={y} r={4.5} fill={color} stroke={palette.hollow} strokeWidth={2} />
           <SvgText
             x={left ? x + 12 : x - 12} y={y + 4.8} textAnchor={left ? "start" : "end"}
-            fontSize={13.5} fontWeight="700" fill={palette.text}
+            fontSize={13.5} {...appFont} fontWeight="700" fill={palette.text}
           >
             {level}
           </SvgText>

@@ -8,7 +8,8 @@ import Constants from "expo-constants";
 import { Image } from "expo-image";
 import * as Updates from "expo-updates";
 import { useEffect, useId, useRef, useState } from "react";
-import { Linking, Modal, Pressable, Text, View } from "react-native";
+import { Linking, Modal, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
 type DevInfoModalProps = {

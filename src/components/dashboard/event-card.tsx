@@ -10,7 +10,8 @@ import { extractCourseName } from "@/utils/course-name";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 type EventCardProps = {
   event: TimelineEvent;

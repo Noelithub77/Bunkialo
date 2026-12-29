@@ -1,6 +1,7 @@
 import { extractCourseName } from "@/utils/course-name";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { haptic } from "@/utils/haptics";

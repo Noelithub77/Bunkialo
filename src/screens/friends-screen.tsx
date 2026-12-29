@@ -25,7 +25,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Clipboard from "expo-clipboard";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Platform, ScrollView, Share, Text, View } from "react-native";
+import { Platform, ScrollView, Share, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 export default function FriendsScreen() {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;

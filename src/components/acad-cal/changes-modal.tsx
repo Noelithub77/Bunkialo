@@ -11,9 +11,9 @@ import { useMemo } from "react";
 import {
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import { formatLongDate, formatShortDate, isInTerm } from "./constants";
 
 interface ChangesModalProps {

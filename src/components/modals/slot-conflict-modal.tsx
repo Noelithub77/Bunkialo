@@ -17,9 +17,9 @@ import {
   LayoutAnimation,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 
 type Tab = "clashes" | "outliers";
 type DayFilter = "all" | DayOfWeek;

@@ -11,7 +11,8 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { LeaveSheet } from "./leave-sheet";
 import { OldTicket } from "./old-ticket";
 import { RequestTicket } from "./request-ticket";

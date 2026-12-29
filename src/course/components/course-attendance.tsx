@@ -15,7 +15,8 @@ import { localDate } from "@/utils/clock";
 import { haptic } from "@/utils/haptics";
 import { missedLook, missedState, startOf } from "@/utils/missed-class";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
+import { appFont, Text } from "@/components/ui/text";
 
 type Dialog = { kind: "duty-leave" | "presence" | "remove-duty-leave" | "remove-presence"; bunkId: string };
 
@@ -38,7 +39,7 @@ function BunkNote({ bunk, onSave }: { bunk: BunkRecord; onSave: (note: string) =
       <TextInput
         accessibilityLabel="Note" placeholder="Add a note" placeholderTextColor={theme.textSecondary}
         value={note} onChangeText={setNote} onBlur={() => note !== bunk.note && onSave(note)} multiline
-        className="min-h-[48px] rounded-lg border px-3.5 py-3 text-[14px]" style={{ borderColor: theme.border, color: theme.text }}
+        className="min-h-[48px] rounded-lg border px-3.5 py-3 text-[14px]" style={{ ...appFont, borderColor: theme.border, color: theme.text }}
       />
     </>
   );

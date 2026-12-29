@@ -7,7 +7,8 @@ import type { NotificationInboxItem } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatCompactDistanceToNow } from "@/utils/date-format";
 import { Image } from "expo-image";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   FadeInDown,

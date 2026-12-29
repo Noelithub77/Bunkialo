@@ -3,7 +3,8 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { PopupSheet } from "@/components/ui/popup-sheet";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 type ConfirmVariant = "default" | "destructive";
 

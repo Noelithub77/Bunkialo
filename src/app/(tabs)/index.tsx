@@ -37,9 +37,9 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const DevInfoModal = lazy(() =>
   import("@/components/modals/dev-info-modal").then((mod) => ({

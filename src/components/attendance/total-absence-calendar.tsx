@@ -17,7 +17,8 @@ import { haptic } from "@/utils/haptics";
 import { dayLabel } from "@/utils/leave";
 import { missedState, startOf } from "@/utils/missed-class";
 import { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 interface AbsenceInfo {
   courseId: string;

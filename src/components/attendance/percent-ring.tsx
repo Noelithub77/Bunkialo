@@ -2,7 +2,8 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { REQUIRED_PERCENT } from "@/utils/attendance-limits";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 import Svg, { Circle } from "react-native-svg";
 
 const [SIZE, LINE] = [54, 3];

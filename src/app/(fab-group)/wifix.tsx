@@ -3,7 +3,8 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useLocalSearchParams } from "expo-router";
 import { lazy, Suspense } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const WifixScreen = lazy(() => import("@/screens/wifix-screen"));
 

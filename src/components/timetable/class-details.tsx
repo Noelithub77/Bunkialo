@@ -4,7 +4,8 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { TimetableSlot } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 export function LabBadge() {
   return (

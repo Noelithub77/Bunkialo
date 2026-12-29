@@ -9,7 +9,8 @@ import { useWifixLogStore } from "@/stores/wifix-log-store";
 import { clockText, nowMinute } from "@/utils/clock";
 import { copyText } from "@/utils/copy-text";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const DAY_MS = 86_400_000;
 

@@ -6,7 +6,8 @@ import { useFavouriteDishes } from "@/hooks/use-favourite-dish";
 import { clockText, minuteOf } from "@/utils/clock";
 import { dishPhoto, mealHighlights } from "@/utils/dishes";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { DishGlass } from "./dish-glass";
 import { FAVOURITE_COLOR, MealItems } from "./meal-card";
 

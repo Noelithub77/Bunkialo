@@ -26,10 +26,10 @@ import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  Text,
   TextInput,
   View,
 } from "react-native";
+import { appFont, Text } from "@/components/ui/text";
 
 interface BunkTransferModalProps {
   onClose: () => void;
@@ -424,7 +424,7 @@ export const BunkTransferModal = ({
               value={inputText}
               onChangeText={setInputText}
               className="min-h-[132px] w-full rounded-2xl border px-3 py-3 text-[13px]"
-              style={{
+              style={{ ...appFont,
                 borderColor: theme.border,
                 color: theme.text,
                 backgroundColor: theme.background,

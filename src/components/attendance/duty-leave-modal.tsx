@@ -4,7 +4,8 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { DutyLeaveInfo } from "@/types";
 import { getBunkDay } from "@/utils/duty-leave-days";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 /** The day as a small calendar page. */
 function DayTile({ date }: { date: string }) {

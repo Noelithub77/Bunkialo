@@ -3,7 +3,8 @@ import type { MealType } from "@/data/mess";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useFavouriteDishes } from "@/hooks/use-favourite-dish";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 export const FAVOURITE_COLOR = "#FF7A8A";
 

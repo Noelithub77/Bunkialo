@@ -5,7 +5,8 @@ import { useFeedbackAutofillStore } from "@/stores/feedback-autofill-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { Fragment } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const ROWS = [
   { route: "/rewind", icon: "play-back-outline", label: "Bunkialo Rewind" },

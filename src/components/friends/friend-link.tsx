@@ -11,7 +11,8 @@ import type { DayOfWeek } from "@/types";
 import { androidAppLink, FRIENDS_ROUTE, freeTogether, openingDay, type SharedTimetable } from "@/utils/free-together";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const inAndroidBrowser = () => Platform.OS === "web" && /Android/i.test(navigator.userAgent);
 

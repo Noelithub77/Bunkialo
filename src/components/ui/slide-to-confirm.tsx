@@ -1,3 +1,4 @@
+import { appFont } from "@/components/ui/text";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
@@ -55,7 +56,7 @@ export function SlideToConfirm({ label, onConfirm }: { label: string; onConfirm:
         className="justify-center overflow-hidden rounded-full border"
         style={{ height: HEIGHT, borderColor: theme.border }}
       >
-        <Animated.Text style={[{ textAlign: "center", paddingLeft: KNOB.width, paddingRight: 16, fontSize: 15, fontWeight: "600", color: theme.text }, words]}>
+        <Animated.Text style={[appFont,{ textAlign: "center", paddingLeft: KNOB.width, paddingRight: 16, fontSize: 15, fontWeight: "600", color: theme.text }, words]}>
           {label}
         </Animated.Text>
         <Animated.View style={[{ position: "absolute", left: INSET, height: KNOB.height, borderRadius: KNOB.borderRadius, backgroundColor: Colors.accent }, trail]} />

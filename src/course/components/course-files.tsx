@@ -14,7 +14,8 @@ import { scheduleDeferredTask } from "@/utils/scheduling";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, Linking, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 // One shared object: a new one on every read would make the screen render forever.
 const NOTHING_EXPANDED: Record<string, boolean> = {};

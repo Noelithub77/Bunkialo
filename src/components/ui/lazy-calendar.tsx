@@ -1,3 +1,4 @@
+import { appFont } from "@/components/ui/text";
 import { lazy, Suspense, type ComponentProps } from "react";
 import { ActivityIndicator, View } from "react-native";
 import type { Calendar as CalendarType, DateData } from "react-native-calendars";
@@ -10,7 +11,13 @@ const DeferredCalendar = lazy(() =>
   import("react-native-calendars").then((mod) => ({ default: mod.Calendar })),
 );
 
-export function Calendar(props: CalendarProps) {
+const fonts = appFont && {
+  textDayFontFamily: appFont.fontFamily,
+  textMonthFontFamily: appFont.fontFamily,
+  textDayHeaderFontFamily: appFont.fontFamily,
+};
+
+export function Calendar({ theme, ...props }: CalendarProps) {
   return (
     <Suspense
       fallback={
@@ -19,7 +26,7 @@ export function Calendar(props: CalendarProps) {
         </View>
       }
     >
-      <DeferredCalendar monthFormat="MMM yyyy" {...props} />
+      <DeferredCalendar monthFormat="MMM yyyy" theme={{ ...fonts, ...theme }} {...props} />
     </Suspense>
   );
 }

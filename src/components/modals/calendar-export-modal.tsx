@@ -6,7 +6,8 @@ import { exportFile } from "@/services/export-file";
 import type { AcademicEvent, TimetableSlot } from "@/types";
 import { generateICSContent, generateTimetableICSContent } from "@/utils/ics-export";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 type CalendarExportProps = { onClose: () => void } & (
   | { slots: TimetableSlot[] }

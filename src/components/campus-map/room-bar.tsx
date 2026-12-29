@@ -3,7 +3,8 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { CampusRoom } from "@/types";
 import { peopleInRoom, placeFromRoom } from "@/utils/campus-map/places";
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import type { RouteEnd } from "./route-card";
 
 const KIND_NAMES: Partial<Record<CampusRoom["kind"], string>> = {

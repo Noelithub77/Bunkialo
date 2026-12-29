@@ -3,10 +3,10 @@ import {
   Linking,
   ActivityIndicator,
   Pressable,
-  Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";

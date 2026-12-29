@@ -2,7 +2,8 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
 import type { GpaCourseItem, GradeLetter } from "@/types";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 const grades: GradeLetter[] = ["A", "A-", "B", "B-", "C", "C-", "D", "F"];
 

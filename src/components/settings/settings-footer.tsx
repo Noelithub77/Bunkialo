@@ -1,4 +1,5 @@
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { Colors } from "@/constants/theme";
 
 type SettingsFooterProps = {

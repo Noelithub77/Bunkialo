@@ -1,6 +1,7 @@
 import type { Colors } from "@/constants/theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
+import { appFont, Text } from "@/components/ui/text";
 import { SettingsGroup } from "./setting-row";
 
 type CustomRemindersSectionProps = {
@@ -41,7 +42,7 @@ export function CustomRemindersSection({
           <TextInput
             accessibilityLabel="Minutes before deadline"
             className="min-h-12 flex-1 rounded-full border px-4 text-base"
-            style={{ color: theme.text, borderColor: theme.sheetBorder }}
+            style={{ ...appFont, color: theme.text, borderColor: theme.sheetBorder }}
             placeholder="Minutes"
             placeholderTextColor={theme.textSecondary}
             value={newReminder}

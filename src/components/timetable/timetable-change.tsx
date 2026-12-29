@@ -7,7 +7,8 @@ import { formatTimeDisplay, getDayName, useTimetableStore } from "@/stores/timet
 import type { TimetableChange, TimetableDecision } from "@/types";
 import { decideChange } from "@/utils/timetable-changes";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 export function ChangePreview({ change }: { change: TimetableChange }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;

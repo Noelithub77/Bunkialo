@@ -7,7 +7,8 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useMinute } from "@/hooks/use-minute";
 import { useState } from "react";
-import { RefreshControl, Text, View } from "react-native";
+import { RefreshControl, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { ScrollView } from "react-native-gesture-handler";
 
 export default function MessScreen() {

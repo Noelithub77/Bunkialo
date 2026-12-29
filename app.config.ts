@@ -168,6 +168,16 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
                   },
                 ],
               },
+              {
+                // Nunito looks thin on black, so each weight draws one step bolder.
+                fontFamily: "Nunito",
+                fontDefinitions: [
+                  { path: "./assets/fonts/Nunito-Regular.ttf", weight: 400 },
+                  { path: "./assets/fonts/Nunito-SemiBold.ttf", weight: 500 },
+                  { path: "./assets/fonts/Nunito-Bold.ttf", weight: 600 },
+                  { path: "./assets/fonts/Nunito-ExtraBold.ttf", weight: 700 },
+                ],
+              },
             ],
           },
         },

@@ -23,10 +23,10 @@ import {
   Keyboard,
   Pressable,
   ScrollView,
-  Text,
   TextInput,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 
 function HostelNames({ name }: { name: string }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;

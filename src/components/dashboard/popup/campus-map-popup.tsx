@@ -3,7 +3,8 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { PopupCustomContentProps } from "@/types";
 import { lazy, Suspense } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 // The drawing pulls in every floor plan, so it loads only when the popup shows.
 const MapHero = lazy(() => import("@/components/campus-map/map-hero"));

@@ -1,7 +1,8 @@
 import type { LeaveRequest } from "@/types";
 import { dayLabel, requestTrip, type LeaveState } from "@/utils/leave";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { REVIEWERS } from "./reviewers";
 import { Dashes, Notch, useTicketColors } from "./ticket";
 

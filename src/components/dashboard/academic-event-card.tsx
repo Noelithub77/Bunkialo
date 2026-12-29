@@ -8,7 +8,8 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import type { AcademicEvent } from "@/types";
 import { isVisibleAcademicEvent } from "@/utils/academic-event-visibility";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 type AcademicEventCardProps = {
   event: AcademicEvent;

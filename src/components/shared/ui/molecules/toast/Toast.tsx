@@ -3,10 +3,10 @@ import {
   LayoutAnimation,
   Pressable,
   StyleSheet,
-  Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 import Animated, {
   Easing,
   useAnimatedStyle,

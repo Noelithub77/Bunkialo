@@ -3,7 +3,8 @@ import { Input } from "@/components/ui/input";
 import { CredentialForm } from "@/components/auth/credential-form";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 interface LoginCredentialsStepProps {
   accountLabel: string;

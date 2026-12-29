@@ -12,7 +12,8 @@ import type { DayOfWeek, TimetableSlot } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 interface DayScheduleProps {
   now: Date;

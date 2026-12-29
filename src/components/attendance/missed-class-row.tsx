@@ -7,7 +7,8 @@ import { missedLook, type MissedState } from "@/utils/missed-class";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState, type ComponentProps, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, withTiming, type SharedValue } from "react-native-reanimated";
 

@@ -7,7 +7,8 @@ import { timetableColor } from "@/utils/course-color";
 import { haptic } from "@/utils/haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 type Option = ScheduleChoice["options"][number];
 

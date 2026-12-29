@@ -24,9 +24,9 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/ui/text";
 
 export default function ShareAssignmentScreen() {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;

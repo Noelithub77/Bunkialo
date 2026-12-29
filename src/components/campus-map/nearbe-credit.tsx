@@ -2,7 +2,8 @@ import { Colors } from "@/constants/theme";
 import { NEARBE_URL } from "@/data/campus-map";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Image } from "expo-image";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import { Text } from "@/components/ui/text";
 
 export function NearbeCredit() {
   const dark = useColorScheme() === "dark";

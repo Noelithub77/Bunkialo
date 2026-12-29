@@ -20,7 +20,8 @@ import { isVisibleAcademicEvent } from "@/utils/academic-event-visibility";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/ui/text";
 import { EventCard } from "./event-card";
 
 type TimelineSectionProps = {
