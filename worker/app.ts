@@ -31,6 +31,8 @@ type AppEnv = {
 };
 
 const SESSION_COOKIE = "__Host-bunkialo-session";
+const PUBLIC_PATHS = new Set(["/api/health", "/api/academic-calendar/club-events", "/api/push/key"]);
+const SIGN_IN_PATHS = new Set(["/api/auth/lms/login", "/api/attendance/auth"]);
 const GOOGLE_CALENDAR_ICS_URL =
   "https://calendar.google.com/calendar/ical/c_6924fc2085f9177ac3c9719e1db5188a11bb7461cae26d03757a1db670a649ae%40group.calendar.google.com/public/basic.ics";
 
@@ -77,14 +79,11 @@ app.use("/api/*", async (context, next) => {
   const desktopKey = desktopCredentials ? await pairingKey(desktopCredentials) : null;
   let sessionId = desktopKey ?? getCookie(context, SESSION_COOKIE);
   if (!sessionId) {
+    if (PUBLIC_PATHS.has(context.req.path)) return next();
+    if (!SIGN_IN_PATHS.has(context.req.path)) {
+      return context.json({ error: "Sign in to Bunkialo first." }, 401);
+    }
     sessionId = crypto.randomUUID();
-    setCookie(context, SESSION_COOKIE, sessionId, {
-      httpOnly: true,
-      maxAge: 30 * 24 * 60 * 60,
-      path: "/",
-      sameSite: "Strict",
-      secure: true,
-    });
   }
   context.set("session", context.env.USER_SESSION.getByName(sessionId));
   context.set("sessionId", sessionId);
@@ -94,6 +93,16 @@ app.use("/api/*", async (context, next) => {
   );
   context.set("desktopCredentials", desktopCredentials);
   await next();
+  // `/` opens the app for whoever holds this cookie, so only a sign-in creates it and a sync renews it.
+  if (!desktopKey && context.res.ok && (SIGN_IN_PATHS.has(context.req.path) || context.req.path === "/api/sync")) {
+    setCookie(context, SESSION_COOKIE, sessionId, {
+      httpOnly: true,
+      maxAge: 30 * 24 * 60 * 60,
+      path: "/",
+      sameSite: "Strict",
+      secure: true,
+    });
+  }
 });
 
 app.get("/api/health", (context) =>
@@ -360,5 +369,12 @@ export const handleRequest = async (
     const response = await app.fetch(request, env, executionContext);
     return applyApiHeaders(response);
   }
-  return applyWebHeaders(await env.ASSETS.fetch(request));
+  // One address for both: visitors get the landing page, signed-in students get the app.
+  const signedIn = request.headers.get("Cookie")?.includes(`${SESSION_COOKIE}=`) ?? false;
+  const page = url.pathname === "/" && !signedIn
+    ? new Request(new URL("/home", url), request)
+    : request;
+  const response = applyWebHeaders(await env.ASSETS.fetch(page));
+  if (url.pathname === "/") response.headers.set("Vary", "Cookie");
+  return response;
 };

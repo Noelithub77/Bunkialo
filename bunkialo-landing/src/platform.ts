@@ -1,6 +1,7 @@
 export const links = {
   play: "https://play.google.com/store/apps/details?id=com.codialo.Bunkialo2",
-  web: "https://bunkialo.allpyq.in",
+  // Signed-in students go straight on to the dashboard from here.
+  web: "/login",
   github: "https://github.com/Noelithub77/bunkialo2",
   upi: "upi://pay?pa=noelmcv7@oksbi&pn=Noel%20Georgi&tn=Support%20Bunkialo&cu=INR",
 } as const;

@@ -14,6 +14,9 @@ ALWAYS USE NATIVEWIND (TAILWIND FOR REACT NATIVE) and preffer it over stylesheet
 
 - Android is the only native app target.
 - Web/PWA is the iOS experience; support iPhone and iPad browsers and installed PWAs.
+- The web app and the landing page (`bunkialo-landing/`) share `https://bunkialo.allpyq.in`. The Worker answers `/` with the app when the session cookie is present and with the landing page otherwise. `/home` is always the landing page, and the logo links there. Only a sign-in may create the session cookie.
+- Static files skip the Worker and are free. Add a path to `runWorkerFirst` in `cloudflare.config.ts` only when code must answer it, and set headers in `public/_headers`.
+- The web app uses Nunito everywhere and draws laptops at 115% (`src/web-styles.css`). Use `useLayoutSize` when a position or size comes from the window.
 - Do not build, publish, or add native iOS features unless the user explicitly changes this target policy.
 - Publish Android updates locally for the latest Play Store runtime only. See [Publishing Android updates](#publishing-android-updates).
 - Validate UI and notification work on Android and web. Android periodic background work has a 15-minute minimum and is OS-controlled; browser timers stop when the page is suspended, so closed-page web push needs server scheduling.

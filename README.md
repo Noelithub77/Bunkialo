@@ -1,14 +1,14 @@
 # Bunkialo
 
 <p align="center">
-  <a href="https://bunkialo.noel.is-a.dev/"><img src="assets/readme/hero.svg" alt="Bunkialo: the yellow B mark draws itself, then the name flips into bunk cheythalo?, Malayalam for shall we bunk. Know exactly how many classes you can skip." width="1000"></a>
+  <a href="https://bunkialo.allpyq.in/"><img src="assets/readme/hero.svg" alt="Bunkialo: the yellow B mark draws itself, then the name flips into bunk cheythalo?, Malayalam for shall we bunk. Know exactly how many classes you can skip." width="1000"></a>
 </p>
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.codialo.Bunkialo2"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Google_Play-Bunkialo-ffab00?style=flat&amp;logo=googleplay&amp;logoColor=ffab00&amp;labelColor=0a0a0a"></a>
   <a href="https://github.com/Noelithub77/bunkialo2/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Noelithub77/bunkialo2?style=flat&amp;color=ffab00&amp;labelColor=0a0a0a"></a>
   <a href="LICENSE.md"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-f2f2f2?style=flat&amp;labelColor=0a0a0a"></a>
-  <a href="https://bunkialo.noel.is-a.dev/"><img alt="Website status" src="https://img.shields.io/website?url=https%3A%2F%2Fbunkialo.noel.is-a.dev&amp;label=website&amp;style=flat&amp;up_message=up&amp;up_color=ffab00&amp;down_message=down&amp;down_color=ff6159&amp;labelColor=0a0a0a"></a>
+  <a href="https://bunkialo.allpyq.in/"><img alt="Website status" src="https://img.shields.io/website?url=https%3A%2F%2Fbunkialo.allpyq.in&amp;label=website&amp;style=flat&amp;up_message=up&amp;up_color=ffab00&amp;down_message=down&amp;down_color=ff6159&amp;labelColor=0a0a0a"></a>
   <a href="https://github.com/Noelithub77/bunkialo2/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Noelithub77/bunkialo2?style=flat&amp;color=ffab00&amp;labelColor=0a0a0a"></a>
 </p>
 
@@ -22,13 +22,13 @@ The name is a question every student asks before class: *bunk* (skip a class) + 
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.codialo.Bunkialo2"><img alt="Get it on Google Play" src="assets/readme/get-it-on-google-play.svg" width="260" height="48"></a>
-  <a href="https://bunkialo.allpyq.in"><img alt="Open the web app" src="assets/readme/open-the-web-app.svg" width="260" height="48"></a>
-  <a href="https://bunkialo.noel.is-a.dev/"><img alt="Visit the website" src="assets/readme/visit-the-website.svg" width="260" height="48"></a>
+  <a href="https://bunkialo.allpyq.in/login"><img alt="Open the web app" src="assets/readme/open-the-web-app.svg" width="260" height="48"></a>
+  <a href="https://bunkialo.allpyq.in/"><img alt="Visit the website" src="assets/readme/visit-the-website.svg" width="260" height="48"></a>
 </p>
 
 Android: install from Google Play; the Wear OS app comes with it. iPhone, iPad and desktop: open the web app. On iPhone, tap **Share → Add to Home Screen** to install it. **There is no native iOS app.**
 
-[Website and illustrated tour](https://bunkialo.noel.is-a.dev/) · [All releases](https://github.com/Noelithub77/bunkialo2/releases) · [Privacy policy](.github/PRIVACY_POLICY.md)
+[Website and illustrated tour](https://bunkialo.allpyq.in/) · [All releases](https://github.com/Noelithub77/bunkialo2/releases) · [Privacy policy](.github/PRIVACY_POLICY.md)
 
 ## See it in motion
 
@@ -209,6 +209,8 @@ pnpm run worker:deploy
 ```
 
 Deployments need Cloudflare authentication through `cf auth login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The account must own the `allpyq.in` zone to serve `https://bunkialo.allpyq.in`.
+
+The landing page and the web app share that address. `/` opens the landing page for visitors and the app for signed-in students, and `/home` always opens the landing page.
 
 </details>
 

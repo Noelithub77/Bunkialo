@@ -1,6 +1,12 @@
 import "./style.css";
 import { detectDevice, getFor } from "./platform.ts";
 
+// The server knows a signed-in student by a cookie that can lapse before the saved login does.
+// `/home` is the landing page on purpose, so only the plain address moves on to the app.
+if (location.pathname === "/" && (localStorage.getItem("bunkialo_lms_credentials_v1") || matchMedia("(display-mode: standalone)").matches)) {
+  location.replace("/login");
+}
+
 const device = detectDevice(navigator.platform, navigator.userAgent, navigator.maxTouchPoints);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 

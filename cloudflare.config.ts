@@ -11,7 +11,8 @@ const worker = defineWorker({
   domains: ["bunkialo.allpyq.in"],
   assets: {
     notFoundHandling: "single-page-application",
-    runWorkerFirst: true,
+    // Everything else is a free static file with the headers from public/_headers.
+    runWorkerFirst: ["/", "/home", "/api/*"],
   },
   // Keep the existing class names and SQLite storage for both namespaces.
   exports: {

@@ -18,6 +18,8 @@ export default defineConfig({
   server: { port: 4173, strictPort: true },
   build: {
     target: "es2022",
+    // The web app owns /assets on the shared domain.
+    assetsDir: "site",
     modulePreload: { polyfill: false },
   },
 });

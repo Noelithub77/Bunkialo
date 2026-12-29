@@ -1,3 +1,4 @@
+import { useLayoutSize } from "@/hooks/use-layout-size";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -6,7 +7,6 @@ import {
   Pressable,
   Text,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { Image } from "expo-image";
 import { AttachmentZoom } from "@/components/lms/attachment-zoom";
@@ -40,7 +40,7 @@ function PdfPage({
   const [page, setPage] = useState<AttachmentPreview | null>(null),
     [failed, setFailed] = useState(false),
     [retry, setRetry] = useState(0);
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutSize();
   useEffect(() => {
     let cancelled = false;
     setFailed(false);

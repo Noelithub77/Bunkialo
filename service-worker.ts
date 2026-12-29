@@ -25,8 +25,10 @@ if (!isBunkialoServiceWorker(runtime)) {
 }
 const serviceWorker = runtime;
 
-const APP_CACHE = "bunkialo-app-v1";
-const manifestUrls = serviceWorker.__WB_MANIFEST.map((entry) => entry.url);
+const APP_CACHE = "bunkialo-app-v2";
+// `/` can be the landing page, so offline visits open the app from its own address.
+const APP_SHELL = "/login";
+const manifestUrls = [APP_SHELL, ...serviceWorker.__WB_MANIFEST.map((entry) => entry.url)];
 
 serviceWorker.addEventListener("install", (event: ExtendableEvent) => {
   event.waitUntil(
@@ -67,7 +69,7 @@ serviceWorker.addEventListener("fetch", (event: FetchEvent) => {
       const cached = await caches.match(event.request);
       if (cached) return cached;
       if (event.request.mode === "navigate") {
-        const shell = await caches.match("/");
+        const shell = await caches.match(APP_SHELL);
         if (shell) return shell;
       }
       return new Response("Bunkialo is offline.", {

@@ -19,7 +19,7 @@ Keep one Expo Router application and add `.web.ts` or `.web.tsx` files only wher
 ## Selected architecture
 
 1. Expo exports a single-page web application.
-2. Cloudflare Workers Static Assets serves the web build at `bunkialo.workers.dev`.
+2. Cloudflare Workers Static Assets serves the landing page and the web build at `bunkialo.allpyq.in`. Static files never run the Worker.
 3. A Hono Worker handles same-origin `/api/*` requests.
 4. A SQLite-backed Durable Object stores one browser session's Moodle cookies, attendance tokens, push subscription, and reminder schedule.
 5. The browser password manager stores credentials. Bunkialo does not persist raw passwords in web storage.

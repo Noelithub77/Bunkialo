@@ -1,12 +1,4 @@
-# This Vercel project serves only the static landing page.
+# This Vercel project only redirects the old address to the new one.
 *
 !bunkialo-landing
-!bunkialo-landing/**
-!assets
-!assets/landing
-!assets/landing/**
-
-bunkialo-landing/node_modules
-bunkialo-landing/dist
-bunkialo-landing/.vercel
-bunkialo-landing/.env*
+!bunkialo-landing/vercel.json

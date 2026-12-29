@@ -1,3 +1,4 @@
+import { LANDING_PATH } from "@/constants/links";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useGestureUiStore } from "@/stores/gesture-ui-store";
@@ -44,6 +45,8 @@ const TABS: TabItem[] = [
   },
 ];
 
+const RAIL_GLOW = "radial-gradient(circle at 50% 0%, rgba(255, 197, 98, 0.16), transparent 75%)";
+
 export const unstable_settings = { anchor: "index" };
 
 const NavigationItem = ({
@@ -66,22 +69,21 @@ const NavigationItem = ({
         className={
           compact
             ? "min-w-[64px] flex-1 items-center gap-1 rounded-xl px-2 py-2"
-            : "w-full flex-row items-center gap-3 rounded-xl px-3 py-3"
+            : "w-full items-center gap-1.5 rounded-2xl px-1 py-3"
         }
         style={{
-          backgroundColor: selected
-            ? theme.backgroundSecondary
-            : "transparent",
+          backgroundColor: selected && (compact || !isDark) ? theme.backgroundSecondary : "transparent",
+          ...(selected && !compact && isDark ? { backgroundImage: RAIL_GLOW } : null),
         }}
       >
         <Ionicons
           name={item.icon}
-          size={compact ? 21 : 22}
-          color={selected ? theme.text : theme.textSecondary}
+          size={compact ? 21 : 26}
+          color={selected ? (compact ? theme.text : theme.amberInk) : theme.textSecondary}
         />
         <Text
           className={
-            compact ? "text-[11px] font-medium" : "text-sm font-semibold"
+            compact ? "text-[11px] font-medium" : "text-[13px] font-bold"
           }
           style={{ color: selected ? theme.text : theme.textSecondary }}
         >
@@ -207,21 +209,13 @@ export default function WebTabLayout() {
       style={{ backgroundColor: theme.background }}
     >
       <View
-        className="w-[240px] border-r px-4 py-6"
+        className="w-[104px] items-center border-r px-2.5 py-6"
         style={{ backgroundColor: theme.background, borderColor: theme.border }}
       >
-        <View className="mb-8 gap-1 px-2">
-          <Text
-            className="text-2xl font-black tracking-[-1px]"
-            style={{ color: theme.text }}
-          >
-            Bunkialo
-          </Text>
-          <Text className="text-xs" style={{ color: theme.textSecondary }}>
-            Student dashboard
-          </Text>
-        </View>
-        <View className="gap-1">
+        <a href={LANDING_PATH} aria-label="Bunkialo home" className="mb-6 rounded-full">
+          <img src="/logo.svg" alt="" width={48} height={48} className="block" />
+        </a>
+        <View className="w-full gap-2">
           {TABS.map((item) => (
             <NavigationItem compact={false} item={item} key={item.path} />
           ))}

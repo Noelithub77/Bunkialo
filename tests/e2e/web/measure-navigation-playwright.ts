@@ -16,6 +16,8 @@ await context.addInitScript(() => {
   localStorage.setItem("bunkialo_lms_credentials_v1", JSON.stringify({ username: "test-student", password: "test-password" }));
   localStorage.setItem("attendance_portal_credentials_v1", JSON.stringify({ email: "test@example.edu", password: "test-password" }));
 });
+// tsx wraps named functions in this helper, which the page does not have.
+await context.addInitScript("globalThis.__name = (value) => value");
 const page = await context.newPage();
 const devtools = await context.newCDPSession(page);
 await devtools.send("Performance.enable");
@@ -50,7 +52,7 @@ try {
             element.textContent === label && parseFloat(getComputedStyle(element).fontSize) >= 24,
           );
           const rect = header?.getBoundingClientRect();
-          const contentLeft = innerWidth >= 960 ? 240 : 0;
+          const contentLeft = innerWidth >= 960 ? 104 : 0;
           if (location.pathname === path && rect && rect.x >= contentLeft && rect.x < contentLeft + 160 && rect.y >= 0 && rect.y < 180 && header?.checkVisibility()) {
             stableFrames = Math.abs(rect.x - lastX) < 0.2 ? stableFrames + 1 : 0;
             lastX = rect.x;

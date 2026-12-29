@@ -45,6 +45,13 @@ body::-webkit-scrollbar,
   transition: border-color 150ms, box-shadow 150ms;
 }
 
+/* Browsers paint saved logins in their own yellow; keep the field's colours. */
+.login-web-shell input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #18181b inset !important;
+  -webkit-text-fill-color: #fafafa !important;
+  caret-color: #fafafa;
+}
+
 .login-web-shell input:focus-visible {
   border-color: #a1a1aa !important;
   box-shadow: 0 0 0 3px rgb(161 161 170 / 16%);

@@ -18,7 +18,7 @@ export function Container({
 
   return (
     <View
-      className={`mx-auto w-full max-w-[1180px] flex-1 ${className ?? ""}`}
+      className={`mx-auto w-full max-w-[1320px] flex-1 ${className ?? ""}`}
       style={[
         {
           backgroundColor: isDark ? Colors.black : Colors.white,

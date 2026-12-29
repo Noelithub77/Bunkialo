@@ -1,6 +1,7 @@
 import { useFacultyPhotoCaching } from "@/hooks/use-faculty-photo";
 import "react-native-reanimated";
 import "../global.css";
+import "@/web-styles";
 import "@/background";
 
 import { Colors } from "@/constants/theme";

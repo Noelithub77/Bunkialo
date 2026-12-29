@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bunkialo.noel.is-a.dev/sitemap.xml
+Sitemap: https://bunkialo.allpyq.in/sitemap.xml

@@ -1,0 +1,19 @@
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/nunito.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+/* React Native Web gives every text and input (`css-…`) its own system font. Icons and Rewind set theirs inline and keep it. */
+body,
+[class*="css-"] {
+  font-family: "Nunito", ui-rounded, system-ui, sans-serif;
+}
+
+/* The screens are drawn for a phone, so laptops show them larger. */
+@media (min-width: 960px) {
+  body {
+    zoom: 1.15;
+  }
+}

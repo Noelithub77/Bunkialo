@@ -1,12 +1,13 @@
 import { useLayoutEffect, useState, type ComponentRef, type RefObject } from "react";
-import { Platform, useWindowDimensions, type View } from "react-native";
+import { Platform, type View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLayoutSize } from "./use-layout-size";
 
 export function useNotificationPlacement(
   visible: boolean,
   anchorRef: RefObject<ComponentRef<typeof View> | null>,
 ) {
-  const { width, height } = useWindowDimensions();
+  const { width, height, scale } = useLayoutSize();
   const insets = useSafeAreaInsets();
   const anchored = Platform.OS === "web" && width >= 768;
   const [anchor, setAnchor] = useState<{
@@ -24,7 +25,7 @@ export function useNotificationPlacement(
     const measure = () => {
       anchorRef.current?.measureInWindow((x, y, anchorWidth, anchorHeight) => {
         if (!active) return;
-        const next = { right: x + anchorWidth, bottom: y + anchorHeight };
+        const next = { right: (x + anchorWidth) / scale, bottom: (y + anchorHeight) / scale };
         if (!last || last.right !== next.right || last.bottom !== next.bottom) {
           last = next;
           setAnchor(next);
@@ -37,7 +38,7 @@ export function useNotificationPlacement(
       active = false;
       cancelAnimationFrame(frame);
     };
-  }, [anchorRef, anchored, visible]);
+  }, [anchorRef, anchored, scale, visible]);
 
   const top = Math.max(
     insets.top + 16,

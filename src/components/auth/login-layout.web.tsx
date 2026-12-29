@@ -3,6 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LANDING_PATH } from "@/constants/links";
 import type { LoginLayoutProps } from "./login-layout";
 
 remapProps(KeyboardAwareScrollView, {
@@ -26,14 +27,12 @@ export function LoginLayout({
       >
         <View className="mx-auto w-full max-w-[1120px] flex-1 justify-center gap-10 lg:flex-none lg:flex-row lg:items-center lg:gap-20 xl:gap-28">
           <View className="mx-auto w-full max-w-[440px] gap-5 lg:mx-0 lg:max-w-none lg:flex-1 lg:gap-12">
-            <View className="flex-row items-center gap-3">
-              <View className="h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900">
-                <Ionicons name="school-outline" size={23} color="#D4D4D8" />
-              </View>
-              <Text className="text-2xl font-bold tracking-[-0.8px] text-zinc-50">
+            <a href={LANDING_PATH} className="flex items-center gap-3 self-start rounded-xl">
+              <img src="/logo.svg" alt="" width={44} height={44} />
+              <Text className="text-[26px] font-extrabold tracking-[-0.6px] text-zinc-50">
                 Bunkialo
               </Text>
-            </View>
+            </a>
             <View className="hidden gap-5 lg:flex">
               <Text
                 role="heading"

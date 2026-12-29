@@ -1,6 +1,9 @@
 # Bunkialo landing page
 
-A static site built with Vite and TypeScript and deployed to Vercel at <https://bunkialo.noel.is-a.dev>.
+A static site built with Vite and TypeScript. The root `pnpm run web:build` copies it into the web app, and the Worker serves both at <https://bunkialo.allpyq.in>.
+
+- `/` is this page for visitors and the app for signed-in students.
+- `/home` is always this page. The logo in the app links to it.
 
 ```bash
 pnpm install
@@ -38,4 +41,6 @@ node ../scripts/readme-art.ts    # or pass another page URL
 
 ## Deployment
 
-Run `vercel deploy --prod` from the repository root using the existing `bunkialo2` project link. Its root directory is `bunkialo-landing`; `vercel.json` selects Vite and `dist/` instead of the previous Next.js settings. The root `.vercelignore` includes the landing source and `assets/landing/`, leaving native builds, local state and credentials out of the upload.
+Run `pnpm run worker:deploy` from the repository root. It builds this page and the app together. Built files go to `/site`, because the app owns `/assets`. Response headers and cache times are in `public/_headers`.
+
+The old address, <https://bunkialo.noel.is-a.dev>, is a Vercel project named `bunkialo2` that only redirects here (`vercel.json`). Git pushes do not deploy it. Change it with `vercel deploy --prod` from the repository root.
