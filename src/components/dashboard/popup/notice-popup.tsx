@@ -159,7 +159,7 @@ export function NoticePopup({ anchorRef }: { anchorRef: RefObject<ComponentRef<t
           }}
         >
           <Pressable
-            className="flex-1"
+            className="flex-1 web:outline-none"
             focusable={false}
             accessibilityLabel="Close"
             onPress={() => close("dismiss")}
