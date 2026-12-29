@@ -34,7 +34,7 @@ export const POPUP_NOTICES: PopupNotice[] = [
   {
     id: "assistants-2026-12",
     title: "Bunkialo in Claude and ChatGPT",
-    description: "Ask about your day, or hand in work. Nothing is sent until you confirm.",
+    description: "Plan your DLs, take leaves and get help with assignments. Nothing is sent until you confirm.",
     timestamp: "2026-12-29T12:00:00+05:30",
     iconColor: Colors.accent,
     isImportant: true,
