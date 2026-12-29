@@ -1,0 +1,244 @@
+/**
+ * Runs the built Worker against a made-up LMS and attendance portal, so nothing real is read or sent.
+ * Build first: `pnpm run web:build && pnpm exec cf build`. Add `--serve` to keep it running for a browser.
+ */
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(import.meta.url);
+const { Miniflare, Response: MfResponse } = createRequire(require.resolve("wrangler/package.json"))("miniflare");
+
+const PORT = 8798;
+const ORIGIN = `http://localhost:${PORT}`;
+const ROLL = "2024BCS0001";
+const OUTPUT = path.resolve(".cloudflare/output/v1/workers/default");
+
+const seen = { leaves: [] as string[], saved: [] as string[], uploads: [] as string[] };
+let lmsSession = "";
+let leaveAnswer: "ok" | "lost" | "lost-but-arrived" = "ok";
+const leaves: Record<string, unknown>[] = [];
+
+const html = (body: string, headers: Record<string, string> = {}) =>
+  new MfResponse(body, { headers: { "Content-Type": "text/html; charset=utf-8", ...headers } });
+const loginPage = '<form id="login"><input name="logintoken" value="token"></form>';
+const table = '<table class="submissionstatustable"><tr><td>Submission status</td><td>No submission</td></tr></table>';
+const viewPage = `<h1>Worksheet 3</h1><nav aria-label="Navigation bar"><li><a href="/course/view.php?id=162">Computer networks</a></li></nav>
+  <div class="activity-description"><div id="intro">Upload your answers.</div></div><a href="/mod/assign/view.php?id=6078&amp;action=editsubmission">Add submission</a>${table}`;
+const editPage = `<form action="/mod/assign/view.php" method="post"><input type="hidden" name="action" value="savesubmission"><input type="hidden" name="id" value="6078">
+  <input type="hidden" name="sesskey" value="key"><input type="hidden" name="files_filemanager" value="draft-1"></form>
+  <script>M.form_filemanager.init(Y, {"maxfiles":3,"maxbytes":100000,"accepted_types":[".pdf",".txt"],"filepicker":{"repositories":{"4":{"type":"upload"}}}});</script>`;
+
+async function lms(request: Request, url: URL) {
+  const signedIn = Boolean(lmsSession) && (request.headers.get("cookie") ?? "").includes(lmsSession);
+  if (url.pathname === "/login/index.php") {
+    if (request.method === "GET") return html(loginPage);
+    if (!(await request.text()).includes("password=right")) return html(`${loginPage}<div class="loginerrors"></div>`);
+    lmsSession = `MoodleSession=${randomBytes(6).toString("hex")}`;
+    return html('<script>{"sesskey":"key"}</script>', { "Set-Cookie": lmsSession });
+  }
+  if (!signedIn) return html(loginPage);
+  if (url.pathname === "/lib/ajax/service.php") {
+    const calls = await request.json() as { methodname: string }[];
+    const event = {
+      activityname: "Worksheet 3", course: { fullname: "Computer networks" }, id: 1, modulename: "assign",
+      timesort: Math.floor(Date.now() / 1000) + 86_400, url: `${url.origin}/mod/assign/view.php?id=6078`,
+    };
+    return MfResponse.json(calls.map(({ methodname }, index) => ({
+      data: methodname.includes("enrolled") ? { courses: [{ fullname: "Computer networks", id: 162 }] } : { events: index === 0 ? [event] : [] },
+      error: false,
+    })));
+  }
+  if (url.pathname === "/repository/repository_ajax.php") {
+    seen.uploads.push((await request.text()).match(/filename="([^"]+)"/)?.[1] ?? "not a file");
+    return MfResponse.json({ file: "answers.pdf", itemid: "draft-2" });
+  }
+  if (url.pathname === "/mod/assign/view.php") {
+    if (request.method === "POST") {
+      seen.saved.push(new URLSearchParams(await request.text()).get("files_filemanager") ?? "");
+      return html(viewPage);
+    }
+    return html(url.searchParams.get("action") === "editsubmission" ? editPage : viewPage);
+  }
+  return html('<script>{"sesskey":"key"}</script>');
+}
+
+async function portal(request: Request, url: URL) {
+  if (url.pathname === "/api/auth/login") return MfResponse.json({ access: "a", refresh: "r" });
+  if (url.pathname === "/api/students/me/attendance") {
+    return MfResponse.json({ byCourse: [{ code: "ICS311", courseId: "c1", name: "Computer networks", percentage: 80, present: 24, total: 30 }] });
+  }
+  if (url.pathname === "/api/students/me/leaves") {
+    if (request.method === "GET") return MfResponse.json({ hodDeanThresholdDays: 3, items: leaves });
+    const body = await request.json() as Record<string, string>;
+    seen.leaves.push(body.intendedExitAt);
+    if (leaveAnswer === "lost") return new MfResponse("", { status: 502 });
+    leaves.push({ ...body, id: `l${leaves.length}`, status: "SUBMITTED", submittedAt: new Date().toISOString(), workingDays: 1 });
+    return leaveAnswer === "ok" ? MfResponse.json({ ok: true }) : new MfResponse("", { status: 502 });
+  }
+  return MfResponse.json({ items: [] });
+}
+
+// The build's own config, so the test runs what a deploy would send.
+const { manifest, domains: _domains, workersDev: _workersDev, observability: _observability, ...config } = JSON.parse(await readFile(path.join(OUTPUT, "worker.config.json"), "utf8"));
+const contents = await readFile(path.join(OUTPUT, "bundle", manifest.mainModule), "utf8");
+const worker = new Miniflare({
+  port: PORT,
+  workers: [{
+    config: {
+      ...config,
+      assets: { ...config.assets, directory: path.join(OUTPUT, "assets"), hasUserWorker: true },
+      env: {
+        ...config.env,
+        ATTENDANCE_PORTAL_URL: { type: "text", value: "https://attendance.example" },
+        VAPID_PRIVATE_KEY: { type: "text", value: "" },
+      },
+      manifest: { mainModule: manifest.mainModule, modules: { [manifest.mainModule]: { contents, type: "esm" } } },
+    },
+    dev: {
+      outboundService: {
+        handler: (request: Request) => {
+          const url = new URL(request.url);
+          if (url.hostname.startsWith("lmsug")) return lms(request, url);
+          if (url.hostname === "attendance.example") return portal(request, url);
+          throw new Error(`Unexpected request to ${url.hostname}`);
+        },
+        type: "fetcher",
+      },
+    },
+  }],
+});
+await worker.ready;
+
+if (process.argv.includes("--serve")) {
+  console.log(`Serving ${ORIGIN}. Sign in as ${ROLL} with the password "right", then any email and password.`);
+  await new Promise(() => undefined);
+}
+
+let cookie = "";
+const site = async (url: string, init: { body?: unknown; form?: FormData; method?: string } = {}) => {
+  const response = await fetch(`${ORIGIN}${url}`, {
+    body: init.form ?? (init.body === undefined ? undefined : JSON.stringify(init.body)),
+    headers: { Cookie: cookie, Origin: ORIGIN, ...(init.body === undefined ? {} : { "Content-Type": "application/json" }) },
+    method: init.method ?? (init.body === undefined && !init.form ? "GET" : "POST"),
+    redirect: "manual",
+  });
+  cookie = response.headers.getSetCookie()[0]?.split(";")[0] ?? cookie;
+  return { json: response.headers.get("content-type")?.includes("json") ? await response.json() : null, status: response.status };
+};
+const decide = async (approvalId: string, approve: boolean, file?: File) => {
+  const form = new FormData();
+  form.set("approve", approve ? "yes" : "no");
+  if (file) form.append("files", file);
+  return (await site(`/api/mcp/approvals/${approvalId}`, { form })).json as { message: string | null; state: string };
+};
+const passed = (name: string) => console.log(`ok  ${name}`);
+
+try {
+  const refused = await fetch(`${ORIGIN}/mcp`, { body: "{}", headers: { "Content-Type": "application/json" }, method: "POST" });
+  assert.equal(refused.status, 401);
+  assert.match(refused.headers.get("www-authenticate") ?? "", /resource_metadata/);
+  const metadata = await (await fetch(`${ORIGIN}/.well-known/oauth-authorization-server`)).json() as Record<string, string>;
+  assert.equal(metadata.authorization_endpoint, `${ORIGIN}/connect`);
+  assert.equal((await fetch(`${ORIGIN}/.well-known/openid-configuration`)).headers.get("content-type")?.includes("json"), true);
+  passed("an unknown caller is refused and told where to sign in");
+
+  const redirectUri = "https://assistant.example/callback";
+  const { client_id } = await (await fetch(metadata.registration_endpoint, {
+    body: JSON.stringify({ client_name: "Test assistant", redirect_uris: [redirectUri], token_endpoint_auth_method: "none" }),
+    headers: { "Content-Type": "application/json" }, method: "POST",
+  })).json() as { client_id: string };
+  const verifier = randomBytes(32).toString("base64url");
+  const query = `?${new URLSearchParams({
+    client_id, code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256",
+    redirect_uri: redirectUri, resource: `${ORIGIN}/mcp`, response_type: "code", scope: "campus", state: "a+b=",
+  })}`;
+  assert.equal((await site(`/api/mcp/connect${query}`)).status, 401);
+  assert.equal((await site("/api/auth/lms/login", { body: { password: "wrong", username: ROLL } })).status, 401);
+  assert.equal(cookie, "", "a refused sign-in leaves no cookie");
+  assert.equal((await site("/api/auth/lms/login", { body: { password: "right", username: ROLL } })).status, 200);
+  assert.equal((await site("/api/attendance/auth", { body: { email: "a@b.in", mode: "password", password: "x" } })).status, 200);
+  assert.deepEqual((await site(`/api/mcp/connect${query}`)).json, { client: "Test assistant", destination: "assistant.example" });
+  const cancelled = new URL(((await site("/api/mcp/connect", { body: { allow: false, query } })).json as { redirectTo: string }).redirectTo);
+  assert.deepEqual([cancelled.searchParams.get("error"), cancelled.searchParams.get("state")], ["access_denied", "a+b="]);
+  const evil = query.replace(encodeURIComponent(redirectUri), encodeURIComponent("https://evil.example/callback"));
+  assert.equal((await site("/api/mcp/connect", { body: { allow: true, query: evil } })).status, 400);
+  passed("only a signed-in student can allow, and only for the registered address");
+
+  const { redirectTo } = (await site("/api/mcp/connect", { body: { allow: true, query } })).json as { redirectTo: string };
+  const token = await (await fetch(metadata.token_endpoint, {
+    body: new URLSearchParams({ client_id, code: new URL(redirectTo).searchParams.get("code") ?? "", code_verifier: verifier, grant_type: "authorization_code", redirect_uri: redirectUri }),
+    method: "POST",
+  })).json() as { access_token: string; refresh_token?: string };
+  assert.ok(token.access_token && token.refresh_token, "the assistant can stay connected");
+  let requestId = 0;
+  const rpc = async (method: string, params: unknown) => {
+    const response = await fetch(`${ORIGIN}/mcp`, {
+      body: JSON.stringify({ id: (requestId += 1), jsonrpc: "2.0", method, params }),
+      headers: { Accept: "application/json, text/event-stream", Authorization: `Bearer ${token.access_token}`, "Content-Type": "application/json" },
+      method: "POST",
+    });
+    const text = await response.text();
+    return { body: text.startsWith("{") ? JSON.parse(text) : JSON.parse(text.match(/^data: (\{.*)$/m)?.[1] ?? "null"), status: response.status };
+  };
+  const tool = async (name: string, args: Record<string, unknown> = {}) => {
+    const { body } = await rpc("tools/call", { arguments: args, name });
+    assert.ok(body.result, `${name}: ${JSON.stringify(body)}`);
+    const { content: [first], isError } = body.result as { content: { text: string }[]; isError?: boolean };
+    return isError ? { error: first.text } : JSON.parse(first.text);
+  };
+  await rpc("initialize", { capabilities: {}, clientInfo: { name: "test", version: "1" }, protocolVersion: "2025-06-18" });
+  const { body: { result: { tools } } } = await rpc("tools/list", {});
+  console.log(`    ${tools.length} tools, ${JSON.stringify(tools).length} characters`);
+
+  assert.deepEqual((await tool("get_attendance")).courses[0], { attended: 24, can_miss: 0, code: "ICS311", course_id: "c1", must_attend: 0, name: "Computer networks", percent: 80, total: 30 });
+  assert.equal((await tool("get_deadlines")).upcoming[0].id, "6078");
+  lmsSession = "";
+  assert.equal((await tool("get_courses")).courses[0].id, "162");
+  assert.ok((await tool("get_timetable")).days.length);
+  assert.ok((await tool("get_mess_menu")).meals.length);
+  assert.ok((await tool("get_calendar", { from: "2027-01-01", to: "2027-03-30" })).events.length);
+  assert.ok((await tool("find_faculty", { query: "director" })).faculty.length);
+  assert.equal((await tool("get_assignment", { assignment_id: "6078" })).can_submit, true);
+  passed("reading works, also after the LMS has signed the student out");
+
+  const wanted = await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "notes.txt", text: "hello" }] });
+  assert.deepEqual([seen.uploads, seen.saved], [[], []], "asking sends nothing");
+  assert.equal((await tool("check_approval", { approval_id: wanted.approval_id })).state, "waiting");
+  const pdf = new File([new Uint8Array([37, 80, 68, 70])], "answers.pdf", { type: "application/pdf" });
+  const [first, second] = await Promise.all([decide(wanted.approval_id, true, pdf), decide(wanted.approval_id, true, pdf)]);
+  assert.ok([first.state, second.state].includes("done"), JSON.stringify([first, second]));
+  assert.deepEqual([seen.uploads, seen.saved], [["notes.txt", "answers.pdf"], ["draft-2"]], "two taps submit once");
+  assert.ok((await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "virus.exe", text: "x" }] })).error);
+  passed("an assignment is submitted once, and only after approval");
+
+  const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  const trip = { back_at: `${soon}T21:00`, destination: "Kochi", leave_at: `${soon}T17:30`, phone: "9876543210", reason: "Going home" };
+  const declined = await tool("send_leave", trip);
+  assert.equal((await decide(declined.approval_id, false)).state, "declined");
+  assert.equal((await decide(declined.approval_id, true)).state, "declined", "a no stays a no");
+  assert.equal(seen.leaves.length, 0);
+  leaveAnswer = "lost";
+  assert.equal((await decide((await tool("send_leave", trip)).approval_id, true)).state, "failed");
+  leaveAnswer = "lost-but-arrived";
+  assert.equal((await decide((await tool("send_leave", trip)).approval_id, true)).state, "done");
+  assert.deepEqual(seen.leaves, Array(2).fill(new Date(`${soon}T17:30:00+05:30`).toISOString()), "one request per approval, in campus time");
+  passed("a leave is never repeated, and a lost answer is checked first");
+
+  const ownCookie = cookie;
+  cookie = "";
+  await site("/api/auth/lms/login", { body: { password: "right", username: "2024BCS0002" } });
+  assert.equal((await site(`/api/mcp/approvals/${wanted.approval_id}`)).status, 404);
+  cookie = ownCookie;
+  passed("another student cannot open the request");
+
+  const connections = (await site("/api/mcp/connections")).json as { client: string; id: string }[];
+  assert.deepEqual(connections.map(({ client }) => client), ["Test assistant"]);
+  assert.equal((await site(`/api/mcp/connections/${encodeURIComponent(connections[0].id)}`, { method: "DELETE" })).status, 204);
+  assert.equal((await rpc("tools/list", {})).status, 401);
+  passed("disconnecting works at once");
+} finally {
+  await worker.dispose();
+}

@@ -1,17 +1,17 @@
 # Privacy Policy
 
 **Bunkialo**  
-_Last Updated: January 16, 2026_
+_Last Updated: December 29, 2026_
 
 ## 1. Introduction
 
-Bunkialo is a student-focused mobile application designed to help IIIT Kottayam students track their attendance and manage assignments from the institute's Learning Management System (LMS). This Privacy Policy explains how we collect, use, store, and protect your information.
+Bunkialo is a student-focused Android and web app designed to help IIIT Kottayam students track their attendance and manage assignments from the institute's Learning Management System (LMS) and attendance portal. The Android app works on your device. The web app and AI assistants need Bunkialo's server, described in section 4.3. This Privacy Policy explains how we collect, use, store, and protect your information.
 
 ## 2. Information We Collect
 
 ### 2.1 Authentication Information
 
-- **Username and Password**: Your IIIT Kottayam LMS credentials are stored securely on your device using Expo Secure Store
+- **Username and Password**: In the Android app, your LMS and attendance portal logins are stored on your device using Expo Secure Store. The web app and AI assistants keep them on Bunkialo's server (section 4.3)
 - **Session Cookies**: Temporary session cookies are maintained to keep you logged into the LMS
 
 ### 2.2 Academic Data
@@ -37,9 +37,8 @@ Bunkialo is a student-focused mobile application designed to help IIIT Kottayam 
 
 ### 3.2 Data Processing
 
-- All data processing happens locally on your device
-- We do not collect, store, or transmit any personal information to external servers
-- The app functions as a local interface to the official IIIT Kottayam LMS
+- In the Android app, your academic data is processed on your device
+- In the web app and for AI assistants, Bunkialo's server passes requests between you and the college portals
 
 ## 4. Data Storage and Security
 
@@ -51,24 +50,32 @@ Bunkialo is a student-focused mobile application designed to help IIIT Kottayam 
 
 ### 4.2 Security Measures
 
-- Credentials are encrypted using the device's secure storage mechanisms
-- Session cookies are managed securely and cleared upon logout
-- No data is transmitted to third-party servers or analytics services
-- All communications are directly with the official IIIT Kottayam LMS
+- In the Android app, credentials are encrypted using the device's secure storage mechanisms
+- Session cookies are cleared upon logout
+- Connections to Bunkialo's server and the college portals use HTTPS
+
+### 4.3 Web App and AI Assistants
+
+A browser cannot talk to the college portals directly, so the web app uses Bunkialo's server, which runs on Cloudflare.
+
+- **What it keeps**: your LMS and attendance portal logins, their session cookies, and, when you turn on notifications, your notification address and reminders
+- **Why**: to sign in again when a portal ends your session, and to check for new notices
+- **How long**: until you sign out, or 30 days after your last use
+- **AI assistants**: when you allow an assistant such as Claude or ChatGPT, the server keeps a separate copy of the same logins for it. It is deleted when you disconnect your last assistant, or 30 days after its last use. The assistant never receives your passwords
+- **Your approval**: an assistant can read your data. It cannot submit an assignment or send or withdraw a leave until you confirm that request on Bunkialo's website
 
 ## 5. Data Sharing and Disclosure
 
 ### 5.1 No Third-Party Sharing
 
-- We do not share, sell, or rent your personal information to third parties
+- We do not sell or rent your personal information, or share it with anyone except an AI assistant you allow
+- An assistant you allow receives the data it asks for, such as attendance, leaves and course files. Its own privacy policy then applies
 - No analytics or advertising SDKs are integrated into this app
-- Your data never leaves your device except for direct LMS communication
 
-### 5.2 LMS Communication
+### 5.2 College Portals
 
-- The app only communicates with `lmsug24.iiitkottayam.ac.in`
+- Your logins are sent only to the IIIT Kottayam LMS and attendance portal, and to the campus Wi-Fi login when you use WiFix
 - This communication is necessary to fetch your attendance and assignment data
-- We do not intercept, modify, or store any LMS data beyond what's displayed in the app
 
 ## 6. Your Rights and Choices
 
@@ -82,7 +89,7 @@ Bunkialo is a student-focused mobile application designed to help IIIT Kottayam 
 ### 6.2 Account Management
 
 - **Login/Logout**: Full control over your LMS session
-- **Credential Storage**: Option to save or not save credentials on your device
+- **AI Assistants**: See and disconnect assistants under Settings, AI assistants in the web app
 - **Background Sync**: Control over automatic data refresh intervals
 
 ## 7. Children's Privacy
@@ -115,7 +122,6 @@ If you have questions or concerns about this Privacy Policy, please contact us:
 
 - **App Name**: Bunkialo
 - **Purpose**: Student attendance and assignment tracking for IIIT Kottayam
-- **Data Controller**: The app user (you) - your data stays on your device
 
 ## 11. Technical Implementation Details
 
@@ -128,9 +134,9 @@ If you have questions or concerns about this Privacy Policy, please contact us:
 
 ### 11.2 Network Communications
 
-- **Target Domain**: `lmsug24.iiitkottayam.ac.in`
-- **Protocol**: HTTPS only
-- **Data Flow**: Device ↔ LMS (no intermediaries)
+- **College Portals**: `lmsug24.iiitkottayam.ac.in` and `attendance.iiitkottayam.ac.in`
+- **Android App**: Device ↔ college portals
+- **Web App and AI Assistants**: Browser or assistant ↔ `bunkialo.allpyq.in` ↔ college portals
 - **No Analytics**: No tracking or analytics libraries are used
 
 ## 12. Important Notes

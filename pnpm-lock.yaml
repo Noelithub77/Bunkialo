@@ -170,12 +170,18 @@ importers:
 
   .:
     dependencies:
+      '@cloudflare/workers-oauth-provider':
+        specifier: ^1.5.0
+        version: 1.5.0
       '@expo/ui':
         specifier: ~58.2.0
         version: 58.2.0(@babel/core@7.29.7(supports-color@10.2.2))(expo@58.1.4)(react-dom@19.3.1(react@19.3.1))(react-native-worklets@0.13.3(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2))(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
       '@expo/vector-icons':
         specifier: ^15.1.1
         version: 15.1.1(expo-font@58.0.12)(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      '@modelcontextprotocol/server':
+        specifier: ^2.6.0
+        version: 2.6.0
       '@pushforge/builder':
         specifier: ^2.0.5
         version: 2.0.5
@@ -377,7 +383,7 @@ importers:
         version: 7.29.7(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2)
       '@cloudflare/vitest-pool-workers':
         specifier: ^0.21.1
-        version: 0.21.1(@cloudflare/workers-types@5.20261217.1)(@vitest/runner@4.1.10)(@vitest/snapshot@4.1.10)(vitest@4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))
+        version: 0.21.1(@cloudflare/workers-types@5.20261217.1)(@vitest/runner@4.1.10)(@vitest/snapshot@4.1.10)(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))
       '@cloudflare/workers-types':
         specifier: ^5.20261217.1
         version: 5.20261217.1
@@ -434,13 +440,13 @@ importers:
         version: 8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)
       vitest:
         specifier: ^4.1.10
-        version: 4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16))
+        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16))
       workbox-build:
         specifier: ^7.4.1
         version: 7.4.1(@types/babel__core@7.20.5)(supports-color@10.2.2)
       wrangler:
         specifier: ^4.176.0
-        version: 4.176.0(@types/node@25.9.9)(vitest@4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))
+        version: 4.176.0(@types/node@25.9.9)(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))
 
 packages:
 
@@ -1213,6 +1219,9 @@ packages:
     engines: {node: '>=16'}
     cpu: [x64]
     os: [win32]
+
+  '@cloudflare/workers-oauth-provider@1.5.0':
+    resolution: {integrity: sha512-XkvUdpCCW0sOPw7r/G4K9b4A0/Sngutp6fAhBa6syfSkch6wczzIXDyHDEq6Mzm+6SQja2Qt/kThPvZ0bDkWRw==}
 
   '@cloudflare/workers-types@5.20261216.1':
     resolution: {integrity: sha512-/mL94z0tfDmCqzcRegW8hJ/O8R8qMXXcTISmmmbWWVg7+t3m9O7s4h9o+NeIES5ZQH1i7C/rx6jg4Z4W5AgATw==}
@@ -2294,6 +2303,14 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
+  '@modelcontextprotocol/core@2.6.0':
+    resolution: {integrity: sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/server@2.6.0':
+    resolution: {integrity: sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==}
+    engines: {node: '>=20'}
+
   '@napi-rs/canvas-android-arm64@0.1.100':
     resolution: {integrity: sha512-hjhCKhntPv9+t4ckHymdx0phYNcVW+GKQR6Lzw2zE+pOVjOplSmtx9nNNknTjbEDLcuLZqA1y8ufKg1XfgftzQ==}
     engines: {node: '>= 10'}
@@ -2439,6 +2456,10 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@opentelemetry/api@1.9.1':
+    resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
+    engines: {node: '>=8.0.0'}
 
   '@oxc-project/types@0.154.0':
     resolution: {integrity: sha512-KYOUGQFlLWR+s4QMV2Q9ko38TZm7EdO87Qm7rvZLqk/webse/cDjtyxKhg/47l0byCbs/k46LT8qc4PKjAikzA==}
@@ -7825,14 +7846,14 @@ snapshots:
     optionalDependencies:
       workerd: 1.20261216.1
 
-  '@cloudflare/vitest-pool-workers@0.21.1(@cloudflare/workers-types@5.20261217.1)(@vitest/runner@4.1.10)(@vitest/snapshot@4.1.10)(vitest@4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))':
+  '@cloudflare/vitest-pool-workers@0.21.1(@cloudflare/workers-types@5.20261217.1)(@vitest/runner@4.1.10)(@vitest/snapshot@4.1.10)(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))':
     dependencies:
       '@vitest/runner': 4.1.10
       '@vitest/snapshot': 4.1.10
       cjs-module-lexer: 1.2.3
       esbuild: 0.28.1
       miniflare: 5.20260804.1-alpha
-      vitest: 4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16))
+      vitest: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16))
       wrangler: 4.121.0(@cloudflare/workers-types@5.20261217.1)
       zod: 4.4.3
     transitivePeerDependencies:
@@ -7885,18 +7906,20 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20261217.1':
     optional: true
 
+  '@cloudflare/workers-oauth-provider@1.5.0': {}
+
   '@cloudflare/workers-types@5.20261216.1': {}
 
   '@cloudflare/workers-types@5.20261217.1': {}
 
-  '@cloudflare/workers-utils@0.67.0(vitest@4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))':
+  '@cloudflare/workers-utils@0.67.0(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))':
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       chalk: 5.3.0
       dotenv: 16.3.1
       undici: 8.13.1
     optionalDependencies:
-      vitest: 4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16))
+      vitest: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16))
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
@@ -8827,6 +8850,16 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  '@modelcontextprotocol/core@2.6.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@modelcontextprotocol/server@2.6.0':
+    dependencies:
+      '@modelcontextprotocol/core': 2.6.0
+      '@opentelemetry/api': 1.9.1
+      zod: 4.6.7
+
   '@napi-rs/canvas-android-arm64@0.1.100':
     optional: true
 
@@ -8913,6 +8946,8 @@ snapshots:
 
   '@noxcturnal/noxcturnal-win32-x64-msvc@0.2.3':
     optional: true
+
+  '@opentelemetry/api@1.9.1': {}
 
   '@oxc-project/types@0.154.0': {}
 
@@ -13453,7 +13488,7 @@ snapshots:
       terser: 5.51.2
       tsx: 4.23.16
 
-  vitest@4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)):
+  vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)):
     dependencies:
       '@vitest/expect': 4.1.10
       '@vitest/mocker': 4.1.10(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16))
@@ -13476,6 +13511,7 @@ snapshots:
       vite: 8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)
       why-is-node-running: 2.3.0
     optionalDependencies:
+      '@opentelemetry/api': 1.9.1
       '@types/node': 25.9.9
     transitivePeerDependencies:
       - msw
@@ -13711,12 +13747,12 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  wrangler@4.176.0(@types/node@25.9.9)(vitest@4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16))):
+  wrangler@4.176.0(@types/node@25.9.9)(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16))):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.1
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261216.1)
       '@cloudflare/workers-types': 5.20261216.1
-      '@cloudflare/workers-utils': 0.67.0(vitest@4.1.10(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))
+      '@cloudflare/workers-utils': 0.67.0(vitest@4.1.10(@opentelemetry/api@1.9.1)(@types/node@25.9.9)(vite@8.4.4(@types/node@25.9.9)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.16)))
       '@cspotcode/source-map-support': 0.8.1
       '@types/yargs': 17.0.24
       cloudflare: 5.2.0

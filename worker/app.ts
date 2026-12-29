@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { DesktopCredentials, DesktopPairingCode } from "../shared/desktop";
 import type { WorkerBindings } from "./bindings";
+import { assistantRoutes } from "./mcp/routes";
 import type { DesktopDirectory } from "./desktop/desktop-directory";
 import { UserSession, type FullSyncPayload } from "./session-object";
 import { publicVapidKeyFromPrivateJwk } from "./push/send-push";
@@ -347,6 +348,8 @@ app.delete("/api/push/reminders", async (context) => {
   await context.var.session.clearReminders();
   return context.body(null, 204);
 });
+
+app.route("/api/mcp", assistantRoutes);
 
 app.notFound((context) => context.json({ error: "Not found." }, 404));
 

@@ -159,6 +159,14 @@ Then just ask:
 
 > Do I have any quiz nearby?
 
+**No install, in Claude, ChatGPT or Cursor.** Add this address as a custom connector (MCP server):
+
+```text
+https://bunkialo.allpyq.in/mcp
+```
+
+Bunkialo opens and asks you to allow it. If you are already signed in on the web app, that is one tap. The assistant can then read your attendance, leaves, deadlines, timetable, courses and files. It cannot submit an assignment or send a leave by itself: it gives you a link, and nothing goes out until you slide to confirm. See or disconnect assistants under **Settings → AI assistants** in the web app.
+
 ## Build and contribute
 
 You need Node 24.3+, Bun and the Expo CLI.
@@ -211,6 +219,8 @@ pnpm run worker:deploy
 Deployments need Cloudflare authentication through `cf auth login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The account must own the `allpyq.in` zone to serve `https://bunkialo.allpyq.in`.
 
 The landing page and the web app share that address. `/` opens the landing page for visitors and the app for signed-in students, and `/home` always opens the landing page.
+
+`/mcp` is the MCP server for AI assistants, in `worker/mcp/`. `pnpm run test:mcp` checks it against stand-in portals after `pnpm run web:build && pnpm exec cf build`. Add `-- --serve` to open its pages in a browser.
 
 </details>
 

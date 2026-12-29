@@ -27,6 +27,7 @@
     "test:feedback-api": "tsx tests/integration/lms/test-feedback-api.ts",
     "test:resources": "tsx tests/integration/lms/test-resources-scraper.ts",
     "test:downloads": "tsx tests/integration/lms/test-lms-download.ts",
+    "test:mcp": "tsx tests/integration/worker/test-mcp.ts",
     "test:web-relay": "tsx tests/integration/worker/test-web-lms-login.ts",
     "test:assignment": "tsx tests/integration/lms/test-assignment-scraper.ts",
     "test:assignment-submit": "tsx tests/integration/lms/test-assignment-submit.ts",
@@ -42,8 +43,10 @@
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
     "@expo/ui": "~58.2.0",
     "@expo/vector-icons": "^15.1.1",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@pushforge/builder": "^2.0.5",
     "@react-navigation/bottom-tabs": "^7.23.0",
     "@react-navigation/elements": "^2.9.48",

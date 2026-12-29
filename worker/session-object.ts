@@ -22,11 +22,16 @@ import type {
 } from "../shared/desktop";
 import { buildDesktopSnapshot } from "./desktop/timetable";
 
-type LmsSession = {
+export type LmsSession = {
   cookies: StoredCookie[];
   origin: string;
   password: string;
   username: string;
+};
+
+export type AssistantLogin = {
+  attendance: { email: string; password: string } | null;
+  lms: LmsSession;
 };
 
 type AttendanceTokens = {
@@ -137,7 +142,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
     });
   }
 
-  private setValue(key: string, value: unknown): void {
+  protected setValue(key: string, value: unknown): void {
     this.ctx.storage.sql.exec(
       `INSERT INTO session_values (key, value, updated_at)
        VALUES (?, ?, ?)
@@ -148,7 +153,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
     );
   }
 
-  private getValue<T>(key: string): T | null {
+  protected getValue<T>(key: string): T | null {
     const row = this.ctx.storage.sql
       .exec<{ value: string }>("SELECT value FROM session_values WHERE key = ?", key)
       .toArray()[0];
@@ -161,13 +166,13 @@ export class UserSession extends DurableObject<WorkerBindings> {
     }
   }
 
-  private deleteValues(...keys: string[]): void {
+  protected deleteValues(...keys: string[]): void {
     for (const key of keys) {
       this.ctx.storage.sql.exec("DELETE FROM session_values WHERE key = ?", key);
     }
   }
 
-  private async keepAlive(): Promise<void> {
+  protected async keepAlive(): Promise<void> {
     this.setValue("expires-at", Date.now() + SESSION_TTL_MS);
     await this.scheduleNextAlarm();
   }
@@ -251,6 +256,12 @@ export class UserSession extends DurableObject<WorkerBindings> {
 
   saveAttendanceCredentials(credentials: { email: string; password: string }): void {
     this.setValue("attendance-credentials", credentials);
+  }
+
+  /** What an AI assistant needs to work for this student after the browser is gone. */
+  getAssistantLogin(): AssistantLogin | null {
+    const lms = this.getValue<LmsSession>("lms");
+    return lms ? { attendance: this.getAttendanceCredentials(), lms } : null;
   }
 
   async getDesktopPairingCode(): Promise<DesktopPairingCode | null> {

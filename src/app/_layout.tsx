@@ -39,6 +39,7 @@ import { useAssignmentShareIntent } from "@/hooks/use-assignment-share-intent";
 import { useAssignmentShareStore } from "@/stores/assignment-share-store";
 import { SHARED_ASSIGNMENT_ROUTE } from "@/utils/assignment-share";
 import { FRIENDS_ROUTE } from "@/utils/free-together";
+import { isAssistantReturn, isAssistantRoute } from "@/utils/assistant-routes";
 import { scheduleIdleTask } from "@/utils/scheduling";
 
 const AttendanceSetupSheet = lazy(() =>
@@ -157,9 +158,14 @@ export default function RootLayout() {
         // A friend's link explains itself before asking anyone to sign in.
         (pathname === FRIENDS_ROUTE && Boolean(friendLink));
       if (isLoggedIn && pathname === "/login") {
-        router.replace(returnTo as never);
+        // The router decodes queries twice, which would break the assistant's request, so the browser takes it back.
+        const asked = process.env.EXPO_OS === "web" ? new URLSearchParams(window.location.search).get("returnTo") : null;
+        if (asked && isAssistantReturn(asked)) window.location.replace(asked);
+        else router.replace(returnTo as never);
       } else if (!isLoggedIn && !publicPath) {
-        router.replace(`/login?returnTo=${encodeURIComponent(pathname)}`);
+        // An assistant's request is in the query, so it has to survive the sign-in.
+        const query = isAssistantRoute(pathname) && process.env.EXPO_OS === "web" ? window.location.search : "";
+        router.replace(`/login?returnTo=${encodeURIComponent(pathname + query)}`);
       } else if (!isLoggedIn && pathname === DESKTOP_PAIRING_ROUTE) {
         router.replace(
           `/login?returnTo=${encodeURIComponent(DESKTOP_PAIRING_ROUTE)}`,
@@ -214,6 +220,8 @@ export default function RootLayout() {
                 <Stack.Screen name="faculty/[id]" />
                 <Stack.Screen name="settings" />
                 <Stack.Screen name="pair/desktop" />
+                <Stack.Screen name="connect" />
+                <Stack.Screen name="approve/[id]" />
                 <Stack.Screen name="share-assignment" />
                 <Stack.Screen
                   name="(fab-group)/gpa"

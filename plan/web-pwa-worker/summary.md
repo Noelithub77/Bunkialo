@@ -22,7 +22,7 @@ Keep one Expo Router application and add `.web.ts` or `.web.tsx` files only wher
 2. Cloudflare Workers Static Assets serves the landing page and the web build at `bunkialo.allpyq.in`. Static files never run the Worker.
 3. A Hono Worker handles same-origin `/api/*` requests.
 4. A SQLite-backed Durable Object stores one browser session's Moodle cookies, attendance tokens, push subscription, and reminder schedule.
-5. The browser password manager stores credentials. Bunkialo does not persist raw passwords in web storage.
+5. The browser password manager stores credentials. Bunkialo does not persist raw passwords in web storage; the Durable Object keeps them for signing in again.
 6. Expo SQLite stores the existing offline client cache. Its web build uses WebAssembly with cross-origin isolation headers.
 7. Workbox builds the service worker for app-shell caching and Web Push.
 8. Web refreshes use one `POST /api/sync` request. The Worker calls the user's Durable Object once, which fans out to LMS and the attendance portal and returns one combined payload. The upstream calls are subrequests inside that invocation, not separate browser-to-Worker requests.
@@ -34,7 +34,8 @@ The chosen refresh path is one browser request plus one Durable Object RPC per r
 ## Security boundaries
 
 - The login password travels only over HTTPS from the browser to Bunkialo's Worker and then to the selected IIIT Kottayam service.
-- The Worker never stores or logs passwords.
+- The Worker never logs passwords. The session's Durable Object keeps both logins so it can sign in again and check for notices, and deletes them on sign-out or after 30 days without use.
+- An AI assistant the student allows gets its own Durable Object with the same two logins, deleted when the last assistant is disconnected or after 30 days without use.
 - Moodle cookies and attendance tokens stay in a per-session Durable Object and are not returned to browser JavaScript.
 - Relay destinations use fixed hosts and allowed path prefixes. The Worker is not a general-purpose proxy.
 - API responses and login routes use `Cache-Control: no-store`.
