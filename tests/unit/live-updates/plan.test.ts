@@ -22,7 +22,7 @@ const assignment = (timesort: number, modulename = "assign"): TimelineEvent => (
 });
 const plan = (input: Partial<LivePlanInput>) => buildLivePlan({
   now: at("08:00"), slots: [], meals: MESS_MENU, mealColors: MEAL_COLORS, due: [], classDay: (date) => date === "2026-12-22",
-  name: ({ courseName }) => courseName, color: () => "#123456", photo: () => undefined, bunks: () => undefined, marked: () => undefined, deadlineLink: () => "", walk: () => null, ...input,
+  name: ({ courseName }) => courseName, color: () => "#123456", photo: () => undefined, bunks: () => undefined, marked: () => undefined, deadlineLink: () => "", walk: () => null, checkDelay: 0, ...input,
 });
 
 test("a meal shows only in a gap between classes and leaves time for the next one", () => {
@@ -89,4 +89,17 @@ test("a marked class drops the day line and rings the new percentage", () => {
   expect(first).toMatchObject({ marked: true, text: "Now at 84%", ring: { text: "84%", share: 0.84 }, day: undefined });
   // Bunks can run past the allowance. The ring stops at none left.
   expect(second.ring).toMatchObject({ text: "0", share: 0 });
+});
+
+test("the college is asked at each start and end and every half hour between, once when classes touch", () => {
+  const slots = [slot("a", "09:00", "09:55", "AB-211"), slot("b", "10:00", "11:30", "AB-211")];
+  const times = plan({ slots, checkDelay: 60_000 }).flatMap(({ checks }) => checks ?? []);
+  expect(times).toEqual(["09:01", "09:31", "10:01", "10:31", "11:01", "11:31"].map(at));
+});
+
+test("the check after a class sits on a card that is still there then", () => {
+  const classDay = (date: string) => date === "2026-12-22" || date === "2026-12-29";
+  const cards = plan({ slots: [slot("a", "09:00", "09:55", "AB-211")], classDay });
+  const holder = cards.find(({ checks }) => checks?.includes(at("09:55")));
+  expect(holder?.end).toBeGreaterThan(at("09:55"));
 });

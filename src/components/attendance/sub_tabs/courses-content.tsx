@@ -1,3 +1,4 @@
+import { PullRefresh } from "@/components/ui/pull-refresh";
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
@@ -11,7 +12,6 @@ import {
   ActivityIndicator,
   FlatList,
   Platform,
-  RefreshControl,
   View,
 } from "react-native";
 import { Text } from "@/components/ui/text";
@@ -154,11 +154,10 @@ export const CoursesContent = () => {
         maxToRenderPerBatch={6}
         windowSize={7}
         refreshControl={
-          <RefreshControl
+          <PullRefresh
             enabled={Platform.OS !== "web" && refreshGesture.enabled}
             refreshing={isLoading}
             onRefresh={refreshGesture.onRefresh}
-            tintColor={theme.text}
           />
         }
       />

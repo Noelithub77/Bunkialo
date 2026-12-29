@@ -4,6 +4,7 @@ import { clockText, minuteOf } from "@/utils/clock";
 import { roomName } from "@/utils/room-name";
 import { dishPhoto, mealHighlights } from "@/utils/dishes";
 import { campusDate, campusMidnight, campusMinute, campusWeekday, DAY, MINUTE } from "@/utils/campus-day";
+import { classChecks } from "./class-checks";
 import { dayPicture, menuPicture } from "./pictures";
 
 const PLAN_DAYS = 10;
@@ -37,6 +38,8 @@ export interface LivePlanInput {
   /** Attendance after being marked present in this class today, or nothing before that. */
   marked: (slot: TimetableSlot, date: string) => number | undefined;
   deadlineLink: (event: TimelineEvent) => string;
+  /** This phone's delay for the checks around classes. */
+  checkDelay: number;
   /** The way to a room away from the usual classroom, or null when there is nothing to show. */
   walk: (slot: TimetableSlot, previous: TimetableSlot | null) => { text: string; detail: string; picture: LivePicture } | null;
 }
@@ -158,8 +161,13 @@ function deadlineCards({ due, now, deadlineLink }: LivePlanInput): LiveCard[] {
 /** Every card for the next days, so the phone can show them without starting the app. */
 export function buildLivePlan(input: LivePlanInput): LiveCard[] {
   const today = campusMidnight(input.now);
-  return [
+  const cards = [
     ...Array.from({ length: PLAN_DAYS }, (_, index) => dayCards(today + index * DAY, input)).flat(),
     ...deadlineCards(input),
   ].filter((card) => card.end > input.now).sort((a, b) => a.from - b.from);
+
+  // The phone drops a card with its checks once it ends, so the class checks go on the one that ends last.
+  const checks = classChecks({ ...input, delay: input.checkDelay }, input.now, PLAN_DAYS).filter((time) => time > input.now);
+  const last = cards.reduce<LiveCard | null>((found, card) => (found && found.end >= card.end ? found : card), null);
+  return checks.length ? cards.map((card) => (card === last ? { ...card, checks: [...(card.checks ?? []), ...checks] } : card)) : cards;
 }

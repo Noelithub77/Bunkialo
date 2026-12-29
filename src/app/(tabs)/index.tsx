@@ -1,3 +1,4 @@
+import { PullRefresh } from "@/components/ui/pull-refresh";
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { getLauncherItems } from "@/components/dashboard/launcher-items";
 import { FabMenu } from "@/components/shared/fab-menu";
@@ -35,7 +36,6 @@ import {
 import {
   ActivityIndicator,
   Pressable,
-  RefreshControl,
   ScrollView,
   View,
 } from "react-native";
@@ -98,6 +98,7 @@ export default function DashboardScreen() {
     (state) => state.refreshIntervalMinutes,
   );
   const toggleTheme = useSettingsStore((state) => state.toggleTheme);
+  const [isPulling, setIsPulling] = useState(false);
   const [showOverdue, setShowOverdue] = useState(false);
   const [showDevInfo, setShowDevInfo] = useState(false);
   const notificationBellRef = useRef<ComponentRef<typeof View> | null>(null);
@@ -327,12 +328,13 @@ export default function DashboardScreen() {
   );
 
   const handleRefresh = useCallback(() => {
+    setIsPulling(true);
     void (async () => {
       const result = await fetchDashboard({ source: "foreground" });
       if (result.ok) {
         queueInvisibleAttendanceRefresh();
       }
-    })();
+    })().finally(() => setIsPulling(false));
   }, [fetchDashboard, queueInvisibleAttendanceRefresh]);
 
   const hasOverdue = overdueEvents.length > 0;
@@ -436,11 +438,10 @@ export default function DashboardScreen() {
           className="flex-1"
           contentContainerClassName="px-4 pb-14"
           refreshControl={
-            <RefreshControl
+            <PullRefresh
               enabled={refreshGesture.enabled}
-              refreshing={isLoading}
+              refreshing={isPulling}
               onRefresh={refreshGesture.onRefresh}
-              tintColor={theme.text}
             />
           }
         >
@@ -448,18 +449,6 @@ export default function DashboardScreen() {
         <UpNextSection />
 
         <WifixQuickAction theme={theme} />
-
-        {/* Loading */}
-        {(isHydratingFromCache || (isLoading && isEmpty)) && (
-          <View className="items-center gap-4 py-12">
-            <ActivityIndicator size="large" color={theme.text} />
-            <Text className="text-sm" style={{ color: theme.textSecondary }}>
-              {isHydratingFromCache
-                ? "Loading cached events..."
-                : "Loading events..."}
-            </Text>
-          </View>
-        )}
 
         {/* Overdue Section */}
         {hasOverdue && (
@@ -503,14 +492,18 @@ export default function DashboardScreen() {
           </View>
         )}
 
-        {!isHydratingFromCache && (
+        {/* Loading shows beside the title, so nothing jumps when the events arrive. */}
+        <View className="mb-4 mt-4 flex-row items-center gap-2.5">
           <Text
-            className="mb-4 mt-4 text-lg font-bold tracking-tight"
+            className="text-lg font-bold tracking-tight"
             style={{ color: theme.text }}
           >
             Upcoming
           </Text>
-        )}
+          {(isHydratingFromCache || isLoading) && !isPulling && (
+            <ActivityIndicator accessibilityLabel="Loading events" size="small" color={theme.textSecondary} />
+          )}
+        </View>
 
         {/* Upcoming Timeline */}
         {!isHydratingFromCache && (

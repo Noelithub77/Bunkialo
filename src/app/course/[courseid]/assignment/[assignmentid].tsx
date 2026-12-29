@@ -1,3 +1,4 @@
+import { PullRefresh } from "@/components/ui/pull-refresh";
 import { LmsAttachmentCard } from "@/components/lms/attachment-card";
 import { scheduleDeferredTask } from "@/utils/scheduling";
 import { ConfirmModal } from "@/components/modals";
@@ -18,7 +19,6 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
-  RefreshControl,
   TextInput,
   View,
 } from "react-native";
@@ -523,12 +523,11 @@ export default function AssignmentDetailScreen() {
         bottomOffset={24}
         contentContainerClassName="px-5 pb-6"
         refreshControl={
-          <RefreshControl
+          <PullRefresh
             refreshing={isLoading}
             onRefresh={() => {
               if (assignmentId) void refreshAssignmentDetails(assignmentId);
             }}
-            tintColor={theme.text}
           />
         }
       >

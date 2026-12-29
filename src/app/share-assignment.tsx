@@ -1,3 +1,4 @@
+import { PullRefresh } from "@/components/ui/pull-refresh";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
@@ -22,7 +23,6 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
-  RefreshControl,
   ScrollView,
   View,
 } from "react-native";
@@ -215,10 +215,9 @@ export default function ShareAssignmentScreen() {
       <ScrollView
         contentContainerClassName="gap-4 px-4 pb-8"
         refreshControl={
-          <RefreshControl
+          <PullRefresh
             refreshing={refreshing}
             onRefresh={() => void refreshTargets()}
-            tintColor={theme.text}
           />
         }
       >

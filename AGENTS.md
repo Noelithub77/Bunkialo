@@ -496,6 +496,7 @@ Everything that talks to the campus FortiGate lives in Kotlin, in `modules/wifix
 - Each card has its own group so Android does not stack them. Swiping a card away keeps it away; "Hide today" clears the day.
 - Settings, Test notifications, sends a sample of every notice and live card. Add new ones to `src/services/test-notifications.ts`, built with the same code as the real notice. Live samples come from the real plan for a made-up day (`samples.ts`) and end by themselves.
 - Never import from `modules/live-updates` in `src`. Use `src/utils/live-updates/native.ts`, which returns null on builds without the module.
+- The plan also wakes a sync when a class starts or ends and every half hour between (`class-checks.ts`), for the LMS, attendance and portal notices. Each phone waits its own 1 to 5 minutes, so a batch does not ask the college at once. It needs the live bar on. Keep the checks on the card that ends last, because the phone drops a card's checks when it ends.
 - After a background sync, an assignment that left the list before its due time is checked once on the LMS. If it was submitted, a green tick notice says so (`submitted-notice.ts`).
 - Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". Pictures need expo-notifications 58.1.12 in the installed build, and are ignored before that.
 
@@ -552,6 +553,7 @@ debug.scraper("Dashboard refresh triggered", data);
 ## UI Feedback Rule
 
 - Prefer the app toast system for non-blocking feedback (copied, saved, error, etc.): wrap the app with `ToastProviderWithViewport` and use `Toast.show(...)` or `useToast()` from `@/components`.
+- Use `PullRefresh` instead of React Native's `RefreshControl`, which draws a white disc on Android. Show one spinner at a time.
 - Avoid `Alert.alert` for simple notifications; reserve it for destructive confirmations or when you need multiple action buttons.
 
 ## Keyboard-aware inputs

@@ -102,9 +102,9 @@ const runDashboardBackgroundSync =
     const dashboardStore = useDashboardStore.getState();
     const elapsed = Date.now() - (dashboardStore.lastSyncTime ?? 0);
     const interval = Math.max(15, useSettingsStore.getState().refreshIntervalMinutes) * 60000;
-    const { hasDeadlineSoon, syncLiveUpdates } = await import("@/services/live-updates");
-    // Right before a countdown, ask the LMS again whether the work was submitted.
-    const wait = hasDeadlineSoon() ? Math.min(interval, 5 * 60000) : interval;
+    const { hasDeadlineSoon, isClassCheckNow, syncLiveUpdates } = await import("@/services/live-updates");
+    // Right before a countdown, ask the LMS again whether the work was submitted. Classes bring news too.
+    const wait = hasDeadlineSoon() || (await isClassCheckNow()) ? Math.min(interval, 5 * 60000) : interval;
     if (dashboardStore.lastSyncTime !== null && elapsed >= 0 && elapsed < wait) return BackgroundTask.BackgroundTaskResult.Success;
     dashboardStore.setBackgroundActivity({
       lastAttemptAt: Date.now(),

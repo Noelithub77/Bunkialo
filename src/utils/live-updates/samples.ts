@@ -55,6 +55,7 @@ export function sampleCards(sample: LiveSample, now: number): LiveCard[] {
     marked: () => (sample === "marked" ? 84 : undefined),
     deadlineLink: () => "",
     walk: createWalks(SLOTS),
+    checkDelay: 0,
   }).filter((card) => kinds.includes(card.kind) && card.from <= moment).map(({ checks: _checks, ...card }) => ({
     ...card,
     // A swiped card stays away by its id, so every test needs a new one.

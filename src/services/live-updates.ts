@@ -10,12 +10,16 @@ import { useFacultyPhotoCacheStore } from "@/stores/faculty-photo-cache-store";
 import { usePortalNotificationStore } from "@/stores/portal-notification-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import type { LiveCard } from "@/types";
+import * as Application from "expo-application";
 import { timetableColor } from "@/utils/course-color";
+import { checkDelay, isClassCheckDue } from "@/utils/live-updates/class-checks";
 import { markedPercent } from "@/utils/live-updates/marked";
 import { buildLivePlan } from "@/utils/live-updates/plan";
 import { CLASS_STORES, classSource, isSignedOut, loadStores } from "./class-source";
 import { isDishPhoto, mealPhotoFile } from "./meal-photo-files";
 import { hasNotificationPermissions, requestNotificationPermissions } from "@/utils/notifications";
+
+const phoneDelay = () => checkDelay(Application.getAndroidId());
 
 const LIVE_STORES = [...CLASS_STORES, useSettingsStore, useDashboardStore, useAttendanceStore, usePortalNotificationStore];
 
@@ -59,6 +63,7 @@ async function plannedCards(): Promise<LiveCard[] | null> {
   return buildLivePlan({
     ...classes,
     now,
+    checkDelay: phoneDelay(),
     meals: MESS_MENU,
     mealColors: MEAL_COLORS,
     due: useDashboardStore.getState().upcomingEvents,
@@ -95,6 +100,13 @@ export async function setLiveUpdates(enabled: boolean): Promise<"done" | "needs-
   useSettingsStore.getState().setLiveUpdatesEnabled(enabled);
   await syncLiveUpdates();
   return enabled && LiveUpdates && !LiveUpdates.isPromotionAllowed() ? "needs-switch" : "done";
+}
+
+/** Whether a class just started or ended, or half an hour passed between them. */
+export async function isClassCheckNow(now = Date.now()): Promise<boolean> {
+  if (!LiveUpdates) return false;
+  await loadStores(CLASS_STORES);
+  return isClassCheckDue({ ...classSource(), delay: phoneDelay() }, now);
 }
 
 /** Whether a deadline countdown is close enough that the usual sync interval is too slow. */

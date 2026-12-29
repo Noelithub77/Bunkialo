@@ -1,19 +1,14 @@
+import { PullRefresh } from "@/components/ui/pull-refresh";
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
-import { Colors } from "@/constants/theme";
 import { useBunkActions } from "@/hooks/use-bunk-actions";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
 import { useCallback } from "react";
-import { Platform, RefreshControl, ScrollView } from "react-native";
+import { Platform, ScrollView } from "react-native";
 import { AttendanceNoteModal } from "./../attendance-note-modal";
 import { TotalAbsenceCalendar } from "./../total-absence-calendar";
 
 export const AllBunksContent = () => {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
-
   const { isLoading, fetchAttendance } = useAttendanceStore();
   const { activeModal, openModal, closeModal } = useAttendanceUIStore();
 
@@ -42,11 +37,10 @@ export const AllBunksContent = () => {
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
         refreshControl={
-          <RefreshControl
+          <PullRefresh
             enabled={Platform.OS !== "web" && refreshGesture.enabled}
             refreshing={isLoading}
             onRefresh={refreshGesture.onRefresh}
-            tintColor={theme.text}
           />
         }
       >

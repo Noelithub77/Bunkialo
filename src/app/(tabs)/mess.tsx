@@ -1,3 +1,4 @@
+import { PullRefresh } from "@/components/ui/pull-refresh";
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { DayMeals } from "@/components/mess/day-meals";
 import { MealCarousel } from "@/components/mess/meal-carousel";
@@ -7,7 +8,7 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useMinute } from "@/hooks/use-minute";
 import { useState } from "react";
-import { RefreshControl, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { ScrollView } from "react-native-gesture-handler";
 
@@ -37,11 +38,10 @@ export default function MessScreen() {
         contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
+          <PullRefresh
             enabled={refreshGesture.enabled}
             refreshing={refreshing}
             onRefresh={refreshGesture.onRefresh}
-            tintColor={theme.text}
           />
         }
       >

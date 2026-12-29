@@ -1,3 +1,4 @@
+import { PullRefresh } from "@/components/ui/pull-refresh";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { useLeaveCalendar } from "@/hooks/use-leave-calendar";
@@ -11,7 +12,7 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { LeaveSheet } from "./leave-sheet";
 import { OldTicket } from "./old-ticket";
@@ -81,8 +82,8 @@ export function LeaveContent() {
       <ScrollView
         {...refresh.touchHandlers} className="flex-1" contentContainerClassName="gap-4 px-4 pb-[100px] pt-1" showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            enabled={Platform.OS !== "web" && refresh.enabled} refreshing={loading} onRefresh={refresh.onRefresh} tintColor={theme.text}
+          <PullRefresh
+            enabled={Platform.OS !== "web" && refresh.enabled} refreshing={loading} onRefresh={refresh.onRefresh}
           />
         }
       >

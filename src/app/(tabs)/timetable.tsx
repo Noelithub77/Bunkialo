@@ -1,3 +1,4 @@
+import { PullRefresh } from "@/components/ui/pull-refresh";
 import { useDirectionalRefresh } from "@/hooks/use-directional-refresh";
 import { scheduleDeferredTask } from "@/utils/scheduling";
 import { TimetableChangePrompt } from "@/components/timetable/timetable-change";
@@ -32,7 +33,6 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import {
   ActivityIndicator,
   Pressable,
-  RefreshControl,
   ScrollView,
   View,
 } from "react-native";
@@ -276,11 +276,10 @@ export default function TimetableScreen() {
         contentContainerStyle={{ padding: 16, paddingBottom: 96 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
+          <PullRefresh
             enabled={refreshGesture.enabled}
             refreshing={refreshing || isAttendanceLoading}
             onRefresh={refreshGesture.onRefresh}
-            tintColor={theme.text}
           />
         }
       >

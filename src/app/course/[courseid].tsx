@@ -1,3 +1,4 @@
+import { PullRefresh } from "@/components/ui/pull-refresh";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
@@ -15,7 +16,7 @@ import { haptic } from "@/utils/haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ComponentProps } from "react";
-import { Linking, Pressable, RefreshControl, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
@@ -75,7 +76,7 @@ export default function CourseScreen() {
       <KeyboardAwareScrollView
         bottomOffset={24} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 48 }} showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={tab === "files" ? isLoadingFiles : isSyncing} onRefresh={refresh} tintColor={theme.text} />}
+        refreshControl={<PullRefresh refreshing={tab === "files" ? isLoadingFiles : isSyncing} onRefresh={refresh} />}
       >
         <TopGlow {...(tab === "files" ? { top: 0, height: 250 } : { top: 36, height: 410 })} />
         <View className="flex-row items-center justify-between">
