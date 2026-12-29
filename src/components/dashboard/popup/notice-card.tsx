@@ -15,7 +15,7 @@ function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) 
   return (
     <View>
       {Banner ? <Banner /> : <SpotlightHero popup={popup} isDark={isDark} />}
-      <View className="gap-2 px-5 pb-2">
+      <View className="gap-2.5 px-5 pb-2">
         <Text
           className="text-[23px] font-bold leading-7 tracking-tight"
           style={{ color: theme.text }}
@@ -26,8 +26,8 @@ function NoticePage({ popup, isDark }: { popup: PopupNotice; isDark: boolean }) 
           <CustomContent popup={popup} />
         ) : (
           <Text
-            className="text-[16px] leading-6"
-            style={{ color: theme.textSecondary }}
+            className="text-[14px] leading-5"
+            style={{ color: theme.textSecondary, opacity: 0.85 }}
           >
             {popup.description}
           </Text>
@@ -66,7 +66,7 @@ export function NoticeCard({ popup, onCta, onClose }: {
         <NoticePage popup={popup} isDark={isDark} />
       </ScrollView>
 
-      <View className="gap-1 px-5 pt-3" style={{ paddingBottom: 16 }}>
+      <View className="gap-1 px-5 pt-4" style={{ paddingBottom: 16 }}>
         {onCta && CtaButton ? <CtaButton onPress={onCta} /> : onCta ? (
           <PillButton variant={popup.ctaTint ? "tint" : "accent"} label={popup.ctaLabel ?? "Open"} icon={popup.ctaIcon} onPress={onCta} />
         ) : null}

@@ -81,12 +81,13 @@ export function CloudNote() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Connects through Bunkialo's cloud. How your password is handled"
-        className="min-h-11 flex-row items-center justify-center gap-1.5 px-4 active:opacity-60"
+        className="flex-row items-center justify-center gap-1.5 px-4 py-2 active:opacity-60"
+        hitSlop={8}
         onPress={() => setOpen(true)}
       >
-        <Ionicons name="cloud-outline" size={15} color={theme.textSecondary} />
-        <Text className="text-[13px]" style={{ color: theme.textSecondary }}>Connects through Bunkialo&apos;s cloud</Text>
-        <Ionicons name="help-circle-outline" size={18} color={theme.amberInk} />
+        <Ionicons name="cloud-outline" size={12} color={theme.textSecondary} style={{ opacity: 0.75 }} />
+        <Text className="text-[11.5px]" style={{ color: theme.textSecondary, opacity: 0.75 }}>Connects through Bunkialo&apos;s cloud</Text>
+        <Ionicons name="help-circle-outline" size={14} color={theme.amberInk} />
       </Pressable>
       {open ? <PasswordSheet onClose={() => setOpen(false)} /> : null}
     </>

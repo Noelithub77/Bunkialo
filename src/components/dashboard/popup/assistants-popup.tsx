@@ -66,7 +66,9 @@ export function AssistantsButtons({ onPress }: { onPress: () => void }) {
         })}
         {button("chatgpt", "ChatGPT", () => setShowsSteps(true))}
       </View>
-      <CloudNote />
+      <View className="-mb-1 mt-2">
+        <CloudNote />
+      </View>
       {/* The popup stays underneath, because closing it would take the steps with it. */}
       {showsSteps ? <ChatGptSteps onClose={onPress} /> : null}
     </View>
