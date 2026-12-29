@@ -512,7 +512,7 @@ debug.scraper("Dashboard refresh triggered", data);
 ## Font
 
 - The app uses Nunito. Import `Text` from `@/components/ui/text`, never from `react-native`. Give `TextInput`, `Animated.Text` and `SvgText` the `appFont` style from the same file.
-- The Android build draws each weight one step bolder (`app.config.ts`), so keep the usual `font-medium`, `font-semibold` and `font-bold`. Builds without the font fall back to the phone's own.
+- The Android build draws each weight one step bolder (`app.config.ts`), so keep the usual `font-medium`, `font-semibold` and `font-bold`. `appFont` is empty on builds without the font, because naming a missing font there turns medium and semibold into regular.
 - Nunito is wider than Roboto. Check long course and professor names.
 
 ## Days and months
