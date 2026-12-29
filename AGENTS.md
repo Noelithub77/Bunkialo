@@ -325,6 +325,13 @@ components/
 3. Saving again gives the submission a new time. After the due date the confirmation says it will count as late.
 4. Never try this on a real account.
 
+### Scanning pages (Android)
+
+1. Scan on the assignment page opens `/scan`, a black page that starts Google's scanner (`modules/document-scanner`). Google does the camera, crop and its own filters. Then `src/screens/scan-screen.tsx` shows Bunkialo's filters, and Done adds one PDF to the files that wait for Submit. It never submits by itself.
+2. Never import the module directly. `src/scan/scanner-native.ts` returns null on builds without it, and the button then stays hidden. The web has no scanner.
+3. `src/scan/filters.ts` holds one shader for the preview and the PDF. It divides the photo by the bare paper around the ink, which removes shadows, creases and yellowing. Keep `page-image.ts` free of a Skia import, so scripts can run it with CanvasKit on a test photo.
+4. `pdf.ts` stores each page as its JPEG. `save-scan.ts` makes a smaller PDF only when the assignment's size limit asks for it.
+
 ### Timetable Generation
 
 The phone and web app resolve the even 2026–27 timetable from the signed-in

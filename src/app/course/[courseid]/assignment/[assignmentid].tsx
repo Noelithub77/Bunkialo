@@ -40,7 +40,9 @@ import { useBunkStore } from "@/stores/bunk-store";
 import { useCourseLinkStore } from "@/stores/course-link-store";
 import { clampUploadProgress } from "@/utils/upload-progress";
 import { getAssignmentViewUrl } from "@/utils/assignment-share";
-import { hasOnlineText } from "@/utils/assignment-page";
+import { hasOnlineText, validateFileType } from "@/utils/assignment-page";
+import scanner from "@/scan/scanner-native";
+import { useScanStore } from "@/scan/scan-store";
 
 const formatDateTime = (timestamp: number | null): string => {
   if (!timestamp) return "Not available";
@@ -143,6 +145,10 @@ export default function AssignmentDetailScreen() {
     editSession?.supportsOnlineTextSubmission,
   );
   const canEditSubmission = Boolean(details?.canEditSubmission);
+  const canScan = Boolean(
+    scanner && supportsFileSubmission && editSession &&
+    validateFileType("scan.pdf", editSession.acceptedFileTypes).ok,
+  );
   const effectiveMaxFiles = details?.maxFiles ?? editSession?.maxFiles ?? null;
   const effectiveMaxBytes = details?.maxBytes ?? editSession?.maxBytes ?? null;
   const [showUpload, setShowUpload] = useState(false);
@@ -333,6 +339,10 @@ export default function AssignmentDetailScreen() {
       size: asset.size,
     }));
 
+    takeFiles(selected);
+  };
+
+  const takeFiles = (selected: AssignmentUploadLocalFile[]) => {
     const deduped = new Map<string, AssignmentUploadLocalFile>();
     for (const file of [...files, ...selected]) {
       deduped.set(`${file.uri}|${file.name}`, file);
@@ -352,6 +362,24 @@ export default function AssignmentDetailScreen() {
     setFiles(nextFiles);
     setShowUpload(true);
   };
+
+  // A finished scan waits here when its page closes.
+  const scan = useScanStore((state) => state.scan);
+  useEffect(() => {
+    if (scan?.assignmentId !== assignmentId) return;
+    useScanStore.setState({ scan: null });
+    takeFiles([scan.file]);
+  }, [scan, assignmentId]);
+
+  const openScanner = () =>
+    router.push({
+      pathname: "/scan",
+      params: {
+        assignment: assignmentId,
+        title: details?.assignmentName ?? "Scan",
+        ...(effectiveMaxBytes ? { limit: String(effectiveMaxBytes) } : {}),
+      },
+    });
 
   const removeFile = (uri: string) => {
     setFiles((prev) => prev.filter((item) => item.uri !== uri));
@@ -1018,7 +1046,22 @@ export default function AssignmentDetailScreen() {
               borderColor: `${courseColor}22`,
             }}
           >
-            <View className="flex-1">
+            <View className="flex-1 flex-row gap-3">
+              {canEditSubmission && !showUpload && canScan && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Scan pages"
+                  disabled={isSubmitting}
+                  onPress={openScanner}
+                  className="min-h-[56px] flex-1 flex-row items-center justify-center gap-2 rounded-xl active:opacity-80"
+                  style={{ backgroundColor: courseColor }}
+                >
+                  <Ionicons name="scan" size={18} color={Colors.black} />
+                  <Text className="text-[13px] font-semibold" style={{ color: Colors.black }}>
+                    Scan
+                  </Text>
+                </Pressable>
+              )}
               {canEditSubmission && !showUpload && (
                 <Pressable
                   accessibilityRole="button"
@@ -1033,20 +1076,23 @@ export default function AssignmentDetailScreen() {
                       void addFiles();
                     else setShowUpload(true);
                   }}
-                  className="min-h-[56px] flex-row items-center justify-center gap-2 rounded-xl py-3.5"
-                  style={{ backgroundColor: courseColor }}
+                  className="min-h-[56px] flex-1 flex-row items-center justify-center gap-2 rounded-xl border py-3.5"
+                  style={{
+                    backgroundColor: canScan ? `${courseColor}14` : courseColor,
+                    borderColor: canScan ? `${courseColor}4D` : courseColor,
+                  }}
                 >
-                  <Ionicons name="add" size={18} color={Colors.black} />
+                  <Ionicons name="add" size={18} color={canScan ? courseColor : Colors.black} />
                   <Text
                     className="text-[13px] font-semibold"
-                    style={{ color: Colors.black }}
+                    style={{ color: canScan ? courseColor : Colors.black }}
                   >
                     {supportsFileSubmission && !supportsOnlineTextSubmission
                       ? "Add files"
                       : supportsOnlineTextSubmission && !supportsFileSubmission
                         ? "Write submission"
                         : supportsFileSubmission && supportsOnlineTextSubmission
-                          ? "Add files or text"
+                          ? canScan ? "Files or text" : "Add files or text"
                           : "Add submission"}
                   </Text>
                 </Pressable>
@@ -1064,7 +1110,7 @@ export default function AssignmentDetailScreen() {
                     isOffline
                   }
                   onPress={() => void handleSubmit()}
-                  className="min-h-[56px] items-center justify-center rounded-xl py-3.5"
+                  className="min-h-[56px] flex-1 items-center justify-center rounded-xl py-3.5"
                   style={{
                     backgroundColor: courseColor,
                     opacity:
@@ -1094,18 +1140,20 @@ export default function AssignmentDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel="Open assignment in LMS"
               onPress={() => void openOnLms()}
-              className="min-h-[56px] flex-row items-center justify-center gap-1.5 rounded-xl border px-3 py-2"
+              className="min-h-[56px] min-w-[48px] flex-row items-center justify-center gap-1.5 rounded-xl border px-3 py-2"
               style={{
                 borderColor: `${courseColor}30`,
                 backgroundColor: `${courseColor}0A`,
               }}
             >
-              <Text
-                className="text-[12px] font-medium"
-                style={{ color: theme.textSecondary }}
-              >
-                LMS
-              </Text>
+              {!canScan && (
+                <Text
+                  className="text-[12px] font-medium"
+                  style={{ color: theme.textSecondary }}
+                >
+                  LMS
+                </Text>
+              )}
               <Ionicons
                 name="open-outline"
                 size={18}

@@ -225,6 +225,7 @@ export default function RootLayout() {
                 <Stack.Screen name="connect" />
                 <Stack.Screen name="approve/[id]" />
                 <Stack.Screen name="share-assignment" />
+                <Stack.Screen name="scan" options={{ animation: "fade", gestureEnabled: false }} />
                 <Stack.Screen
                   name="(fab-group)/gpa"
                   options={{
