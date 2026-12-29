@@ -59,7 +59,7 @@ Bunkialo is a student-focused Android and web app designed to help IIIT Kottayam
 A browser cannot talk to the college portals directly, so the web app uses Bunkialo's server, which runs on Cloudflare.
 
 - **What it keeps**: your LMS and attendance portal logins, their session cookies, and, when you turn on notifications, your notification address and reminders
-- **How it is kept**: encrypted, with a key held in Cloudflare Secrets Store that cannot be read back. The server unlocks a login only to sign in to the college portals for you
+- **How it is kept**: encrypted, with a key held in Cloudflare Secrets Store that cannot be read back. The server uses a login only to sign in to the college portals for you
 - **Why**: to sign in again when a portal ends your session, so that you sign in to Bunkialo once
 - **How long**: until you sign out, or 400 days after your last use
 - **In your browser**: the web app also remembers your logins in this browser until you sign out
