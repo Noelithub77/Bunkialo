@@ -33,7 +33,7 @@ export const POPUP_NOTICES: PopupNotice[] = [
   ...(LIVE_UPDATES_NOTICE ? [LIVE_UPDATES_NOTICE] : []),
   {
     id: "assistants-2026-12",
-    title: "Bunkialo in Claude and ChatGPT",
+    title: "Unleash your agents with the Bunkialo connector",
     description: "Plan your DLs, take leaves and get help with assignments. Nothing is sent until you confirm.",
     timestamp: "2026-12-29T12:00:00+05:30",
     iconColor: Colors.accent,
