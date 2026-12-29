@@ -19,9 +19,8 @@ export function AssistantsBanner() {
       <AssistantLogo name={name} size={38} color={color} />
     </View>
   );
-  const line = <View className="h-0.5 w-4" style={{ backgroundColor: Colors.accent }} />;
   return (
-    <View className="h-[220px] w-full flex-row items-center justify-center pt-4" accessible accessibilityLabel="Bunkialo, Claude and ChatGPT">
+    <View className="h-[220px] w-full flex-row items-center justify-center gap-4 pt-4" accessible accessibilityLabel="Bunkialo, Claude and ChatGPT">
       <Svg style={{ position: "absolute", inset: 0 }} width="100%" height="100%">
         <Defs>
           <RadialGradient id={glowId} cx="50%" cy="50%" rx="70%" ry="60%">
@@ -31,10 +30,10 @@ export function AssistantsBanner() {
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${glowId})`} />
       </Svg>
+      {/* One line behind all three. A row centres what is laid over it too. */}
+      <View className="absolute h-0.5 w-44 self-center" style={{ top: 117, backgroundColor: Colors.accent }} />
       {side("claude", "#D97757")}
-      {line}
       <Image source={require("../../../../assets/images/icon.png")} style={{ width: 92, height: 92, borderRadius: 46 }} />
-      {line}
       {side("chatgpt", theme.text)}
     </View>
   );
