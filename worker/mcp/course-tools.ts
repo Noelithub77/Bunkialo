@@ -5,6 +5,7 @@ import { parseCoursePage, parseEmbeddedFile } from "../../src/utils/course-page"
 import { parseCourseGrades } from "../../src/utils/grade-page";
 import { parseLmsDiscussions, parseLmsForumPosts } from "../../src/utils/lms-forum";
 import { toBase64 } from "./base64";
+import { CARD } from "./confirm-card";
 import { documentText, fileType, isDocument } from "./document-text";
 import { answer, numericId, READ, SENDS, type ToolContext } from "./tool-kit";
 
@@ -84,6 +85,7 @@ export function addCourseTools({ ai, askStudent, server, student }: ToolContext)
   });
 
   server.registerTool("reply_in_discussion", {
+    _meta: CARD,
     annotations: SENDS,
     description: "Prepare a reply in a course discussion for the student to approve. Everyone in the course can read it.",
     inputSchema: z.object({
@@ -118,6 +120,7 @@ export function addCourseTools({ ai, askStudent, server, student }: ToolContext)
   });
 
   server.registerTool("submit_course_feedback", {
+    _meta: CARD,
     annotations: SENDS,
     description: "Prepare answers to a course feedback form for the student to approve. One rating fills every rating question and one text fills every text question. Ask the student for both.",
     inputSchema: z.object({ feedback_id: numericId, rating: z.number().int().min(0).max(5), text: z.string().max(2000).optional() }),
@@ -129,6 +132,7 @@ export function addCourseTools({ ai, askStudent, server, student }: ToolContext)
   });
 
   server.registerTool("remove_submission", {
+    _meta: CARD,
     annotations: SENDS,
     description: "Prepare taking back everything handed in for an assignment, for the student to approve. To swap a file, use submit_assignment with replace instead.",
     inputSchema: z.object({ assignment_id: numericId }),

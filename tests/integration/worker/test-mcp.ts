@@ -150,7 +150,9 @@ async function portal(request: Request, url: URL) {
 const { manifest, domains: _domains, workersDev: _workersDev, observability: _observability, ...config } = JSON.parse(await readFile(path.join(OUTPUT, "worker.config.json"), "utf8"));
 // Documents are converted by Cloudflare itself, so that part is not tested here.
 const { AI: _ai, ...env } = config.env;
-const contents = await readFile(path.join(OUTPUT, "bundle", manifest.mainModule), "utf8");
+const modules = Object.fromEntries(await Promise.all(Object.entries(manifest.modules as Record<string, { type: string }>)
+  .filter(([, { type }]) => type !== "sourcemap")
+  .map(async ([name, module]) => [name, { ...module, contents: await readFile(path.join(OUTPUT, "bundle", name), "utf8") }])));
 const worker = new Miniflare({
   port: PORT,
   workers: [{
@@ -163,7 +165,7 @@ const worker = new Miniflare({
         ATTENDANCE_PORTAL_URL: { type: "text", value: "https://attendance.example" },
         VAPID_PRIVATE_KEY: { type: "text", value: "" },
       },
-      manifest: { mainModule: manifest.mainModule, modules: { [manifest.mainModule]: { contents, type: "esm" } } },
+      manifest: { mainModule: manifest.mainModule, modules },
     },
     dev: {
       outboundService: {
@@ -334,6 +336,30 @@ try {
   assert.equal((await decide((await tool("submit_course_feedback", { feedback_id: "60", rating: 4, text: "Clear" })).approval_id, true)).state, "done");
   assert.match(feedbackGiven[0], /q1=4&q2=Clear/);
   passed("a forum reply and course feedback go out only after approval");
+
+  const cardUri = tools.find(({ name }: { name: string }) => name === "remove_submission")._meta.ui.resourceUri as string;
+  const { body: { result: { contents: [card] } } } = await rpc("resources/read", { uri: cardUri });
+  assert.equal(card.mimeType, "text/html;profile=mcp-app");
+  assert.ok(card.text.includes(`${ORIGIN}/fonts/nunito.woff2`));
+  const inCard = async (name: string, args: Record<string, unknown>) => (await rpc("tools/call", { arguments: args, name })).body.result;
+  const cardReply = await tool("reply_in_discussion", { discussion_id: "8", text: "From the card" });
+  const opened = await inCard("open_confirmation", { approval_id: cardReply.approval_id });
+  const { bunkialoKey } = opened._meta as { bunkialoKey: string };
+  assert.ok(bunkialoKey && !JSON.stringify(opened.content).includes(bunkialoKey), "the key stays out of what the assistant reads");
+  for (const guess of ["", "guess"]) {
+    assert.equal((await inCard("answer_confirmation", { approval_id: cardReply.approval_id, approve: true, key: guess })).isError, true);
+  }
+  assert.equal(forumPosts.length, 2, "an assistant cannot confirm by itself");
+  const slides = await Promise.all([1, 2].map(() => inCard("answer_confirmation", { approval_id: cardReply.approval_id, approve: true, key: bunkialoKey })));
+  assert.ok(slides.some(({ content }) => JSON.parse(content[0].text).state === "done"));
+  assert.equal(forumPosts.length, 3, "two slides post once");
+  const cardDay = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  const cardLeave = await tool("send_leave", { back_at: `${cardDay}T21:00`, destination: "Kochi", leave_at: `${cardDay}T17:30`, phone: "9876543210", reason: "Going home" });
+  assert.equal((await inCard("open_confirmation", { approval_id: cardLeave.approval_id }))._meta.bunkialoKey, null);
+  assert.equal((await inCard("answer_confirmation", { approval_id: cardLeave.approval_id, approve: true, key: bunkialoKey })).isError, true);
+  assert.equal(seen.leaves.length, 0);
+  assert.equal((await decide(cardLeave.approval_id, false)).state, "declined");
+  passed("the card in a chat confirms with its key only, and never a leave");
 
   const page = await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "page.html", text: "<script>steal()</script>" }, { name: "a.txt", text: "hi" }] });
   assert.ok(page.error, "the assignment takes no web pages");

@@ -5,8 +5,9 @@ An assistant can read everything Bunkialo can and prepare everything it can send
 ## The one rule
 
 - Reading never asks.
-- Anything that changes something on a college portal becomes a request with a preview. It runs once, after the student confirms on the website.
-- No tool sends by itself, and nothing is repeated after an unclear answer.
+- Anything that changes something on a college portal becomes a request with a preview. It runs once, after the student confirms.
+- Submissions, replies and feedback are confirmed in a card inside the chat, or on the website where no card is shown. Leaves are confirmed on the website only. **[chosen]**
+- The card holds a key the assistant never sees, so no tool sends by itself, and nothing is repeated after an unclear answer.
 
 ## Built
 

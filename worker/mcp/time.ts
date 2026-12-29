@@ -1,4 +1,4 @@
-const IST = 330 * 60_000;
+export const IST = 330 * 60_000;
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** Workers run in UTC. This date's local getters read as the clock on campus, which the shared helpers expect. */

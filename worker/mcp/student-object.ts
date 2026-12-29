@@ -2,7 +2,7 @@ import type { Approval, ApprovalAction, ApprovalState, UploadedFile } from "../.
 import { leavePageSchema } from "../../src/services/attendance/leave-schemas";
 import { leaveErrorText, leaveState, mobileNumber, requestTrip } from "../../src/utils/leave";
 import type { WorkerBindings } from "../bindings";
-import { fromBase64 } from "./base64";
+import { fromBase64, toBase64 } from "./base64";
 import { removeSubmission, sendAssignment, sendFeedback, sendForumReply, type LmsDoor } from "./lms-sends";
 import { isLmsLoginPage } from "../lms/login-check";
 import { type AssistantLogin, UserSession } from "../session-object";
@@ -24,6 +24,8 @@ const KEEP_MS: Readonly<Record<string, number>> = {
   "/api/students/me/contacts": 7 * DAY_MS,
   core_course_get_enrolled_courses_by_timeline_classification: 6 * 60 * 60 * 1000,
 };
+/** A real leave makes the advisor call the parents, so those are confirmed on the website only. */
+const WEBSITE_ONLY: ReadonlySet<ApprovalAction["kind"]> = new Set(["leave", "withdrawLeave"]);
 const LEAVES = "/api/students/me/leaves";
 const RECONNECT = "Bunkialo could not sign in with the saved account. Try again in 5 minutes. If it still fails, ask the student to sign in to Bunkialo on the website and reconnect this assistant.";
 
@@ -35,7 +37,7 @@ type ApprovalRow = { id: string; state: ApprovalState; message: string | null; a
 /**
  * One student as their AI assistants see them, named by roll number. It holds its own login, so signing out of a
  * browser does not cut the assistant off, and it lapses after 30 days without use.
- * Anything that changes the student's accounts waits here until the student approves it on the website.
+ * Anything that changes the student's accounts waits here until the student approves it on the website or in the card.
  */
 export class McpStudent extends UserSession {
   /** Recent answers, in memory only. */
@@ -312,7 +314,37 @@ export class McpStudent extends UserSession {
     );
   }
 
-  /** The student's answer. Only the website calls this, never a tool. An approved action runs once, whatever happens. */
+  /**
+   * What the card in the chat shows, and the key it needs to answer. Chat apps keep the key from the assistant,
+   * so a tool call the assistant makes by itself is refused.
+   */
+  async openCard(id: string): Promise<{ approval: Approval; key: string | null } | null> {
+    const approval = this.getApproval(id);
+    if (!approval) return null;
+    const open = approval.state === "waiting" && !WEBSITE_ONLY.has(approval.action.kind);
+    return { approval, key: open ? await this.cardKey(id) : null };
+  }
+
+  async decideInCard(id: string, key: string, approved: boolean): Promise<Approval | null> {
+    const approval = this.getApproval(id);
+    if (!approval) return null;
+    if (WEBSITE_ONLY.has(approval.action.kind) || key !== await this.cardKey(id)) {
+      throw new Error("Only the student can answer this, in the card or on the Bunkialo website. Show them the link.");
+    }
+    return this.decide(id, approved);
+  }
+
+  private async cardKey(id: string): Promise<string> {
+    let secret = this.getValue<string>("card-secret");
+    if (!secret) {
+      secret = crypto.randomUUID();
+      this.setValue("card-secret", secret);
+    }
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${secret}:${id}`));
+    return toBase64(new Uint8Array(hash));
+  }
+
+  /** The student's answer, from the website or the card. An approved action runs once, whatever happens. */
   async decide(id: string, approved: boolean, added: UploadedFile[] = []): Promise<Approval | null> {
     const approval = this.getApproval(id);
     if (approval?.state !== "waiting") return approval;

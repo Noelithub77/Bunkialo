@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bunkialo</title>
+<style>
+  @font-face { font-family: "Nunito"; src: url("%ORIGIN%/fonts/nunito.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+  /* The colours of src/constants/theme.ts. */
+  :root {
+    --bg: #fff; --text: #171717; --soft: #525252; --line: #e5e5e5; --amber: #844800; --good: #0f766e; --glow: #ffc56233;
+    /* Both, so the frame follows the chat app and stays see-through at its corners. */
+    color-scheme: light dark;
+  }
+  :root[data-theme="dark"] {
+    --bg: #000; --text: #fafafa; --soft: #a3a3a3; --line: #262626; --amber: #ffc562; --good: #7adbc8; --glow: #ffc5621f;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: transparent; color: var(--text); font: 500 15px/21px "Nunito", ui-rounded, system-ui, sans-serif; }
+  main {
+    max-width: 460px; padding: 20px; border: 1px solid var(--line); border-radius: 24px;
+    background: radial-gradient(120% 60% at 50% 100%, var(--glow), transparent) var(--bg);
+  }
+  h1 { font-size: 20px; line-height: 26px; font-weight: 800; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; margin-top: 16px; }
+  dt { color: var(--soft); font-size: 13px; }
+  dd { max-height: 168px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+  p { margin-top: 14px; color: var(--soft); font-size: 13px; line-height: 19px; }
+  .done h1 { color: var(--good); }
+  .slide {
+    position: relative; height: 56px; margin-top: 18px; border: 1px solid var(--line); border-radius: 28px; overflow: hidden;
+    display: grid; place-items: center; padding: 0 16px 0 72px; font-weight: 600; user-select: none; -webkit-user-select: none;
+  }
+  .trail { position: absolute; left: 4px; top: 4px; bottom: 4px; width: 64px; border-radius: 24px; background: #ffc562; opacity: 0; }
+  .knob {
+    position: absolute; left: 4px; top: 4px; bottom: 4px; width: 64px; border: 0; border-radius: 24px; background: #ffc562; color: #1a1100; font-size: 22px;
+    display: grid; place-items: center; cursor: grab; touch-action: none;
+  }
+  .back .knob, .back .trail { transition: transform .25s ease, width .25s ease, opacity .25s ease; }
+  .row { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; }
+  .link { border: 0; background: none; padding: 8px 0; font: inherit; font-weight: 700; color: var(--amber); cursor: pointer; }
+  .quiet { color: var(--soft); }
+  .main { width: 100%; margin-top: 18px; padding: 14px; border-radius: 28px; background: #ffc562; color: #1a1100; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="card" hidden></main>
+<script>
+  // A small client for MCP Apps, https://modelcontextprotocol.io/extensions/apps. The chat app is the parent window.
+  const waiting = new Map();
+  let lastId = 0;
+  const post = (message) => parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+  const notify = (method, params = {}) => post({ method, params });
+  const ask = (method, params) => new Promise((resolve, reject) => {
+    lastId += 1;
+    waiting.set(lastId, { resolve, reject });
+    post({ id: lastId, method, params });
+  });
+
+  const root = document.getElementById("card");
+  let approvalId = "";
+  let link = "";
+  let key = null;
+  let busy = false;
+  let checks = 0;
+
+  // Built from text only, so nothing an assistant or a course page wrote can become markup.
+  const add = (parent, tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  const button = (parent, className, text, run) => {
+    const node = add(parent, "button", className, text);
+    node.type = "button";
+    node.addEventListener("click", run);
+    return node;
+  };
+  const openSite = () => ask("ui/open-link", { url: link }).catch(() => window.open(link, "_blank", "noopener"));
+  const show = (title, className = "") => {
+    root.replaceChildren();
+    root.className = className;
+    root.hidden = false;
+    add(root, "h1", "", title);
+  };
+
+  function draw(card) {
+    show(card.title, card.state === "done" ? "done" : "");
+    if (card.message) add(root, "p", "", card.message);
+    if (card.state === "sending" && checks < 20) {
+      checks += 1;
+      setTimeout(load, 3000);
+    }
+    if (card.state !== "waiting") return;
+    const list = add(root, "dl");
+    for (const { label, text } of card.facts) {
+      add(list, "dt", "", label);
+      add(list, "dd", "", text);
+    }
+    if (card.warning) add(root, "p", "", card.warning);
+    // Without the key this chat app did not pass on what the card needs, so the website takes over.
+    if (card.empty || !key) {
+      button(root, "link main", card.empty ? "Add your file on Bunkialo" : "Confirm on Bunkialo", openSite);
+      return;
+    }
+    slider(card.slide);
+    const row = add(root, "div", "row");
+    button(row, "link quiet", card.refuse, () => decide(false));
+    if (card.acceptsFiles) button(row, "link", "View or add files", openSite);
+  }
+
+  /** A yes takes the full slide, or the arrow key held to the end. */
+  function slider(label) {
+    const track = add(root, "div", "slide");
+    const words = add(track, "span", "", label);
+    const trail = add(track, "div", "trail");
+    const knob = add(track, "button", "knob", "→");
+    knob.type = "button";
+    knob.setAttribute("role", "slider");
+    knob.setAttribute("aria-label", label);
+    knob.setAttribute("aria-valuemin", "0");
+    knob.setAttribute("aria-valuemax", "100");
+    let start = null;
+    let x = 0;
+    const travel = () => Math.max(1, track.clientWidth - 72);
+    const move = (to) => {
+      x = Math.min(travel(), Math.max(0, to));
+      const part = x / travel();
+      knob.style.transform = `translateX(${x}px)`;
+      knob.setAttribute("aria-valuenow", String(Math.round(part * 100)));
+      trail.style.width = `${64 + x}px`;
+      trail.style.opacity = String(Math.min(1, x / 40) * 0.28);
+      words.style.opacity = String(1 - Math.min(1, part * 1.6));
+    };
+    const drop = () => {
+      if (start === null) return;
+      start = null;
+      if (x >= travel() * 0.9) return void decide(true);
+      track.classList.add("back");
+      move(0);
+    };
+    move(0);
+    knob.addEventListener("pointerdown", (event) => {
+      knob.setPointerCapture(event.pointerId);
+      track.classList.remove("back");
+      start = event.clientX - x;
+    });
+    knob.addEventListener("pointermove", (event) => { if (start !== null) move(event.clientX - start); });
+    knob.addEventListener("pointerup", drop);
+    knob.addEventListener("pointercancel", () => { x = 0; drop(); });
+    knob.addEventListener("keydown", ({ key: pressed }) => {
+      if (pressed === "ArrowLeft") move(x - travel() / 10);
+      if (pressed !== "ArrowRight") return;
+      move(x + travel() / 10);
+      if (x >= travel()) void decide(true);
+    });
+  }
+
+  const call = async (name, args) => {
+    const result = await ask("tools/call", { name, arguments: args });
+    const text = result.content?.find(({ type }) => type === "text")?.text ?? "";
+    if (result.isError) throw new Error(text);
+    key = result._meta?.bunkialoKey ?? null;
+    return JSON.parse(text);
+  };
+
+  async function load() {
+    try {
+      draw(await call("open_confirmation", { approval_id: approvalId }));
+    } catch {
+      show("Confirm this on Bunkialo");
+      button(root, "link main", "Open Bunkialo", openSite);
+    }
+  }
+
+  async function decide(approve) {
+    if (busy) return;
+    busy = true;
+    const answerKey = key;
+    show(approve ? "Sending" : "One moment");
+    try {
+      const card = await call("answer_confirmation", { approval_id: approvalId, approve, key: answerKey });
+      draw(card);
+      const outcome = card.state === "declined" ? "The student chose not to send this." : `${card.title}. ${card.message ?? ""}`;
+      ask("ui/update-model-context", { content: [{ type: "text", text: outcome }] }).catch(() => undefined);
+    } catch {
+      // The answer was lost, not necessarily the request. Look before saying anything, and never send again.
+      await load();
+    } finally {
+      busy = false;
+    }
+  }
+
+  const useTheme = (theme) => {
+    document.documentElement.dataset.theme = theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  };
+
+  addEventListener("message", ({ data, source }) => {
+    if (source !== parent || data?.jsonrpc !== "2.0") return;
+    if (!data.method) {
+      const entry = waiting.get(data.id);
+      waiting.delete(data.id);
+      if (data.error) entry?.reject(new Error(data.error.message));
+      else entry?.resolve(data.result);
+      return;
+    }
+    if (data.method === "ui/notifications/host-context-changed" && data.params?.theme) useTheme(data.params.theme);
+    if (data.method === "ui/notifications/tool-result") {
+      const text = data.params?.content?.find(({ type }) => type === "text")?.text ?? "";
+      let result = {};
+      try { result = JSON.parse(text); } catch { result = { error: text }; }
+      if (!result.approval_id) return show(result.error || "Nothing to confirm");
+      approvalId = result.approval_id;
+      link = result.approve_at;
+      void load();
+    }
+    if (data.id !== undefined) post({ id: data.id, result: {} });
+  });
+  // Files may have been added or sent on the website meanwhile.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && approvalId && !busy) void load(); });
+  new ResizeObserver(() => notify("ui/notifications/size-changed", {
+    height: Math.ceil(document.documentElement.getBoundingClientRect().height), width: Math.ceil(document.documentElement.clientWidth),
+  })).observe(document.body);
+
+  useTheme();
+  ask("ui/initialize", {
+    appCapabilities: { availableDisplayModes: ["inline"] }, appInfo: { name: "Bunkialo", version: "1.0.0" }, protocolVersion: "2026-01-26",
+  }).then(({ hostContext }) => {
+    useTheme(hostContext?.theme);
+    notify("ui/notifications/initialized");
+  });
+</script>
+</body>
+</html>

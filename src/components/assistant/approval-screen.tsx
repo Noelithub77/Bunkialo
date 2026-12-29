@@ -2,94 +2,17 @@ import { Button } from "@/components/ui/button";
 import { SlideToConfirm } from "@/components/ui/slide-to-confirm";
 import { Text } from "@/components/ui/text";
 import { approvalFileUrl, decideApproval, getApproval } from "@/services/assistant";
-import { dateLabel, dayLabel, timeLabel } from "@/utils/leave";
+import { earlierFiles, factsOf, OUTCOME, QUESTION, refuseLabel, SLIDE, WARNING } from "@/utils/approval-words";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import type { Approval, ApprovalAction, ApprovalState } from "../../../shared/assistant";
+import type { Approval } from "../../../shared/assistant";
 import { AssistantPage, Facts, useTheme } from "./assistant-page";
 
 type Rows = ComponentProps<typeof Facts>["rows"];
 
-const QUESTION: Record<ApprovalAction["kind"], string> = {
-  assignment: "Submit this assignment?",
-  feedback: "Send this feedback?",
-  forumReply: "Post this reply?",
-  leave: "Send this leave?",
-  removeSubmission: "Remove this submission?",
-  withdrawLeave: "Withdraw this leave?",
-};
-const SLIDE: Record<ApprovalAction["kind"], string> = {
-  assignment: "Slide to submit",
-  feedback: "Slide to send",
-  forumReply: "Slide to post",
-  leave: "Slide to send",
-  removeSubmission: "Slide to remove",
-  withdrawLeave: "Slide to withdraw",
-};
-/** What the student should know before sliding. */
-const WARNING: Partial<Record<ApprovalAction["kind"], string>> = {
-  forumReply: "Everyone in the course can read it",
-  leave: "This goes to your advisor, who calls your parents",
-  removeSubmission: "Your files leave the LMS. After the due date you may not be able to submit again",
-};
 /** Types a browser only shows. A web page opened from here could act as the student. */
 const VIEWABLE = /^(application\/pdf|image\/(gif|jpeg|png|webp)|text\/plain)$/;
-const OUTCOME: Record<Exclude<ApprovalState, "waiting">, string> = {
-  declined: "Not sent",
-  done: "Done",
-  expired: "This request has expired",
-  failed: "It was not sent",
-  sending: "Sending",
-};
-
-const when = (at: number) => `${dayLabel(at).split(" ")[0]} ${dateLabel(at)}, ${timeLabel(at)}`;
-
-function factsOf(action: ApprovalAction): Rows {
-  if (action.kind === "assignment") {
-    return [
-      { icon: "document-text-outline", label: "Assignment", text: action.name },
-      { icon: "book-outline", label: "Course", text: action.course },
-      ...(action.dueAt ? [{
-        icon: "time-outline" as const, label: "Due",
-        text: action.dueAt < Date.now() ? `Late, it was due ${when(action.dueAt)}` : `Due ${when(action.dueAt)}`,
-      }] : []),
-      ...(action.text ? [{ icon: "create-outline" as const, label: "Your answer", text: action.text }] : []),
-    ];
-  }
-  if (action.kind === "removeSubmission") {
-    return [
-      { icon: "document-text-outline", label: "Assignment", text: action.name },
-      { icon: "book-outline", label: "Course", text: action.course },
-      ...action.files.map((name) => ({ icon: "trash-outline" as const, label: "Removes", text: name })),
-    ];
-  }
-  if (action.kind === "feedback") {
-    return [
-      { icon: "chatbox-ellipses-outline", label: "Form", text: action.title },
-      { icon: "star-outline", label: "Rating", text: `${action.rating} of 5 for every rating` },
-      { icon: "create-outline", label: "Your answer", text: action.text || "No comment" },
-    ];
-  }
-  if (action.kind === "forumReply") {
-    return [
-      { icon: "chatbubbles-outline", label: "Discussion", text: action.topic },
-      { icon: "person-outline", label: "Answers", text: `${action.author}: ${action.quote}` },
-      { icon: "create-outline", label: "Your reply", text: action.text },
-    ];
-  }
-  const trip: Rows = [
-    { icon: "exit-outline", label: "Leave", text: `Leave ${when(action.exitAt)}` },
-    { icon: "enter-outline", label: "Back", text: `Back ${when(action.returnAt)}` },
-  ];
-  if (action.kind === "withdrawLeave") return [...trip, { icon: "chatbubble-outline", label: "Reason", text: action.reason }];
-  return [
-    ...trip,
-    { icon: "location-outline", label: "Place", text: action.destination },
-    { icon: "chatbubble-outline", label: "Reason", text: action.reason },
-    { icon: "call-outline", label: "Phone", text: action.phone },
-  ];
-}
 
 /** What an assistant wants to send. Nothing leaves without the student's full slide here. */
 export function ApprovalScreen({ id }: { id: string }) {
@@ -147,11 +70,7 @@ export function ApprovalScreen({ id }: { id: string }) {
       ...(VIEWABLE.test(file.type) ? { open: () => void window.open(URL.createObjectURL(file), "_blank", "noopener") } : null),
     })),
   ] : [];
-  const names = new Set(sending.map(({ text }) => text));
-  const earlier: Rows = action.kind === "assignment" && sending.length ? action.current.map((name) =>
-    action.replace || names.has(name)
-      ? { icon: "trash-outline", label: "Handed in before", text: `Replaces ${name}` }
-      : { icon: "checkmark-outline", label: "Handed in before", text: `Keeps ${name}` }) : [];
+  const earlier = earlierFiles(action, sending.map(({ text }) => text));
   const empty = action.kind === "assignment" && !action.text && sending.length === 0;
   return (
     <AssistantPage title={QUESTION[action.kind]}>
@@ -181,7 +100,7 @@ export function ApprovalScreen({ id }: { id: string }) {
         ) : empty ? null : (
           <SlideToConfirm label={SLIDE[action.kind]} onConfirm={() => void decide(true)} />
         )}
-        <Button title={action.kind === "removeSubmission" ? "Keep it" : "Don't send"} variant="ghost" disabled={busy} onPress={() => void decide(false)} />
+        <Button title={refuseLabel(action)} variant="ghost" disabled={busy} onPress={() => void decide(false)} />
       </View>
     </AssistantPage>
   );
