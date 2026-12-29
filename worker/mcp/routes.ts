@@ -107,6 +107,27 @@ assistantRoutes.get("/approvals/:id", async (context) => {
   return approval ? context.json(approval) : context.json({ error: "This request no longer exists." }, 404);
 });
 
+/** Types a browser only shows. Anything else, such as a web page, could act as the student on this address. */
+const SHOWN: Readonly<Record<string, string>> = {
+  gif: "image/gif", jpeg: "image/jpeg", jpg: "image/jpeg", pdf: "application/pdf", png: "image/png", webp: "image/webp",
+};
+const PLAIN = new Set(["c", "cpp", "csv", "html", "java", "js", "json", "md", "py", "sql", "txt", "xml"]);
+
+assistantRoutes.get("/approvals/:id/files/:index", async (context) => {
+  const file = await context.var.student.getApprovalFile(context.req.param("id"), Number(context.req.param("index")));
+  if (!file) return context.json({ error: "This file no longer exists." }, 404);
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const type = SHOWN[extension] ?? (PLAIN.has(extension) || file.type === "text/plain" ? "text/plain; charset=utf-8" : null);
+  return new Response(file.bytes, {
+    headers: {
+      "Cache-Control": "no-store",
+      "Content-Disposition": `${type ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+      "Content-Type": type ?? "application/octet-stream",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+});
+
 assistantRoutes.post("/approvals/:id", async (context) => {
   if (Number(context.req.header("content-length") ?? "0") > MAX_UPLOAD_BYTES) {
     return context.json({ error: "Keep the files under 25 MB." }, 413);

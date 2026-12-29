@@ -165,7 +165,7 @@ Then just ask:
 https://bunkialo.allpyq.in/mcp
 ```
 
-Bunkialo opens and asks you to allow it. If you are already signed in on the web app, that is one tap. The assistant can then read your attendance, leaves, deadlines, timetable, courses and files. It cannot submit an assignment or send a leave by itself: it gives you a link, and nothing goes out until you slide to confirm. See or disconnect assistants under **Settings → AI assistants**.
+Bunkialo opens and asks you to allow it. If you are already signed in on the web app, that is one tap. The assistant can then read your attendance, leaves, deadlines, timetable, courses, grades, announcements and files. It can also prepare a submission, a leave, a forum reply or course feedback. It never sends one by itself: it gives you a link with a preview, and nothing goes out until you slide to confirm. See or disconnect assistants under **Settings → AI assistants**.
 
 ## Build and contribute
 

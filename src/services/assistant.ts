@@ -29,6 +29,9 @@ export const disconnect = (id: string) => call<void>(`/connections/${encodeURICo
 
 export const getApproval = (id: string) => call<Approval>(`/approvals/${encodeURIComponent(id)}`);
 
+/** Opens one of the assistant's files, before anything is sent. */
+export const approvalFileUrl = (id: string, index: number) => `/api/mcp/approvals/${encodeURIComponent(id)}/files/${index}`;
+
 export function decideApproval(id: string, approve: boolean, files: File[] = []) {
   const body = new FormData();
   body.set("approve", approve ? "yes" : "no");

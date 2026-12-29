@@ -4,7 +4,7 @@ import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { ComponentProps, ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
@@ -42,15 +42,25 @@ export function AssistantPage({ title, pills, children }: { title: string; pills
   );
 }
 
-export function Facts({ rows }: { rows: { icon: Icon; text: string; label?: string }[] }) {
+/** Rows with `open` lead to the thing itself, such as a file about to be sent. */
+export function Facts({ rows }: { rows: { icon: Icon; text: string; label?: string; open?: () => void }[] }) {
   const theme = useTheme();
   return (
     <View className="w-full gap-4 rounded-3xl border p-5" style={{ borderColor: theme.border }}>
-      {rows.map(({ icon, label, text }) => (
-        <View key={`${icon}${text}`} className="flex-row items-start gap-3" accessible accessibilityLabel={label ? `${label}, ${text}` : text}>
+      {rows.map(({ icon, label, open, text }) => (
+        <Pressable
+          key={`${icon}${text}`}
+          accessible
+          accessibilityLabel={label ? `${label}, ${text}` : text}
+          accessibilityRole={open ? "button" : undefined}
+          className="flex-row items-start gap-3"
+          disabled={!open}
+          onPress={open}
+        >
           <Ionicons name={icon} size={20} color={theme.amberInk} />
           <Text className="flex-1 text-[15px] leading-[21px]" style={{ color: theme.text }}>{text}</Text>
-        </View>
+          {open ? <Text className="text-[13px] font-semibold leading-[21px]" style={{ color: theme.amberInk }}>View</Text> : null}
+        </Pressable>
       ))}
     </View>
   );

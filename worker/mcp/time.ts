@@ -16,4 +16,8 @@ export const campusTime = (at: number | null): string | null => {
 /** Reads "2026-12-29T14:30" as campus time. */
 export const fromCampusTime = (value: string): number => Date.parse(`${value}:00+05:30`);
 
+/** Minutes after midnight as "14:30". */
+export const timeText = (minute: number): string =>
+  `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+
 export const weekdayName = (day: number): string => WEEKDAYS[day];

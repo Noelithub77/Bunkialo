@@ -10,6 +10,10 @@ export type ApprovalAction =
       files: { name: string; size: number }[];
       /** Whether the student can add files before sending. */
       acceptsFiles: boolean;
+      /** Files already handed in. */
+      current: string[];
+      /** Whether those go away. Otherwise only one with the same name does. */
+      replace: boolean;
     }
   | {
       kind: "leave";
@@ -21,7 +25,10 @@ export type ApprovalAction =
       destination: string;
       phone: string;
     }
-  | { kind: "withdrawLeave"; leaveId: string; exitAt: number; returnAt: number; reason: string };
+  | { kind: "withdrawLeave"; leaveId: string; exitAt: number; returnAt: number; reason: string }
+  | { kind: "removeSubmission"; assignmentId: string; name: string; course: string; files: string[] }
+  | { kind: "feedback"; feedbackId: string; title: string; rating: number; text: string }
+  | { kind: "forumReply"; discussionId: string; postId: string; topic: string; author: string; quote: string; text: string };
 
 export type ApprovalState = "waiting" | "sending" | "done" | "failed" | "declined" | "expired";
 

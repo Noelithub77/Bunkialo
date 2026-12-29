@@ -33,6 +33,7 @@ export const getLmsOrigin = (username: string): string => {
 
 const ALLOWED_PATHS = [
   "/course/",
+  "/grade/report/user/",
   "/lib/ajax/",
   "/login/",
   "/mod/",

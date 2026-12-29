@@ -22,6 +22,7 @@ const worker = defineWorker({
     UserSession: exports.durableObject({ storage: "sqlite" }),
     DesktopDirectory: exports.durableObject({ storage: "sqlite" }),
     McpStudent: exports.durableObject({ storage: "sqlite" }),
+    DailyBudget: exports.durableObject({ storage: "sqlite" }),
   },
 });
 
@@ -42,8 +43,18 @@ export default defineConfig({
         worker,
         exportName: "McpStudent",
       }),
+      MCP_BUDGET: bindings.durableObject({
+        worker,
+        exportName: "DailyBudget",
+      }),
+      // The ceiling on what assistants can cost: portal requests a day for all students together.
+      MCP_DAILY_REQUESTS: bindings.text("60000"),
+      // Stops a looping assistant before anything that is billed besides the request itself.
+      MCP_RATE: bindings.rateLimit({ namespace: "8021", scope: "global", simple: { limit: 120, period: 60 } }),
       // Sign-ins of AI assistants, written by the OAuth library.
       OAUTH_KV: bindings.kv(),
+      // Turns PDF, Word and Excel files into text for assistants, which Cloudflare does at no cost.
+      AI: bindings.ai({ dev: { remote: true } }),
       ATTENDANCE_PORTAL_URL: bindings.text("https://attendance.iiitkottayam.ac.in"),
       VAPID_ADMIN_CONTACT: bindings.text("mailto:noelmcv7@gmail.com"),
       VAPID_PRIVATE_KEY: bindings.secret(),

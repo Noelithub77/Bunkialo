@@ -54,8 +54,8 @@ function AllowAssistant({ query }: { query: string }) {
     <AssistantPage title={`Allow ${request.client}?`} pills={[request.destination, ...(roll ? [roll.toUpperCase()] : [])]}>
       <Facts
         rows={[
-          { icon: "eye-outline", text: "Sees your attendance, leaves, classes, assignments and files" },
-          { icon: "hand-left-outline", text: "Asks you every time before it submits work or sends a leave" },
+          { icon: "eye-outline", text: "Sees your attendance, leaves, classes, assignments, grades and files" },
+          { icon: "hand-left-outline", text: "Shows you everything first, and sends only what you confirm" },
         ]}
       />
       {error ? <Text accessibilityRole="alert" style={{ color: theme.dangerInk }}>{error}</Text> : null}

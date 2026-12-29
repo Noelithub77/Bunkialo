@@ -15,7 +15,7 @@ const options = (origin: string): OAuthProviderOptions<WorkerBindings> => ({
   apiHandler: {
     fetch: (request, env, ctx) => {
       const { roll } = ctx.props as StudentProps;
-      return serveMcp(request, { origin, roll, student: env.MCP_STUDENT.getByName(roll) });
+      return serveMcp(request, { ai: env.AI, origin, roll, student: env.MCP_STUDENT.getByName(roll) });
     },
   },
   apiRoute: MCP_PATH,
@@ -38,11 +38,21 @@ const options = (origin: string): OAuthProviderOptions<WorkerBindings> => ({
 export const isOAuthPath = (path: string): boolean =>
   path === MCP_PATH || path.startsWith("/oauth/") || path.startsWith("/.well-known/");
 
-export const handleOAuth = (request: Request, env: WorkerBindings, ctx: ExecutionContext): Promise<Response> | Response => {
+/** One connected assistant, read from its token's student and connection, or the address of an unknown caller. */
+const callerKey = (request: Request): string => {
+  const [roll, connection, secret] = (request.headers.get("authorization") ?? "").replace(/^Bearer /i, "").split(":");
+  return secret ? `${roll}:${connection}` : `ip:${request.headers.get("cf-connecting-ip") ?? "unknown"}`;
+};
+
+export const handleOAuth = async (request: Request, env: WorkerBindings, ctx: ExecutionContext): Promise<Response> => {
   const url = new URL(request.url);
   // Someone who opens the address in a browser gets the page that explains it.
   if (url.pathname === MCP_PATH && request.method === "GET" && request.headers.get("accept")?.includes("text/html")) {
     return Response.redirect(`${url.origin}${CONNECT_PATH}`, 302);
+  }
+  if (url.pathname === MCP_PATH || url.pathname.startsWith("/oauth/")) {
+    const { success } = await env.MCP_RATE.limit({ key: callerKey(request) });
+    if (!success) return Response.json({ error: "Too many requests. Wait a minute." }, { headers: { "Retry-After": "60" }, status: 429 });
   }
   return new OAuthProvider(options(url.origin)).fetch(request, env, ctx);
 };

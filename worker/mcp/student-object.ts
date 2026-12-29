@@ -1,11 +1,9 @@
 import type { Approval, ApprovalAction, ApprovalState, UploadedFile } from "../../shared/assistant";
 import { leavePageSchema } from "../../src/services/attendance/leave-schemas";
-import {
-  assignmentEditPath, draftUploadFields, isSubmissionSaved, parseAssignmentEditSession, submissionFields, submissionFilesProblem,
-} from "../../src/utils/assignment-page";
 import { leaveErrorText, leaveState, mobileNumber, requestTrip } from "../../src/utils/leave";
 import type { WorkerBindings } from "../bindings";
 import { fromBase64 } from "./base64";
+import { removeSubmission, sendAssignment, sendFeedback, sendForumReply, type LmsDoor } from "./lms-sends";
 import { isLmsLoginPage } from "../lms/login-check";
 import { type AssistantLogin, UserSession } from "../session-object";
 
@@ -17,12 +15,20 @@ const MAX_WAITING = 20;
 const FRESH_MS = 30 * 1000;
 /** Requests to the college portals for one student. An assistant stuck in a loop stops here. */
 const PER_MINUTE = 60;
-const PER_DAY = 2000;
+const PER_DAY = 300;
+/** Taken from the budget all students share, a few at a time. */
+const SHARE = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Facts that change a few times a semester, kept so that most questions need no request for them. */
+const KEEP_MS: Readonly<Record<string, number>> = {
+  "/api/students/me/contacts": 7 * DAY_MS,
+  core_course_get_enrolled_courses_by_timeline_classification: 6 * 60 * 60 * 1000,
+};
 const LEAVES = "/api/students/me/leaves";
 const RECONNECT = "Bunkialo could not sign in with the saved account. Try again in 5 minutes. If it still fails, ask the student to sign in to Bunkialo on the website and reconnect this assistant.";
 
 export type StoredFile = { name: string; type: string; base64: string };
+type AjaxCall = { methodname: string; args: Record<string, unknown> };
 type ApprovalRow = { id: string; state: ApprovalState; message: string | null; action: string; files: string; expires_at: number };
 
 
@@ -37,6 +43,7 @@ export class McpStudent extends UserSession {
   private minute: number[] = [];
   private signingIn: Promise<boolean> | null = null;
   private signIns = 0;
+  private taking: Promise<number> | null = null;
 
   constructor(ctx: DurableObjectState, env: WorkerBindings) {
     super(ctx, env);
@@ -49,6 +56,7 @@ export class McpStudent extends UserSession {
         files TEXT NOT NULL,
         expires_at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL, until INTEGER NOT NULL);
     `);
   }
 
@@ -56,8 +64,8 @@ export class McpStudent extends UserSession {
     this.setValue("lms", lms);
     this.setValue("login", { password: lms.password, username: lms.username });
     if (attendance) this.saveAttendanceCredentials(attendance);
-    this.deleteValues("attendance", "lms-refused");
-    this.recent.clear();
+    this.deleteValues("attendance", "lms-refused", "sesskey");
+    this.forget();
     await this.keepAlive();
   }
 
@@ -66,16 +74,42 @@ export class McpStudent extends UserSession {
     if ((this.getValue<number>("expires-at") ?? 0) < Date.now() + 29 * DAY_MS) await super.keepAlive();
   }
 
-  private countRequest(): void {
+  /** Counts one portal request, or refuses it. Every assistant's read passes here before anything is sent. */
+  private async countRequest(): Promise<void> {
     const now = Date.now();
     this.minute = this.minute.filter((at) => at > now - 60_000);
     if (this.minute.length >= PER_MINUTE) throw new Error("Too many requests at once. Wait a minute, then ask for less.");
     const today = Math.floor(now / DAY_MS);
-    const used = this.getValue<{ count: number; day: number }>("used");
-    const count = used?.day === today ? used.count : 0;
-    if (count >= PER_DAY) throw new Error("This student has reached today's limit for assistants. It works again tomorrow.");
     this.minute.push(now);
-    this.setValue("used", { count: count + 1, day: today });
+    for (;;) {
+      const saved = this.getValue<{ count: number; day: number; left: number }>("used");
+      const { count, left } = saved?.day === today ? saved : { count: 0, left: 0 };
+      if (count >= PER_DAY) throw new Error("This student has reached today's limit for assistants. It works again tomorrow. Do not try again today.");
+      if (left > 0) {
+        this.setValue("used", { count: count + 1, day: today, left: left - 1 });
+        return;
+      }
+      this.taking ??= this.env.MCP_BUDGET.getByName("all").take(today, SHARE).then((granted) => {
+        this.setValue("used", { count, day: today, left: granted });
+        return granted;
+      }).finally(() => { this.taking = null; });
+      if (!(await this.taking)) throw new Error("Bunkialo's assistants have reached today's limit for everyone. They work again tomorrow. Do not try again today.");
+    }
+  }
+
+  private forget(): void {
+    this.recent.clear();
+    this.ctx.storage.sql.exec("DELETE FROM kept");
+  }
+
+  /** Like `read`, for facts that stay the same for days. These outlast the object's memory. */
+  private async readKept(key: string, keepMs: number | undefined, load: () => Promise<string>): Promise<string> {
+    if (!keepMs) return this.read(key, load);
+    const [saved] = this.ctx.storage.sql.exec<{ value: string }>("SELECT value FROM kept WHERE key = ? AND until > ?", key, Date.now()).toArray();
+    if (saved) return saved.value;
+    const value = await this.read(key, load);
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO kept (key, value, until) VALUES (?, ?, ?)", key, value, Date.now() + keepMs);
+    return value;
   }
 
   /** Repeated and simultaneous reads share one request. Failures are not kept. */
@@ -84,16 +118,23 @@ export class McpStudent extends UserSession {
     for (const [name, { at }] of this.recent) if (at <= now - FRESH_MS) this.recent.delete(name);
     const saved = this.recent.get(key);
     if (saved) return saved.value;
-    this.countRequest();
-    const value = load();
+    const value = this.countRequest().then(load);
     this.recent.set(key, { at: now, value });
-    value.catch(() => { if (this.recent.get(key)?.value === value) this.recent.delete(key); });
+    value.catch((error: unknown) => {
+      if (this.recent.get(key)?.value === value) this.recent.delete(key);
+      // The path without its ids, so the log says what fails and not whose.
+      console.error(JSON.stringify({
+        error: error instanceof Error ? error.message : "Unknown error",
+        message: "MCP read failed",
+        path: key.startsWith("/") ? key.split("?", 1)[0].replace(/[^/]*\d[^/]*/g, "*") : "ajax",
+      }));
+    });
     return value;
   }
 
   override async logout(): Promise<void> {
-    this.deleteValues("login", "lms-refused", "used");
-    this.recent.clear();
+    this.deleteValues("login", "lms-refused", "sesskey", "used");
+    this.forget();
     this.ctx.storage.sql.exec("DELETE FROM approvals");
     await super.logout();
   }
@@ -153,7 +194,7 @@ export class McpStudent extends UserSession {
 
   /** One file, or no bytes when it is larger than `limit`. */
   async file(path: string, limit: number): Promise<{ bytes: ArrayBuffer | null; type: string }> {
-    this.countRequest();
+    await this.countRequest();
     const response = await this.requestLms(path);
     const type = response.headers.get("content-type") ?? "application/octet-stream";
     const chunks: Uint8Array[] = [];
@@ -167,23 +208,40 @@ export class McpStudent extends UserSession {
     return { bytes: await new Blob(chunks).arrayBuffer(), type };
   }
 
+  /** Several portal answers and page calls in one trip here. One that fails does not take the others with it. */
+  async overview(paths: string[], calls: AjaxCall[]): Promise<{ error: string | null; text: string }[]> {
+    const answers = await Promise.allSettled([...paths.map((path) => this.portal(path)), this.ajax(calls)]);
+    return answers.map((result) => result.status === "fulfilled"
+      ? { error: null, text: result.value }
+      : { error: result.reason instanceof Error ? result.reason.message : "It could not be read.", text: "" });
+  }
+
   /** Moodle's own page calls, in one request. Returns each call's data. */
-  ajax(calls: { methodname: string; args: Record<string, unknown> }[]): Promise<string> {
-    return this.read(JSON.stringify(calls), async () => {
+  ajax(calls: AjaxCall[]): Promise<string> {
+    return this.readKept(JSON.stringify(calls), calls.length === 1 ? KEEP_MS[calls[0].methodname] : undefined, async () => {
       try {
         return await this.freshAjax(calls);
       } catch {
-        // The page's key may belong to a session that has ended. These calls only read, so once more is safe.
+        // The saved key may belong to a session that has ended. These calls only read, so once more is safe.
+        this.deleteValues("sesskey");
         this.recent.delete("/my/");
         return this.freshAjax(calls);
       }
     });
   }
 
-  private async freshAjax(calls: { methodname: string; args: Record<string, unknown> }[]): Promise<string> {
-    const { html } = await this.page("/my/");
-    const sesskey = html.match(/"sesskey":"([^"]+)"/i)?.[1];
-    if (!sesskey) throw new Error("The LMS did not open properly. Try again.");
+  /** The key Moodle wants with every call. It lasts as long as the session, so its page is opened once. */
+  private async sesskey(): Promise<string> {
+    const saved = this.getValue<string>("sesskey");
+    if (saved) return saved;
+    const key = (await this.page("/my/")).html.match(/"sesskey":"([^"]+)"/i)?.[1];
+    if (!key) throw new Error("The LMS did not open properly. Try again.");
+    this.setValue("sesskey", key);
+    return key;
+  }
+
+  private async freshAjax(calls: AjaxCall[]): Promise<string> {
+    const sesskey = await this.sesskey();
     const response = await this.requestLms(`/lib/ajax/service.php?sesskey=${encodeURIComponent(sesskey)}`, {
       body: JSON.stringify(calls.map((call, index) => ({ index, ...call }))),
       contentType: "application/json",
@@ -198,7 +256,7 @@ export class McpStudent extends UserSession {
 
   /** JSON from the attendance portal, as text. */
   portal(path: string): Promise<string> {
-    return this.read(path, () => this.freshPortal(path));
+    return this.readKept(path, KEEP_MS[path], () => this.freshPortal(path));
   }
 
   private async freshPortal(path: string): Promise<string> {
@@ -263,14 +321,8 @@ export class McpStudent extends UserSession {
     // Claimed before the first await, so a second tap finds nothing left to send.
     this.settle(id, "sending", null);
     try {
-      const { action } = approval;
-      const message = action.kind === "assignment"
-        ? await this.sendAssignment(action, [
-            ...stored.map(({ name, type, base64 }) => ({ bytes: fromBase64(base64), name, type })),
-            ...added,
-          ])
-        : action.kind === "leave" ? await this.sendLeave(action) : await this.withdrawLeave(action);
-      this.settle(id, "done", message);
+      const files = [...stored.map(({ name, type, base64 }) => ({ bytes: fromBase64(base64), name, type })), ...added];
+      this.settle(id, "done", await this.send(approval.action, files));
     } catch (error) {
       this.settle(id, "failed", error instanceof Error ? error.message : "It could not be sent.");
     }
@@ -278,42 +330,27 @@ export class McpStudent extends UserSession {
     return this.getApproval(id);
   }
 
-  private async sendAssignment(
-    action: Extract<ApprovalAction, { kind: "assignment" }>,
-    files: UploadedFile[],
-  ): Promise<string> {
-    const { html, origin } = await this.freshPage(assignmentEditPath(action.assignmentId));
-    let session = parseAssignmentEditSession(html, action.assignmentId, origin);
-    if (!files.length && !action.text) throw new Error("There was nothing to submit. Add a file.");
-    if (action.text && !session.supportsOnlineTextSubmission) throw new Error("This assignment takes files, not text.");
-    if (files.length) {
-      const problem = submissionFilesProblem(session, files.map(({ name, bytes }) => ({ name, size: bytes.byteLength })));
-      if (problem) throw new Error(problem);
-      if (!session.uploadRepositoryId) throw new Error("The LMS does not allow uploads for this assignment.");
+  /** One file an assistant wants to send, for the student to look at first. */
+  getApprovalFile(id: string, index: number): UploadedFile | null {
+    const files = JSON.parse(this.approvalRow(id)?.files ?? "[]") as StoredFile[];
+    const file = files[index];
+    return file ? { bytes: fromBase64(file.base64), name: file.name, type: file.type } : null;
+  }
+
+  private send(action: ApprovalAction, files: UploadedFile[]): Promise<string> {
+    const lms: LmsDoor = {
+      origin: this.lmsOrigin(),
+      page: (path) => this.freshPage(path),
+      post: (path, body, contentType = "application/x-www-form-urlencoded") => this.requestLms(path, { body, contentType }),
+    };
+    switch (action.kind) {
+      case "assignment": return sendAssignment(lms, action, files);
+      case "removeSubmission": return removeSubmission(lms, action);
+      case "feedback": return sendFeedback(lms, action);
+      case "forumReply": return sendForumReply(lms, action);
+      case "leave": return this.sendLeave(action);
+      case "withdrawLeave": return this.withdrawLeave(action);
     }
-    for (const file of files) {
-      const form = new FormData();
-      form.append("repo_upload_file", new File([file.bytes], file.name, { type: file.type }));
-      for (const [name, value] of draftUploadFields(session, file.name)) form.append(name, value);
-      const encoded = new Response(form);
-      const response = await this.requestLms("/repository/repository_ajax.php?action=upload", {
-        body: await encoded.arrayBuffer(),
-        contentType: encoded.headers.get("content-type") ?? "multipart/form-data",
-      });
-      const result = await response.json<{ error?: string; event?: string; itemid?: string | number }>();
-      if (result.error) throw new Error(result.error);
-      session = { ...session, draftItemId: String(result.itemid ?? session.draftItemId) };
-    }
-    const text = action.text?.split(/\n{2,}/).map((paragraph) =>
-      `<p>${paragraph.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`).join("");
-    const saved = await this.requestLms(session.formActionUrl, {
-      body: submissionFields(session, session.draftItemId, text).toString(),
-      contentType: "application/x-www-form-urlencoded",
-    });
-    if (!isSubmissionSaved(await saved.text())) {
-      throw new Error("The LMS did not confirm the submission. Check the assignment before trying again.");
-    }
-    return "Submitted on the LMS.";
   }
 
   private postLeave(path: string, body: Record<string, string>): Promise<Response> {

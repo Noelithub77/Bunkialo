@@ -20,6 +20,11 @@ let password = "right";
 let ajaxFails = false;
 let portalToken = "a";
 const count = { ajax: 0, attendance: 0, lmsLogins: 0, refreshes: 0 };
+const fileUrl = "https://lmsug24.iiitkottayam.ac.in/pluginfile.php/9/assignsubmission_file/submission_files/7/old.pdf?forcedownload=1";
+let submitted = false;
+const forumPosts = ["Exam is on Friday"];
+const feedbackGiven: string[] = [];
+const deleted: string[] = [];
 const seen = { leaves: [] as string[], saved: [] as string[], uploads: [] as string[] };
 let lmsSession = "";
 let leaveAnswer: "ok" | "lost" | "lost-but-arrived" = "ok";
@@ -31,8 +36,10 @@ const loginPage = '<form id="login"><input name="logintoken" value="token"></for
 const table = '<table class="submissionstatustable"><tr><td>Submission status</td><td>No submission</td></tr></table>';
 const viewPage = `<h1>Worksheet 3</h1><nav aria-label="Navigation bar"><li><a href="/course/view.php?id=162">Computer networks</a></li></nav>
   <div class="activity-description"><div id="intro">Upload your answers.</div></div><a href="/mod/assign/view.php?id=6078&amp;action=editsubmission">Add submission</a>${table}`;
+const submittedPage = `${viewPage.replace("No submission", "Submitted for grading").replace("</table>", `<tr><td>Files</td><td><div class="fileuploadsubmission"><a href="${fileUrl}">old.pdf</a></div></td></tr></table>`)}
+  <form><input type="hidden" name="action" value="removesubmissionconfirm"></form>`;
 const editPage = `<form action="/mod/assign/view.php" method="post"><input type="hidden" name="action" value="savesubmission"><input type="hidden" name="id" value="6078">
-  <input type="hidden" name="sesskey" value="key"><input type="hidden" name="files_filemanager" value="draft-1"></form>
+  <input type="hidden" name="sesskey" value="key"><input type="hidden" name="userid" value="5"><input type="hidden" name="files_filemanager" value="draft-1"></form>
   <script>M.form_filemanager.init(Y, {"maxfiles":3,"maxbytes":100000,"accepted_types":[".pdf",".txt"],"filepicker":{"repositories":{"4":{"type":"upload"}}}});</script>`;
 
 async function lms(request: Request, url: URL) {
@@ -58,16 +65,52 @@ async function lms(request: Request, url: URL) {
       error: false,
     })));
   }
+  if (url.pathname === "/repository/draftfiles_ajax.php") {
+    deleted.push(new URLSearchParams(await request.text()).get("filename") ?? "");
+    return MfResponse.json({ filepath: "/" });
+  }
+  if (url.pathname === "/grade/report/user/index.php") {
+    return html(`<table class="user-grade"><tr><th class="column-itemname"><div class="gradeitemheader">Quiz 1</div></th><td class="column-grade">8.00</td>
+      <td class="column-range">0–10</td><td class="column-percentage">80 %</td><td class="column-feedback">Good work</td></tr></table>`);
+  }
+  if (url.pathname === "/course/view.php") {
+    return html(`<h1>Computer networks</h1><ul><li id="section-1" class="section course-section main" data-sectionid="1"><h3 class="sectionname">General</h3><ul>
+      <li id="module-50" class="activity modtype_forum"><a class="aalink" href="/mod/forum/view.php?id=50"><span class="instancename">Announcements</span></a></li>
+      <li id="module-60" class="activity modtype_feedback"><a class="aalink" href="/mod/feedback/view.php?id=60"><span class="instancename">Course feedback</span></a></li></ul></li></ul>`);
+  }
+  if (url.pathname === "/mod/forum/view.php") return html('<a href="/mod/forum/discuss.php?d=8">Exam date</a>');
+  if (url.pathname === "/mod/forum/post.php") {
+    if (request.method === "POST") forumPosts.push(new URLSearchParams(await request.text()).get("message[text]") ?? "");
+    return html(`<form action="post.php" method="post"><input type="hidden" name="sesskey" value="key"><input type="hidden" name="reply" value="7">
+      <input name="subject" value="Re: Exam date"><textarea name="message[text]"></textarea><input type="submit" name="submitbutton" value="Post to forum"></form>`);
+  }
+  if (url.pathname === "/mod/forum/discuss.php") {
+    return html(forumPosts.map((text, index) => `<article data-region="post" data-post-id="${7 + index}"><h3>Exam date</h3><a href="/user/view.php?id=2">Teacher</a>
+      <div class="post-content-container">${text}</div></article>`).join(""));
+  }
+  if (url.pathname === "/mod/feedback/view.php") {
+    return html(`<div role="main"><h2>Course feedback</h2>${feedbackGiven.length ? "You've completed this activity" : '<a href="/mod/feedback/complete.php?id=60">Answer</a>'}</div>`);
+  }
+  if (url.pathname === "/mod/feedback/complete.php") {
+    if (request.method === "POST") feedbackGiven.push(await request.text());
+    return html(`<form action="/mod/feedback/complete.php" method="post"><label><input type="radio" name="q1" value="1">1</label><label><input type="radio" name="q1" value="4">4</label>
+      <textarea name="q2"></textarea><input type="submit" name="savevalues" value="Submit"></form>`);
+  }
+  if (url.pathname === "/mod/resource/view.php") {
+    return new MfResponse(await readFile("tests/integration/worker/slides.pptx"), { headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.presentationml.presentation" } });
+  }
   if (url.pathname === "/repository/repository_ajax.php") {
     seen.uploads.push((await request.text()).match(/filename="([^"]+)"/)?.[1] ?? "not a file");
     return MfResponse.json({ file: "answers.pdf", itemid: "draft-2" });
   }
   if (url.pathname === "/mod/assign/view.php") {
     if (request.method === "POST") {
-      seen.saved.push(new URLSearchParams(await request.text()).get("files_filemanager") ?? "");
-      return html(viewPage);
+      const fields = new URLSearchParams(await request.text());
+      submitted = fields.get("action") !== "removesubmission";
+      if (submitted) seen.saved.push(fields.get("files_filemanager") ?? "");
+      return html(submitted ? submittedPage : viewPage);
     }
-    return html(url.searchParams.get("action") === "editsubmission" ? editPage : viewPage);
+    return html(url.searchParams.get("action") === "editsubmission" ? editPage : submitted ? submittedPage : viewPage);
   }
   return html('<script>{"sesskey":"key"}</script>');
 }
@@ -83,6 +126,9 @@ async function portal(request: Request, url: URL) {
     count.attendance += 1;
     return MfResponse.json({ byCourse: [{ code: "ICS311", courseId: "c1", name: "Computer networks", percentage: 80, present: 24, total: 30 }] });
   }
+  if (url.pathname === "/api/students/me/contacts") {
+    return MfResponse.json({ facultyAdvisor: { email: "advisor@iiitkottayam.ac.in", name: "Dr. A" }, hod: null, hostel: { code: "M", name: "Manimala" }, wardens: { list: [] } });
+  }
   if (url.pathname === "/api/students/me/leaves") {
     if (request.method === "GET") return MfResponse.json({ hodDeanThresholdDays: 3, items: leaves });
     const body = await request.json() as Record<string, string>;
@@ -96,6 +142,8 @@ async function portal(request: Request, url: URL) {
 
 // The build's own config, so the test runs what a deploy would send.
 const { manifest, domains: _domains, workersDev: _workersDev, observability: _observability, ...config } = JSON.parse(await readFile(path.join(OUTPUT, "worker.config.json"), "utf8"));
+// Documents are converted by Cloudflare itself, so that part is not tested here.
+const { AI: _ai, ...env } = config.env;
 const contents = await readFile(path.join(OUTPUT, "bundle", manifest.mainModule), "utf8");
 const worker = new Miniflare({
   port: PORT,
@@ -104,7 +152,8 @@ const worker = new Miniflare({
       ...config,
       assets: { ...config.assets, directory: path.join(OUTPUT, "assets"), hasUserWorker: true },
       env: {
-        ...config.env,
+        ...env,
+        MCP_DAILY_REQUESTS: { type: "text", value: "100" },
         ATTENDANCE_PORTAL_URL: { type: "text", value: "https://attendance.example" },
         VAPID_PRIVATE_KEY: { type: "text", value: "" },
       },
@@ -254,17 +303,59 @@ try {
   assert.equal((await tool("get_deadlines")).upcoming.length, 1, "and is not remembered");
   passed("an LMS error is reported, then recovers");
 
+  Object.assign(count, { ajax: 0, attendance: 0 });
+  await connect();
+  const today = await tool("get_today");
+  assert.deepEqual([today.attendance.length, today.deadlines.upcoming.length, today.leaves.length], [1, 1, 0]);
+  await tool("get_deadlines");
+  await tool("get_attendance");
+  assert.deepEqual([count.ajax, count.attendance], [1, 1], "the details after it cost nothing more");
+  assert.equal((await tool("get_contacts")).advisor.name, "Dr. A");
+  assert.equal((await tool("get_grades", { course_id: "162" })).grades[0].percentage, "80 %");
+  assert.equal((await tool("get_announcements", { course_id: "162" })).forums[0].discussions[0].discussion_id, "8");
+  assert.equal((await tool("get_announcements", { discussion_id: "8" })).posts[0].text, "Exam is on Friday");
+  assert.match((await tool("read_file", { url: "https://lmsug24.iiitkottayam.ac.in/mod/resource/view.php?id=9" })).text, /## Slide 2\nRouting & switching\n\n## Slide 10\nThanks/);
+  assert.equal((await tool("get_directions", { from: "AA 113", to: "BC 302" })).way.at(-1).floor, "New acad, 3rd floor");
+  assert.ok((await tool("get_free_rooms", { at: "2027-01-18T11:30" })).rooms.length);
+  passed("the rest of campus can be read, and today takes one trip");
+
+  const reply = await tool("reply_in_discussion", { discussion_id: "8", text: "Thank you <b>sir</b>" });
+  assert.equal(forumPosts.length, 1);
+  assert.equal((await decide(reply.approval_id, true)).state, "done");
+  assert.equal(forumPosts[1], "<p>Thank you &lt;b&gt;sir&lt;/b&gt;</p>");
+  const form = (await tool("get_course_feedback", { course_id: "162" })).forms[0];
+  assert.deepEqual([form.feedback_id, form.state], ["60", "pending"]);
+  assert.equal((await decide((await tool("submit_course_feedback", { feedback_id: "60", rating: 4, text: "Clear" })).approval_id, true)).state, "done");
+  assert.match(feedbackGiven[0], /q1=4&q2=Clear/);
+  passed("a forum reply and course feedback go out only after approval");
+
+  const page = await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "page.html", text: "<script>steal()</script>" }, { name: "a.txt", text: "hi" }] });
+  assert.ok(page.error, "the assignment takes no web pages");
+
   const wanted = await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "notes.txt", text: "hello" }] });
   assert.deepEqual([seen.uploads, seen.saved], [[], []], "asking sends nothing");
   assert.equal((await tool("check_approval", { approval_id: wanted.approval_id })).state, "waiting");
   const again = await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "notes.txt", text: "hello" }] });
   assert.equal(again.approval_id, wanted.approval_id, "asking twice gives one link");
+  const preview = await fetch(`${ORIGIN}/api/mcp/approvals/${wanted.approval_id}/files/0`, { headers: { Cookie: cookie } });
+  assert.deepEqual([await preview.text(), preview.headers.get("content-type")], ["hello", "text/plain; charset=utf-8"]);
+  assert.equal((await fetch(`${ORIGIN}/api/mcp/approvals/${wanted.approval_id}/files/0`)).status, 401, "a preview needs the student's sign-in");
   const pdf = new File([new Uint8Array([37, 80, 68, 70])], "answers.pdf", { type: "application/pdf" });
   const [first, second] = await Promise.all([decide(wanted.approval_id, true, pdf), decide(wanted.approval_id, true, pdf)]);
   assert.ok([first.state, second.state].includes("done"), JSON.stringify([first, second]));
   assert.deepEqual([seen.uploads, seen.saved], [["notes.txt", "answers.pdf"], ["draft-2"]], "two taps submit once");
   assert.ok((await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "virus.exe", text: "x" }] })).error);
   passed("an assignment is submitted once, and only after approval");
+
+  const swap = await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "new.txt", text: "better" }], replace: true });
+  const shown = (await site(`/api/mcp/approvals/${swap.approval_id}`)).json as { action: { current: string[]; replace: boolean } };
+  assert.deepEqual([shown.action.current, shown.action.replace], [["old.pdf"], true]);
+  assert.equal((await decide(swap.approval_id, true)).state, "done");
+  assert.deepEqual(deleted, ["old.pdf"]);
+  assert.equal((await decide((await tool("remove_submission", { assignment_id: "6078" })).approval_id, true)).state, "done");
+  assert.equal(submitted, false);
+  assert.ok((await tool("remove_submission", { assignment_id: "6078" })).error);
+  passed("a submission can be replaced and removed");
 
   const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
   const trip = { back_at: `${soon}T21:00`, destination: "Kochi", leave_at: `${soon}T17:30`, phone: "9876543210", reason: "Going home" };
@@ -307,6 +398,18 @@ try {
   assert.equal(flood.filter(({ error }) => /Too many requests/.test(error ?? "")).length > 0, true);
   assert.ok((await tool("get_mess_menu")).meals.length, "tools that need no portal still work");
   passed("an assistant stuck in a loop is stopped");
+
+  // Another student still has today's own share, but the budget for everyone runs out.
+  cookie = "";
+  await site("/api/auth/lms/login", { body: { password: "right", username: "2024BCS0003" } });
+  const firstToken = token;
+  await connect();
+  const late = await Promise.all(Array.from({ length: 55 }, (_, index) => tool("get_course_files", { course_id: String(3000 + index) })));
+  assert.ok(late.some(({ error }) => /limit for everyone/.test(error ?? "")), JSON.stringify(late.at(-1)));
+  assert.ok((await tool("get_mess_menu")).meals.length);
+  passed("the daily budget for all students is never passed");
+  cookie = ownCookie;
+  token = firstToken;
 
   const connections = (await site("/api/mcp/connections")).json as { client: string; id: string }[];
   assert.deepEqual(connections.map(({ client }) => client), ["Test assistant"]);
