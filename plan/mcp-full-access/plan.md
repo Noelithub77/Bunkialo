@@ -26,7 +26,7 @@ The confirm page opens each file, and says when work is late and which earlier f
 
 Costs need a ceiling that holds however many students connect.
 
-- 120 requests a minute for each connected assistant, checked before anything else that costs money.
+- 120 requests a minute for each connected assistant in one Cloudflare location, checked before anything else that costs money.
 - 60 portal requests a minute and 300 a day for each student.
 - 60,000 portal requests a day for all students together (`MCP_DAILY_REQUESTS`). At that ceiling every day, the extra cost is about 2 dollars a month.
 
