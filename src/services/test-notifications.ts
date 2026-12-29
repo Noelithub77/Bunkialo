@@ -1,5 +1,6 @@
 import { DASHBOARD_NOTIFICATION_CHANNELS } from "@/constants/dashboard";
 import type { LiveSample } from "@/utils/live-updates/samples";
+import Autopilot from "@/utils/autopilot-native";
 import LiveUpdates from "@/utils/live-updates/native";
 import { ensureNotificationChannels, sendImmediateNotification } from "@/utils/notifications";
 import { wifixEngine } from "./wifix/native";
@@ -7,7 +8,8 @@ import { pushPortalNotification } from "@/utils/portal-notification";
 import { Platform } from "react-native";
 
 type NoticeTest = "due" | "submitted" | "present" | "absent" | "shortage" | "dish" | "rewind";
-export type NotificationTest = NoticeTest | LiveSample | "wifix";
+type AutopilotTest = "wake" | "nudge";
+export type NotificationTest = NoticeTest | LiveSample | AutopilotTest | "wifix";
 
 const NOTICES: { value: NoticeTest; label: string }[] = [
   { value: "due", label: "Assignment due" },
@@ -27,10 +29,17 @@ const LIVE: { value: LiveSample; label: string }[] = [
   { value: "countdown", label: "Live bar: deadline countdown" },
 ];
 
+/** They wait a few seconds, so there is time to lock the phone. */
+const AUTOPILOT: { value: AutopilotTest; label: string }[] = [
+  { value: "wake", label: "Morning alarm, in 10 seconds" },
+  { value: "nudge", label: "Class after a break, in 10 seconds" },
+];
+
 /** Only what this phone can show: scheduled notices need Android, and the live bar needs the native cards. */
 export const NOTIFICATION_TESTS: { value: NotificationTest; label: string }[] = [
   ...(LiveUpdates ? LIVE : []),
   ...NOTICES.filter(({ value }) => (value !== "dish" && value !== "rewind") || Platform.OS === "android"),
+  ...(Autopilot ? AUTOPILOT : []),
   ...(wifixEngine?.showSampleNotice ? [{ value: "wifix" as const, label: "Campus Wi-Fi sign-in" }] : []),
 ];
 
@@ -79,6 +88,7 @@ export async function sendTestNotification(test: NotificationTest): Promise<void
     ]);
     return showSampleCards(sampleCards(test, Date.now()));
   }
+  if (test === "wake" || test === "nudge") return Autopilot?.showSample(test);
   if (test === "wifix") return wifixEngine?.showSampleNotice?.();
   const content = await notice(test);
   await ensureNotificationChannels([

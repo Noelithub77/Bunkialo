@@ -375,6 +375,16 @@ Attendance inference remains selectable and is the default for unknown rolls.
 7. For three weeks after classes end, the dashboard loads it and opens it by itself once (`rewind-opening.ts`). Other popups then wait for the next time the app opens. Until it has been seen, a card offers it too. A notice goes out at 6 pm on the last day of classes. When that evening was missed, for example because the term has no `classes` range, the background check sends it once between 9 am and 9 pm. More always has it.
 8. The first page is a thin dial with a tick for every percent. Only the ticks past 80% are gold. Keep it quiet: no glow, rays or running shine.
 
+### Autopilot (Android)
+
+1. A sheet from Timetable's floating button. It rings before the first class, vibrates 10 min before a class that follows a break of an hour or more, and keeps the phone quiet in class. It is off until the student turns it on. After a break it never rings.
+2. `src/utils/autopilot.ts` turns the timetable and calendar into the next 14 days of moments. `modules/autopilot` saves them and acts on time while the app is closed. Decide what happens in the plan; keep the native side to timing, sound and drawing.
+3. Never import the module directly. `src/utils/autopilot-native.ts` returns null on builds without it, and the button then stays hidden.
+4. Quiet is a Do Not Disturb rule of Bunkialo's own, because Android 17 ignores ringer changes from the background. It is switched only when a class starts or ends, so a student who ends it early keeps the sound.
+5. Each alarm carries its class in its intent. Keep the alarms set before the quiet rule in `Autopilot.refresh`, so a phone that refuses the rule still rings.
+6. `class-source.ts` holds the classes, class days and names that Autopilot and the live bar share.
+7. Try the alarms without the app: `./gradlew :autopilot:assembleDebugAndroidTest` in `android`, install the APK and send the broadcast described in `TestCommands.kt`. Allow Do Not Disturb with `adb shell cmd notification allow_dnd expo.modules.autopilot.test`. Plan moments at least 6 seconds ahead, because Android fires exact alarms no sooner.
+
 ### Leave
 
 1. The Leave segment in Bunks reads and sends leave requests on the attendance portal. Rules live in `src/utils/leave.ts`, the calls in `src/services/attendance/leave-api.ts`, and the last answer in `src/stores/leave-store.ts`. The web app needs the paths in the Worker's `ATTENDANCE_PATHS`.

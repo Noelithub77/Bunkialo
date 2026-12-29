@@ -38,6 +38,7 @@ import {
 } from "react-native";
 import { Text } from "@/components/ui/text";
 import { FabMenu } from "@/components/shared/fab-menu";
+import Autopilot from "@/utils/autopilot-native";
 import { FRIENDS_ROUTE } from "@/utils/free-together";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -83,6 +84,11 @@ const CalendarExportModal = lazy(() =>
     default: mod.CalendarExportModal,
   })),
 );
+const AutopilotSheet = lazy(() =>
+  import("@/components/timetable/autopilot-sheet").then((mod) => ({
+    default: mod.AutopilotSheet,
+  })),
+);
 const WearTimetableModal = lazy(() =>
   import("@/components/timetable/wear-timetable-modal").then((mod) => ({
     default: mod.WearTimetableModal,
@@ -126,6 +132,7 @@ export default function TimetableScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [showSlotConflictModal, setShowSlotConflictModal] = useState(false);
   const [showTimetableExport, setShowTimetableExport] = useState(false);
+  const [showAutopilot, setShowAutopilot] = useState(false);
   const [showWearTimetableModal, setShowWearTimetableModal] = useState(false);
   const hasGenerated = useRef(false);
   const recomputeTaskRef = useRef<ReturnType<
@@ -408,7 +415,7 @@ export default function TimetableScreen() {
 
       {pendingChange && isFocused && published && !isAttendanceLoading && !refreshing &&
         !settingsOpen && !batchPrompt && !showSlotConflictModal && !showTimetableExport &&
-        !showWearTimetableModal && params.wear !== "1" && (
+        !showAutopilot && !showWearTimetableModal && params.wear !== "1" && (
           <TimetableChangePrompt key={pendingChange.id} change={pendingChange} />
         )}
 
@@ -449,8 +456,20 @@ export default function TimetableScreen() {
             icon: "people-outline",
             onPress: () => router.push(FRIENDS_ROUTE),
           },
+          ...(Autopilot ? [{
+            key: "autopilot",
+            label: "Autopilot",
+            icon: "sunny-outline" as const,
+            onPress: () => setShowAutopilot(true),
+          }] : []),
         ]}
       />
+
+      {showAutopilot && (
+        <Suspense fallback={null}>
+          <AutopilotSheet onClose={() => setShowAutopilot(false)} />
+        </Suspense>
+      )}
 
       {showTimetableExport && (
         <Suspense fallback={null}>

@@ -1,28 +1,23 @@
 import LiveUpdates from "@/utils/live-updates/native";
 import { resolveDashboardEventRoute } from "@/course/utils/event-route";
-import { ACADEMIC_EVENTS, ACADEMIC_TERMS } from "@/data/acad-cal";
 import { faculties } from "@/data/faculty";
 import { MEAL_COLORS, MESS_MENU } from "@/data/mess";
 import { facultyProfileIds } from "@/data/timetable";
-import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
 import { useAttendanceStore } from "@/stores/attendance-store";
-import { useAuthStore } from "@/stores/auth-store";
 import { filterPastBunks, selectCourseStats, useBunkStore } from "@/stores/bunk-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useFacultyPhotoCacheStore } from "@/stores/faculty-photo-cache-store";
 import { usePortalNotificationStore } from "@/stores/portal-notification-store";
 import { useSettingsStore } from "@/stores/settings-store";
-import { useTimetableStore } from "@/stores/timetable-store";
-import { mergeCalendarReminders } from "@/utils/calendar-reminders";
 import type { LiveCard } from "@/types";
 import { timetableColor } from "@/utils/course-color";
 import { markedPercent } from "@/utils/live-updates/marked";
-import { isClassDay } from "@/utils/class-days";
 import { buildLivePlan } from "@/utils/live-updates/plan";
+import { CLASS_STORES, classSource, isSignedOut, loadStores } from "./class-source";
 import { isDishPhoto, mealPhotoFile } from "./meal-photo-files";
 import { hasNotificationPermissions, requestNotificationPermissions } from "@/utils/notifications";
 
-const LIVE_STORES = [useSettingsStore, useTimetableStore, useBunkStore, useDashboardStore, useAcademicCalendarStore, useAttendanceStore, usePortalNotificationStore];
+const LIVE_STORES = [...CLASS_STORES, useSettingsStore, useDashboardStore, useAttendanceStore, usePortalNotificationStore];
 
 /** Swaps each dish's name for its saved photo. A photo that could not be saved leaves the words on black. */
 const withPhotoFiles = (cards: LiveCard[]): Promise<LiveCard[]> => Promise.all(cards.map(async (card) => {
@@ -47,15 +42,12 @@ export async function showSampleCards(samples: LiveCard[]): Promise<void> {
 
 /** The next days of cards, or null while the live bar is off. */
 async function plannedCards(): Promise<LiveCard[] | null> {
-  await Promise.all(LIVE_STORES.map(({ persist }) => (persist.hasHydrated() ? undefined : persist.rehydrate())));
+  await loadStores(LIVE_STORES);
   const { liveUpdatesEnabled, notificationsEnabled } = useSettingsStore.getState();
-  const { isCheckingAuth, isLoggedIn } = useAuthStore.getState();
-  if (!liveUpdatesEnabled || !notificationsEnabled || (!isCheckingAuth && !isLoggedIn)) return null;
+  if (!liveUpdatesEnabled || !notificationsEnabled || isSignedOut()) return null;
 
-  const { courses, hiddenCourses } = useBunkStore.getState();
-  const slots = useTimetableStore.getState().slots.filter((slot) => !hiddenCourses[slot.courseId]);
-  const calendar = useAcademicCalendarStore.getState();
-  const events = mergeCalendarReminders([...ACADEMIC_EVENTS, ...calendar.customEvents], calendar.overrides);
+  const { courses } = useBunkStore.getState();
+  const classes = classSource();
   const courseOf = (courseId: string) => courses.find((course) => course.courseId === courseId);
   const configOf = (courseId: string) => courseOf(courseId)?.config;
   const attendance = useAttendanceStore.getState().courses;
@@ -65,13 +57,11 @@ async function plannedCards(): Promise<LiveCard[] | null> {
   const { createWalks } = await import("@/utils/live-updates/walks");
 
   return buildLivePlan({
+    ...classes,
     now,
-    slots,
     meals: MESS_MENU,
     mealColors: MEAL_COLORS,
     due: useDashboardStore.getState().upcomingEvents,
-    classDay: (date) => isClassDay(date, ACADEMIC_TERMS, events),
-    name: (slot) => configOf(slot.courseId)?.alias || slot.courseName,
     color: (slot) => timetableColor(slot.courseId, configOf(slot.courseId)?.color),
     photo: ({ faculty }) => {
       const id = facultyProfileIds[faculty?.split(" & ")[0] ?? ""];
@@ -95,7 +85,7 @@ async function plannedCards(): Promise<LiveCard[] | null> {
       if (route.type === "unresolved") return "";
       return `course/${route.courseId}${route.type === "assignment" ? `/assignment/${route.assignmentId}` : ""}`;
     },
-    walk: createWalks(slots),
+    walk: createWalks(classes.slots),
   });
 }
 

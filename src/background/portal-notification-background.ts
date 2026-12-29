@@ -16,6 +16,7 @@ TaskManager.defineTask(PORTAL_NOTIFICATION_TASK, async () => {
       { syncLiveUpdates },
       { syncFavouriteDishes },
       { syncRewindNotice },
+      { syncAutopilot },
     ] = await Promise.all([
       import("@/stores/portal-notification-store"),
       import("@/stores/settings-store"),
@@ -25,6 +26,7 @@ TaskManager.defineTask(PORTAL_NOTIFICATION_TASK, async () => {
       import("@/services/live-updates"),
       import("@/services/favourite-dishes"),
       import("@/services/rewind-notice"),
+      import("@/services/autopilot"),
     ]);
     await Promise.all([
       usePortalNotificationStore.persist.rehydrate(),
@@ -37,6 +39,7 @@ TaskManager.defineTask(PORTAL_NOTIFICATION_TASK, async () => {
       refreshCalendarNotifications(true),
       syncFavouriteDishes(),
       syncRewindNotice(),
+      syncAutopilot(),
     ]);
     if (results.some((result) => result.status === "rejected")) return BackgroundTask.BackgroundTaskResult.Failed;
     return BackgroundTask.BackgroundTaskResult.Success;

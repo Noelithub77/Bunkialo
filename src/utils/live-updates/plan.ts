@@ -1,13 +1,10 @@
 import type { LiveCard, LivePicture, TimelineEvent, TimetableSlot } from "@/types";
 import type { DayMenu, Meal, MealType } from "@/data/mess";
 import { clockText, minuteOf } from "@/utils/clock";
+import { roomName } from "@/utils/room-name";
 import { dishPhoto, mealHighlights } from "@/utils/dishes";
+import { campusDate, campusMidnight, campusMinute, campusWeekday, DAY, MINUTE } from "@/utils/campus-day";
 import { dayPicture, menuPicture } from "./pictures";
-import { CAMPUS_UTC_OFFSET_MINUTES } from "@/widgets/data";
-
-const MINUTE = 60_000;
-const DAY = 1440 * MINUTE;
-const OFFSET = CAMPUS_UTC_OFFSET_MINUTES * MINUTE;
 
 const PLAN_DAYS = 10;
 const LEAD_MINUTES = 15;
@@ -21,15 +18,7 @@ const NO_BUNKS_COLOR = "#FF7A6B";
 const FREE_COLOR = "#6B6B75";
 const SHORTEST_GAP_MINUTES = 15;
 
-/** "AB-211" as the map and doors write it: "AB 211". */
-const roomName = ({ room = "" }: TimetableSlot) => room.replace(/^([A-Z]{2})-(?=\d)/, "$1 ");
-
-const clockAt = (time: number) => clockText(Math.floor((time + OFFSET) / MINUTE) % 1440);
-
-/** Midnight on campus for the day that contains this moment. */
-const campusMidnight = (time: number) => Math.floor((time + OFFSET) / DAY) * DAY - OFFSET;
-
-const isoDate = (midnight: number) => new Date(midnight + OFFSET).toISOString().slice(0, 10);
+const clockAt = (time: number) => clockText(campusMinute(time));
 
 export interface LivePlanInput {
   now: number;
@@ -86,9 +75,9 @@ function bunkRing(bunks: ReturnType<LivePlanInput["bunks"]>): LiveCard["ring"] {
 }
 
 function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
-  const date = isoDate(midnight);
+  const date = campusDate(midnight);
   if (!input.classDay(date)) return [];
-  const day = new Date(midnight + OFFSET).getUTCDay();
+  const day = campusWeekday(midnight);
   const at = (minute: number) => midnight + minute * MINUTE;
   const slots = input.slots
     .filter((slot) => slot.dayOfWeek === day && minuteOf(slot.endTime) > minuteOf(slot.startTime))
@@ -103,7 +92,7 @@ function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
     text: `First one at ${clockText(opening)}`, before: "", during: "",
     from: at(opening - MORNING_MINUTES), start: at(opening - MORNING_MINUTES), end: at(opening - LEAD_MINUTES),
     picture: dayPicture(slots.map((slot) => ({
-      time: clockText(minuteOf(slot.startTime)), name: input.name(slot), room: roomName(slot), color: input.color(slot),
+      time: clockText(minuteOf(slot.startTime)), name: input.name(slot), room: roomName(slot.room), color: input.color(slot),
     }))),
   };
 
@@ -121,7 +110,7 @@ function dayCards(midnight: number, input: LivePlanInput): LiveCard[] {
     const meals = previous ? mealsBetween(minuteOf(previous.endTime), start, day, input.meals) : [];
     const cards: LiveCard[] = [{
       // Between classes with a meal, the next class counts down from the start of the break.
-      ...shared, id: `class:${date}:${slot.id}`, kind: "class", text: roomName(slot),
+      ...shared, id: `class:${date}:${slot.id}`, kind: "class", text: roomName(slot.room),
       from: at(meals[0]?.opens ?? start - (walk ? 0 : LEAD_MINUTES)), start: at(start), end: at(end), link: "timetable",
       photo: input.photo(slot), ring: bunkRing(input.bunks(slot)), day: line,
       ...(percent !== undefined && {

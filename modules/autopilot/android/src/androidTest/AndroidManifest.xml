@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver android:name="expo.modules.autopilot.TestCommands" android:exported="true" />
+    <!-- Android ties a Do Not Disturb rule to the app's own screen. -->
+    <activity android:name="expo.modules.autopilot.TestHome" android:exported="true" android:label="Autopilot test">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

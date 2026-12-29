@@ -24,8 +24,20 @@ Settled with Noel on 29 Dec 2026.
 - Android 17 ignores ringer changes from the background, so quiet cannot use vibrate mode.
 - New permissions: Do Not Disturb access, asked when quiet is turned on, and full-screen notifications, asked when Android has not granted them.
 
+## Tested on 29 Dec 2026
+
+On an Android 16 emulator with the app killed and the screen off:
+
+- The alarm wakes the phone, rings through the alarm volume and shows over the lock screen. A tap or a short drag does not stop it. A full drag and snooze do.
+- The notice after a break only vibrates and shows its full screen.
+- Quiet turns on and off by itself and disappears when Autopilot is turned off.
+- After a reboot the alarm still rings on time.
+- While the phone is in use, the alarm is a banner with Snooze and Stop.
+
+Not tested: a real phone, Android 17, and phones whose maker limits background apps, such as Xiaomi, Oppo and Vivo.
+
 ## Before release
 
-- Test on a phone with the app closed: the alarm over the lock screen, the vibration, quiet turning on and off, and a reboot.
-- Update the exact alarm form in Play Console from "Calendar" to mention alarms, and answer the full-screen notification and foreground service forms.
+- Run `expo prebuild`, so the build includes the Nunito font files. The module needs no other setup.
+- Update the exact alarm form in Play Console from "Calendar" to mention alarms, and answer the full-screen notification and foreground service forms. The service type is `systemExempted`, for an alarm that keeps ringing.
 - After a reboot the alarm is set again only once the phone has been unlocked.
