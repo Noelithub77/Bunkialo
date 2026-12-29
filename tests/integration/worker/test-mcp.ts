@@ -16,6 +16,10 @@ const ORIGIN = `http://localhost:${PORT}`;
 const ROLL = "2024BCS0001";
 const OUTPUT = path.resolve(".cloudflare/output/v1/workers/default");
 
+let password = "right";
+let ajaxFails = false;
+let portalToken = "a";
+const count = { ajax: 0, attendance: 0, lmsLogins: 0, refreshes: 0 };
 const seen = { leaves: [] as string[], saved: [] as string[], uploads: [] as string[] };
 let lmsSession = "";
 let leaveAnswer: "ok" | "lost" | "lost-but-arrived" = "ok";
@@ -35,12 +39,15 @@ async function lms(request: Request, url: URL) {
   const signedIn = Boolean(lmsSession) && (request.headers.get("cookie") ?? "").includes(lmsSession);
   if (url.pathname === "/login/index.php") {
     if (request.method === "GET") return html(loginPage);
-    if (!(await request.text()).includes("password=right")) return html(`${loginPage}<div class="loginerrors"></div>`);
+    count.lmsLogins += 1;
+    if (!(await request.text()).includes(`password=${password}`)) return html(`${loginPage}<div class="loginerrors"></div>`);
     lmsSession = `MoodleSession=${randomBytes(6).toString("hex")}`;
     return html('<script>{"sesskey":"key"}</script>', { "Set-Cookie": lmsSession });
   }
   if (!signedIn) return html(loginPage);
   if (url.pathname === "/lib/ajax/service.php") {
+    count.ajax += 1;
+    if (ajaxFails) return MfResponse.json([{ error: true, exception: { errorcode: "dmlreadexception" } }]);
     const calls = await request.json() as { methodname: string }[];
     const event = {
       activityname: "Worksheet 3", course: { fullname: "Computer networks" }, id: 1, modulename: "assign",
@@ -66,8 +73,14 @@ async function lms(request: Request, url: URL) {
 }
 
 async function portal(request: Request, url: URL) {
-  if (url.pathname === "/api/auth/login") return MfResponse.json({ access: "a", refresh: "r" });
+  if (url.pathname === "/api/auth/login") return MfResponse.json({ access: portalToken, refresh: "r" });
+  if (url.pathname === "/api/auth/refresh") {
+    count.refreshes += 1;
+    return MfResponse.json({ access: portalToken, refresh: "r" });
+  }
+  if (request.headers.get("authorization") !== `Bearer ${portalToken}`) return new MfResponse("{}", { status: 401 });
   if (url.pathname === "/api/students/me/attendance") {
+    count.attendance += 1;
     return MfResponse.json({ byCourse: [{ code: "ICS311", courseId: "c1", name: "Computer networks", percentage: 80, present: 24, total: 30 }] });
   }
   if (url.pathname === "/api/students/me/leaves") {
@@ -167,11 +180,16 @@ try {
   assert.equal((await site("/api/mcp/connect", { body: { allow: true, query: evil } })).status, 400);
   passed("only a signed-in student can allow, and only for the registered address");
 
-  const { redirectTo } = (await site("/api/mcp/connect", { body: { allow: true, query } })).json as { redirectTo: string };
-  const token = await (await fetch(metadata.token_endpoint, {
-    body: new URLSearchParams({ client_id, code: new URL(redirectTo).searchParams.get("code") ?? "", code_verifier: verifier, grant_type: "authorization_code", redirect_uri: redirectUri }),
-    method: "POST",
-  })).json() as { access_token: string; refresh_token?: string };
+  let token = { access_token: "", refresh_token: "" };
+  // Connecting again replaces the earlier connection, and empties the 30 seconds of saved answers.
+  const connect = async () => {
+    const { redirectTo } = (await site("/api/mcp/connect", { body: { allow: true, query } })).json as { redirectTo: string };
+    token = await (await fetch(metadata.token_endpoint, {
+      body: new URLSearchParams({ client_id, code: new URL(redirectTo).searchParams.get("code") ?? "", code_verifier: verifier, grant_type: "authorization_code", redirect_uri: redirectUri }),
+      method: "POST",
+    })).json() as typeof token;
+  };
+  await connect();
   assert.ok(token.access_token && token.refresh_token, "the assistant can stay connected");
   let requestId = 0;
   const rpc = async (method: string, params: unknown) => {
@@ -214,9 +232,33 @@ try {
   assert.equal((await tool("get_assignment", { assignment_id: "6078" })).can_submit, true);
   passed("reading works, also after the LMS has signed the student out");
 
+  // A new session and a new token, then everything at once.
+  await connect();
+  lmsSession = "";
+  portalToken = "b";
+  Object.assign(count, { ajax: 0, attendance: 0, lmsLogins: 0, refreshes: 0 });
+  await Promise.all([
+    ...Array.from({ length: 6 }, () => tool("get_attendance")), tool("get_leaves"), tool("get_notifications"),
+    ...Array.from({ length: 4 }, () => tool("get_courses")), tool("get_deadlines"), tool("get_assignment", { assignment_id: "6078" }),
+  ]);
+  assert.equal(count.lmsLogins, 1, "one LMS sign-in for all of them");
+  assert.ok(count.refreshes <= 1, "a refresh token is used once");
+  assert.equal(count.attendance, 1, "the same question reaches the portal once");
+  assert.equal(count.ajax, 2);
+  passed("many calls at once share one sign-in and one request");
+
+  await connect();
+  ajaxFails = true;
+  assert.match((await tool("get_deadlines")).error, /LMS answered with an error/, "a failure is not shown as nothing due");
+  ajaxFails = false;
+  assert.equal((await tool("get_deadlines")).upcoming.length, 1, "and is not remembered");
+  passed("an LMS error is reported, then recovers");
+
   const wanted = await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "notes.txt", text: "hello" }] });
   assert.deepEqual([seen.uploads, seen.saved], [[], []], "asking sends nothing");
   assert.equal((await tool("check_approval", { approval_id: wanted.approval_id })).state, "waiting");
+  const again = await tool("submit_assignment", { assignment_id: "6078", files: [{ name: "notes.txt", text: "hello" }] });
+  assert.equal(again.approval_id, wanted.approval_id, "asking twice gives one link");
   const pdf = new File([new Uint8Array([37, 80, 68, 70])], "answers.pdf", { type: "application/pdf" });
   const [first, second] = await Promise.all([decide(wanted.approval_id, true, pdf), decide(wanted.approval_id, true, pdf)]);
   assert.ok([first.state, second.state].includes("done"), JSON.stringify([first, second]));
@@ -235,6 +277,9 @@ try {
   leaveAnswer = "lost-but-arrived";
   assert.equal((await decide((await tool("send_leave", trip)).approval_id, true)).state, "done");
   assert.deepEqual(seen.leaves, Array(2).fill(new Date(`${soon}T17:30:00+05:30`).toISOString()), "one request per approval, in campus time");
+  leaveAnswer = "ok";
+  assert.match((await decide((await tool("send_leave", { ...trip, reason: "Going home again" })).approval_id, true)).message ?? "", /already a leave/);
+  assert.equal(seen.leaves.length, 2);
   passed("a leave is never repeated, and a lost answer is checked first");
 
   const ownCookie = cookie;
@@ -243,6 +288,25 @@ try {
   assert.equal((await site(`/api/mcp/approvals/${wanted.approval_id}`)).status, 404);
   cookie = ownCookie;
   passed("another student cannot open the request");
+
+  await connect();
+  password = "changed";
+  lmsSession = "";
+  count.lmsLogins = 0;
+  const refusals = await Promise.all(Array.from({ length: 5 }, () => tool("get_courses")));
+  refusals.push(await tool("get_assignment", { assignment_id: "6078" }));
+  assert.ok(refusals.every(({ error }) => /could not sign in/.test(error ?? "")), JSON.stringify(refusals));
+  assert.equal(count.lmsLogins, 1, "a refused password is tried once");
+  password = "right";
+  assert.equal((await site("/api/auth/lms/login", { body: { password, username: ROLL } })).status, 200);
+  await connect();
+  assert.equal((await tool("get_courses")).courses.length, 1, "signing in again on the website mends it");
+  passed("a changed password does not hammer the LMS");
+
+  const flood = await Promise.all(Array.from({ length: 70 }, (_, index) => tool("get_course_files", { course_id: String(1000 + index) })));
+  assert.equal(flood.filter(({ error }) => /Too many requests/.test(error ?? "")).length > 0, true);
+  assert.ok((await tool("get_mess_menu")).meals.length, "tools that need no portal still work");
+  passed("an assistant stuck in a loop is stopped");
 
   const connections = (await site("/api/mcp/connections")).json as { client: string; id: string }[];
   assert.deepEqual(connections.map(({ client }) => client), ["Test assistant"]);

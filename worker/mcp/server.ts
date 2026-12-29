@@ -47,6 +47,15 @@ const eventSchema = z.object({
   timesort: z.number(),
   url: z.string(),
 });
+/** An answer from a college portal. A page that changed gives a sentence, not a list of schema errors. */
+const parsed = <T>(schema: { parse(value: unknown): T }, text: string): T => {
+  try {
+    return schema.parse(JSON.parse(text));
+  } catch (error) {
+    console.error(JSON.stringify({ error: error instanceof Error ? error.message.slice(0, 500) : "Unknown error", message: "MCP portal answer not understood" }));
+    throw new Error("The college portal gave an answer Bunkialo does not understand. Try again later.", { cause: error });
+  }
+};
 const ajaxSchema = <T extends z.ZodType>(data: T) => z.array(z.object({ data: data.optional(), error: z.unknown() }));
 
 const answer = (value: unknown) => ({ content: [{ text: JSON.stringify(value), type: "text" as const }] });
@@ -73,20 +82,20 @@ function buildServer({ origin, roll, student }: Caller): McpServer {
       next: "Nothing has been sent. Show the student this link and wait for them. It works for one hour.",
     });
   };
-  const leaves = async () => leavePageSchema.parse(JSON.parse(await student.portal("/api/students/me/leaves")));
+  const leaves = async () => parsed(leavePageSchema, await student.portal("/api/students/me/leaves"));
 
   server.registerTool("get_attendance", {
     annotations: READ,
     description: "Attendance in every course: percentage, how many classes can still be missed at 80%, and how many must be attended to get back to it. Pass course_id for that course's missed classes.",
     inputSchema: z.object({ course_id: z.string().optional() }),
   }, async ({ course_id }) => {
-    const { courses } = portalAttendanceSchema.parse(JSON.parse(await student.portal("/api/students/me/attendance")));
+    const { courses } = parsed(portalAttendanceSchema, await student.portal("/api/students/me/attendance"));
     const rows = courses.filter(({ courseId }) => !course_id || courseId === course_id).map((course) => ({
       code: course.code, course_id: course.courseId, name: course.name, ...attendanceStanding(course.present, course.total),
     }));
     if (!course_id) return answer({ courses: rows });
-    const { sessions } = portalCourseSessionsSchema.parse(
-      JSON.parse(await student.portal(`/api/students/me/courses/${encodeURIComponent(course_id)}/sessions`)),
+    const { sessions } = parsed(
+      portalCourseSessionsSchema, await student.portal(`/api/students/me/courses/${encodeURIComponent(course_id)}/sessions`),
     );
     return answer({
       course: rows[0] ?? null,
@@ -99,12 +108,13 @@ function buildServer({ origin, roll, student }: Caller): McpServer {
     annotations: READ,
     description: "Upcoming LMS deadlines, and those missed in the last 30 days. An assignment's id works with get_assignment and submit_assignment.",
   }, async () => {
-    const now = Math.floor(Date.now() / 1000);
+    // Whole minutes, so asking again soon gets the same answer without another request.
+    const now = Math.floor(Date.now() / 60_000) * 60;
     const methodname = "core_calendar_get_action_events_by_timesort";
-    const [upcoming, overdue] = ajaxSchema(z.object({ events: z.array(eventSchema) })).parse(JSON.parse(await student.ajax([
+    const [upcoming, overdue] = parsed(ajaxSchema(z.object({ events: z.array(eventSchema) })), await student.ajax([
       { args: { limitnum: 30, limittononsuspendedevents: true, timesortfrom: now }, methodname },
       { args: { limitnum: 30, limittononsuspendedevents: true, timesortfrom: now - 30 * 86_400, timesortto: now }, methodname },
-    ])));
+    ]));
     const rows = (entry: typeof upcoming | undefined) => (entry?.data?.events ?? []).map((event) => ({
       course: event.course?.fullname ?? null,
       due: campusTime(event.timesort * 1000),
@@ -187,7 +197,7 @@ function buildServer({ origin, roll, student }: Caller): McpServer {
     annotations: READ,
     description: "Recent notices from the attendance portal.",
   }, async () => {
-    const { items, unreadCount } = portalNotificationsSchema.parse(JSON.parse(await student.portal("/api/notifications")));
+    const { items, unreadCount } = parsed(portalNotificationsSchema, await student.portal("/api/notifications"));
     return answer({
       notices: items.slice(0, 30).map(({ body, createdAt, readAt, title }) => ({ at: campusTime(Date.parse(createdAt)), body, title, unread: !readAt })),
       unread: unreadCount,
@@ -198,10 +208,10 @@ function buildServer({ origin, roll, student }: Caller): McpServer {
     annotations: READ,
     description: "The student's current LMS courses. Pass an id to get_course_files.",
   }, async () => {
-    const [result] = ajaxSchema(z.object({ courses: z.array(z.object({ fullname: z.string(), id: z.number() })) })).parse(JSON.parse(await student.ajax([{
+    const [result] = parsed(ajaxSchema(z.object({ courses: z.array(z.object({ fullname: z.string(), id: z.number() })) })), await student.ajax([{
       args: { classification: "inprogress", limit: 0, offset: 0, sort: "fullname" },
       methodname: "core_course_get_enrolled_courses_by_timeline_classification",
-    }])));
+    }]));
     return answer({ courses: (result?.data?.courses ?? []).map(({ fullname, id }) => ({ id: String(id), name: fullname })) });
   });
 
@@ -232,8 +242,8 @@ function buildServer({ origin, roll, student }: Caller): McpServer {
   }, async ({ url }) => {
     // The student's own LMS answers whichever host the link names, and it refuses other paths.
     const { pathname, search } = new URL(url);
-    const { bytes, type } = await student.file(`${pathname}${search}`);
-    if (bytes.byteLength > MAX_READ_BYTES) return answer({ error: "This file is larger than 3 MB. Give the student the link.", url });
+    const { bytes, type } = await student.file(`${pathname}${search}`, MAX_READ_BYTES);
+    if (!bytes) return answer({ error: "This file is larger than 3 MB. Give the student the link.", url });
     if (type.startsWith("text/") || type.includes("json")) return answer({ text: new TextDecoder().decode(bytes).slice(0, 200_000), type });
     const data = toBase64(new Uint8Array(bytes));
     const mimeType = type.split(";")[0];

@@ -1,3 +1,4 @@
+import { fetchInTime } from "../fetch-in-time";
 import { cookieHeader, updateCookies, type StoredCookie } from "./cookie-jar";
 
 const MAX_REDIRECTS = 10;
@@ -49,7 +50,7 @@ export async function fetchLmsWithCookies({
     if (cookiesForRequest) headers.set("Cookie", cookiesForRequest);
     if (currentBody === null) headers.delete("Content-Type");
 
-    const response = await fetch(currentUrl, {
+    const response = await fetchInTime(currentUrl, {
       body: currentMethod === "GET" || currentMethod === "HEAD" ? null : currentBody,
       headers,
       method: currentMethod,

@@ -1,3 +1,4 @@
+import { fetchInTime } from "./fetch-in-time";
 import { portalNotificationsSchema } from "../src/services/attendance/attendance-schemas";
 import { presentPortalNotification, webNotificationIdentifier } from "../src/utils/portal-notification";
 import { PORTAL_NOTIFICATION_POLL_MINUTES } from "../src/constants/portal-notifications";
@@ -66,6 +67,7 @@ export interface FullSyncPayload {
 }
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SIGN_IN_PAUSE_MS = 5 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 const ATTENDANCE_PATHS = [
   /^\/api\/auth\/(login(?:\/(?:email-otp|backup-code|totp))?|logout|me|refresh)$/,
@@ -119,6 +121,8 @@ const readJsonIfPossible = async (response: Response): Promise<unknown> => {
 };
 
 export class UserSession extends DurableObject<WorkerBindings> {
+  private renewal: Promise<AttendanceTokens | null> | null = null;
+
   constructor(ctx: DurableObjectState, env: WorkerBindings) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
@@ -255,6 +259,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
   }
 
   saveAttendanceCredentials(credentials: { email: string; password: string }): void {
+    this.deleteValues("attendance-refused");
     this.setValue("attendance-credentials", credentials);
   }
 
@@ -310,9 +315,11 @@ export class UserSession extends DurableObject<WorkerBindings> {
       origin: session.origin,
       path: target.toString(),
     });
-    session.cookies = result.cookies;
-    this.setValue("lms", session);
-    await this.keepAlive();
+    // A sign-in or sign-out during the request wins over the cookies this request started with.
+    const cookies = JSON.stringify(session.cookies);
+    const unchanged = JSON.stringify(this.getValue<LmsSession>("lms")?.cookies) === cookies;
+    if (unchanged && JSON.stringify(result.cookies) !== cookies) this.setValue("lms", { ...session, cookies: result.cookies });
+    if (unchanged) await this.keepAlive();
     return limitedResponse(result.response);
   }
 
@@ -320,7 +327,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
     credentials: { email: string; password: string },
   ): Promise<DesktopAuthResult> {
     try {
-      const response = await fetch(new URL("/api/auth/login", this.env.ATTENDANCE_PORTAL_URL), {
+      const response = await fetchInTime(new URL("/api/auth/login", this.env.ATTENDANCE_PORTAL_URL), {
         body: JSON.stringify(credentials),
         headers: {
           Accept: "application/json",
@@ -511,19 +518,13 @@ export class UserSession extends DurableObject<WorkerBindings> {
     }
 
     const fetchJson = async (path: string): Promise<unknown> => {
-      const request = (): Promise<Response> => fetch(
+      const request = (): Promise<Response> => fetchInTime(
         new URL(path, this.env.ATTENDANCE_PORTAL_URL),
         { headers: { Accept: "application/json", Authorization: `Bearer ${tokens?.accessToken ?? ""}` } },
       );
       let response = await request();
       if (response.status === 401 && tokens) {
-        tokens = await this.refreshAttendanceTokens(tokens);
-        if (!tokens) {
-          const credentials = this.getAttendanceCredentials();
-          if (credentials && (await this.loginAttendance(credentials)).ok) {
-            tokens = this.getValue<AttendanceTokens>("attendance");
-          }
-        }
+        tokens = await this.renewAttendance(tokens);
         if (!tokens) return null;
         response = await request();
       }
@@ -588,8 +589,46 @@ export class UserSession extends DurableObject<WorkerBindings> {
     });
   }
 
+  /** New tokens after the portal refused `used`. Requests that fail together share one renewal. */
+  private renewAttendance(used: AttendanceTokens | null): Promise<AttendanceTokens | null> {
+    const saved = this.getValue<AttendanceTokens>("attendance");
+    if (saved && saved.accessToken !== used?.accessToken) return Promise.resolve(saved);
+    this.renewal ??= this.requestAttendanceTokens(used).finally(() => { this.renewal = null; });
+    return this.renewal;
+  }
+
+  private async requestAttendanceTokens(used: AttendanceTokens | null): Promise<AttendanceTokens | null> {
+    if (used) {
+      try {
+        const refreshed = await this.refreshAttendanceTokens(used);
+        if (refreshed) return refreshed;
+      } catch (error) {
+        console.error(JSON.stringify({
+          error: error instanceof Error ? error.message : "Unknown error",
+          message: "Attendance token refresh failed",
+          stage: "attendance-refresh",
+        }));
+      }
+    }
+    const credentials = this.getAttendanceCredentials();
+    // Trying a refused password again and again could lock the student's account.
+    if (!credentials || this.isPaused("attendance-refused")) return null;
+    if ((await this.loginAttendance(credentials)).ok) return this.getValue<AttendanceTokens>("attendance");
+    this.pause("attendance-refused");
+    return null;
+  }
+
+  /** Stops automatic sign-ins for a few minutes after one was refused. */
+  protected pause(key: string): void {
+    this.setValue(key, Date.now() + SIGN_IN_PAUSE_MS);
+  }
+
+  protected isPaused(key: string): boolean {
+    return (this.getValue<number>(key) ?? 0) > Date.now();
+  }
+
   private async refreshAttendanceTokens(tokens: AttendanceTokens): Promise<AttendanceTokens | null> {
-    const response = await fetch(new URL("/api/auth/refresh", this.env.ATTENDANCE_PORTAL_URL), {
+    const response = await fetchInTime(new URL("/api/auth/refresh", this.env.ATTENDANCE_PORTAL_URL), {
       body: JSON.stringify({ refresh: tokens.refreshToken }),
       headers: {
         Accept: "application/json",
@@ -630,33 +669,16 @@ export class UserSession extends DurableObject<WorkerBindings> {
       headers.set("Authorization", `Bearer ${tokens.accessToken}`);
     }
 
-    let response = await fetch(target, {
+    let response = await fetchInTime(target, {
       body: input.body,
       headers,
       method: input.method,
     });
     if (response.status === 401 && !isLogin && !isRefresh) {
-      if (tokens) {
-        try {
-          tokens = await this.refreshAttendanceTokens(tokens);
-        } catch (error) {
-          console.error(JSON.stringify({
-            error: error instanceof Error ? error.message : "Unknown error",
-            message: "Attendance token refresh failed",
-            stage: "attendance-refresh",
-          }));
-          tokens = null;
-        }
-      }
-      if (!tokens) {
-        const credentials = this.getAttendanceCredentials();
-        if (credentials && (await this.loginAttendance(credentials)).ok) {
-          tokens = this.getValue<AttendanceTokens>("attendance");
-        }
-      }
+      tokens = await this.renewAttendance(tokens);
       if (tokens) {
         headers.set("Authorization", `Bearer ${tokens.accessToken}`);
-        response = await fetch(target, {
+        response = await fetchInTime(target, {
           body: input.body,
           headers,
           method: input.method,
@@ -674,7 +696,7 @@ export class UserSession extends DurableObject<WorkerBindings> {
   }
 
   async logout(): Promise<void> {
-    this.deleteValues("attendance", "attendance-credentials", "desktop-pairing", "lms", "push", "portal-poll-at", "portal-receipts", "push-enabled", "expires-at");
+    this.deleteValues("attendance", "attendance-credentials", "desktop-pairing", "lms", "push", "portal-poll-at", "portal-receipts", "push-enabled", "expires-at", "attendance-refused");
     this.ctx.storage.sql.exec("DELETE FROM reminders");
     await this.ctx.storage.deleteAlarm();
   }
