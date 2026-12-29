@@ -6,8 +6,9 @@ import { scheduleIdleTask } from "@/utils/scheduling";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Link, usePathname } from "expo-router";
 import MaterialTopTabs from "expo-router/js-top-tabs";
-import { startTransition, useEffect, useState, type ComponentProps } from "react";
+import { startTransition, useEffect, useRef, useState, type ComponentProps } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 type TabItem = {
@@ -46,6 +47,12 @@ const TABS: TabItem[] = [
 ];
 
 const RAIL_GLOW = "radial-gradient(circle at 50% 0%, rgba(255, 197, 98, 0.16), transparent 75%)";
+
+const SLIDE = {
+  transitionDuration: "320ms",
+  transitionProperty: "transform",
+  transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+} as const;
 
 export const unstable_settings = { anchor: "index" };
 
@@ -94,6 +101,27 @@ const NavigationItem = ({
   );
 };
 
+/** Slides the tabs with a browser transition, except while a finger holds them or the window changes size. */
+const useTabSlide = () => {
+  const reducedMotion = useReducedMotion();
+  const [held, setHeld] = useState(false);
+  const [measured, setMeasured] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return {
+    listeners: {
+      swipeStart: () => setHeld(true),
+      swipeEnd: () => setHeld(false),
+    },
+    onLayout: () => {
+      setMeasured(false);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setMeasured(true), 150);
+    },
+    style: measured && !held && !reducedMotion ? SLIDE : undefined,
+  };
+};
+
 const WebTabNavigator = ({
   backgroundColor,
   isHorizontalContentGestureActive,
@@ -101,6 +129,7 @@ const WebTabNavigator = ({
   backgroundColor: string;
   isHorizontalContentGestureActive: boolean;
 }) => {
+  const slide = useTabSlide();
   const [lazyEnabled, setLazyEnabled] = useState(true);
   const [lazyPreloadDistance, setLazyPreloadDistance] = useState(1);
 
@@ -137,12 +166,15 @@ const WebTabNavigator = ({
   }, []);
 
   return (
-    <View className="min-w-0 flex-1">
+    <View className="min-w-0 flex-1" onLayout={slide.onLayout}>
       <MaterialTopTabs
+        pagerStyle={slide.style}
+        screenListeners={slide.listeners}
         backBehavior="initialRoute"
         tabBar={() => null}
         screenOptions={{
           sceneStyle: { backgroundColor },
+          // The pager would slide from JavaScript, which stutters while a tab loads.
           animationEnabled: false,
           swipeEnabled: !isHorizontalContentGestureActive,
           lazy: lazyEnabled,

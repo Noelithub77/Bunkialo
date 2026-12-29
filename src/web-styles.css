@@ -11,9 +11,18 @@ body,
   font-family: "Nunito", ui-rounded, system-ui, sans-serif;
 }
 
+/* Pages slide in from outside the window. Unclipped, a phone zooms out to show them, and the stack keeps that wrong height. */
+#root {
+  overflow: clip;
+}
+
+body {
+  height: 100% !important;
+}
+
 /* The screens are drawn for a phone, so laptops show them larger. */
 @media (min-width: 960px) {
   body {
-    zoom: 1.15;
+    zoom: 1.05;
   }
 }

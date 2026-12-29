@@ -21,8 +21,10 @@ store so mess and timetable carousels can temporarily take priority.
 
 ## Web navigation performance
 
-Web navigation links prefetch their target screens, and programmatic tab changes
-use `animationEnabled: false`. Touch swipes still animate through the same navigator.
-This avoids the spring delay on sidebar and bottom navigation clicks without
-changing the Android navigator. See `plan/web-login-performance/summary.md` for
-measurement conditions and regression commands.
+Web navigation links prefetch their target screens. The pager keeps
+`animationEnabled: false`, because its spring runs in JavaScript and stutters
+while a tab loads. `useTabSlide` slides the tabs with a 320 ms browser transition
+instead, and turns it off while a finger holds the page, while the window changes
+size and for people who ask for reduced motion.
+See `plan/web-login-performance/summary.md` for measurement conditions and
+regression commands.

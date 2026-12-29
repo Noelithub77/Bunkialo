@@ -11,6 +11,7 @@ import { rememberSignedIn } from "@/utils/app-shell";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { ToastProviderWithViewport } from "@/components/shared/ui/molecules/toast";
 import { Portal, PortalProvider } from "@/components/ui/portal";
+import { RootStack, useStackLooks } from "@/components/navigation/root-stack";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { isRunningInExpoGo } from "expo";
 import { useFonts } from "expo-font";
@@ -19,7 +20,6 @@ import {
   DarkTheme,
   DefaultTheme,
   ThemeProvider,
-  Stack,
   router,
   useGlobalSearchParams,
   usePathname,
@@ -95,6 +95,7 @@ export default function RootLayout() {
   useHomeWidgets();
   useLiveUpdates();
   useAutopilotSync();
+  const looks = useStackLooks();
   const colorScheme = useColorScheme();
   const { isLoggedIn, isCheckingAuth, isOffline, checkAuth } = useAuthStore();
   const dashboardHydrated = useDashboardStore((state) => state.hasHydrated);
@@ -219,91 +220,28 @@ export default function RootLayout() {
         <ToastProviderWithViewport>
           <PortalProvider>
             <ThemeProvider value={isDark ? CustomDarkTheme : CustomLightTheme}>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="login" />
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="course/[courseid]" />
-                <Stack.Screen name="course/[courseid]/assignment/[assignmentid]" />
-                <Stack.Screen name="faculty/[id]" />
-                <Stack.Screen name="settings" />
-                <Stack.Screen name="pair/desktop" />
-                <Stack.Screen name="connect" />
-                <Stack.Screen name="approve/[id]" />
-                <Stack.Screen name="share-assignment" />
-                <Stack.Screen name="scan" options={{ animation: "fade", gestureEnabled: false }} />
-                <Stack.Screen
-                  name="(fab-group)/gpa"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    gestureEnabled: true,
-                    fullScreenGestureEnabled: true,
-                  }}
-                />
-                <Stack.Screen
-                  name="(fab-group)/acad-cal"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    gestureEnabled: true,
-                    fullScreenGestureEnabled: true,
-                  }}
-                />
-                <Stack.Screen
-                  name="(fab-group)/campus-map"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    // Dragging moves the map, so it must not dismiss the screen.
-                    gestureEnabled: false,
-                  }}
-                />
-                <Stack.Screen
-                  name="(fab-group)/more"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    gestureEnabled: true,
-                    fullScreenGestureEnabled: true,
-                  }}
-                />
-                <Stack.Screen
-                  name="(fab-group)/friends"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    gestureEnabled: true,
-                    fullScreenGestureEnabled: true,
-                  }}
-                />
-                <Stack.Screen
-                  name="(fab-group)/rewind"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    gestureEnabled: true,
-                    fullScreenGestureEnabled: true,
-                  }}
-                />
-                <Stack.Screen
-                  name="(fab-group)/course-feedback"
-                  options={{
-                    presentation: "modal",
-                    animation: "slide_from_bottom",
-                    gestureEnabled: true,
-                    fullScreenGestureEnabled: true,
-                  }}
-                />
-                <Stack.Screen
-                  name="(fab-group)/wifix"
-                  options={{
-                    presentation: "modal",
-                    animation: "fade",
-                    gestureEnabled: true,
-                    fullScreenGestureEnabled: true,
-                  }}
-                />
-              </Stack>
+              <RootStack screenOptions={looks.page}>
+                <RootStack.Screen name="login" />
+                <RootStack.Screen name="(tabs)" />
+                <RootStack.Screen name="course/[courseid]" />
+                <RootStack.Screen name="course/[courseid]/assignment/[assignmentid]" />
+                <RootStack.Screen name="faculty/[id]" />
+                <RootStack.Screen name="settings" />
+                <RootStack.Screen name="pair/desktop" />
+                <RootStack.Screen name="connect" />
+                <RootStack.Screen name="approve/[id]" />
+                <RootStack.Screen name="share-assignment" />
+                <RootStack.Screen name="scan" options={{ ...looks.fade, gestureEnabled: false }} />
+                <RootStack.Screen name="(fab-group)/gpa" options={looks.sheet} />
+                <RootStack.Screen name="(fab-group)/acad-cal" options={looks.sheet} />
+                {/* Dragging moves the map, so it must not dismiss the screen. */}
+                <RootStack.Screen name="(fab-group)/campus-map" options={{ ...looks.sheet, gestureEnabled: false }} />
+                <RootStack.Screen name="(fab-group)/more" options={looks.sheet} />
+                <RootStack.Screen name="(fab-group)/friends" options={looks.sheet} />
+                <RootStack.Screen name="(fab-group)/rewind" options={looks.sheet} />
+                <RootStack.Screen name="(fab-group)/course-feedback" options={looks.sheet} />
+                <RootStack.Screen name="(fab-group)/wifix" options={{ ...looks.sheet, ...looks.fade }} />
+              </RootStack>
               <StatusBar style={isDark ? "light" : "dark"} />
             </ThemeProvider>
             <Portal>

@@ -57,10 +57,11 @@ function createPager() {
   }).props;
   const cleanups = effects.map((effect) => effect());
   const gesture = { dx: -140, dy: 0, vx: -0.5, vy: 0, numberActiveTouches: 1 };
-  const start = () => { pager.onPanResponderGrant({ nativeEvent: { target } }, gesture); pager.onPanResponderMove({}, gesture); };
+  const grab = () => pager.onPanResponderGrant({ nativeEvent: { target } }, gesture);
+  const start = () => { grab(); pager.onPanResponderMove({}, gesture); };
   const release = () => pager.onPanResponderRelease({}, gesture);
   const terminal = (event) => { listeners.get(event)?.(); [...timers.values()].forEach((callback) => callback()); timers.clear(); };
-  return { start, release, terminal, selections, value, animations: () => animationCount, removeTarget: () => { target.isConnected = false; observeRemoval?.(); }, unmount: () => cleanups.forEach((cleanup) => cleanup?.()), listeners };
+  return { grab, start, release, terminal, selections, value, animations: () => animationCount, removeTarget: () => { target.isConnected = false; observeRemoval?.(); }, unmount: () => cleanups.forEach((cleanup) => cleanup?.()), listeners };
 }
 
 for (const event of ["pointerup", "touchend", "touchcancel", "blur"]) {
@@ -73,6 +74,12 @@ for (const event of ["pointerup", "touchend", "touchcancel", "blur"]) {
     expect(pager.selections).toEqual([4]);
   });
 }
+
+test("grabbing a page leaves it where it is until the finger moves", () => {
+  const pager = createPager();
+  pager.grab();
+  expect(pager.value._value + pager.value._offset).toBe(-1170);
+});
 
 test("normal releases are not repeated by the browser fallback", () => {
   const pager = createPager();

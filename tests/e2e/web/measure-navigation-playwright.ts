@@ -5,14 +5,14 @@ import { chromium } from "playwright";
 const baseUrl = process.env.WEB_NAV_TEST_URL;
 if (!baseUrl) throw new Error("Set WEB_NAV_TEST_URL to the web server URL.");
 const output = process.env.WEB_NAV_OUTPUT || "artifacts/playwright/navigation.json";
-const maxSwitchMs = Number(process.env.WEB_NAV_MAX_SWITCH_MS || 300);
+const maxSwitchMs = Number(process.env.WEB_NAV_MAX_SWITCH_MS || 600);
 const width = Number(process.env.WEB_NAV_WIDTH || 1440);
 const height = Number(process.env.WEB_NAV_HEIGHT || 900);
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width, height }, colorScheme: "dark" });
 await context.addInitScript(() => {
-  const seen = ["allpyq-launch-2026-04", "bunkialo-v1-5-2026-10"];
-  localStorage.setItem("bunkialo-popup-storage-sqlite-v1", JSON.stringify({ state: { seenPopupIds: seen, notifiedPopupIds: seen, dismissedPopupIds: [] }, version: 0 }));
+  const seen = ["live-updates-switch-2026-12", "assistants-2026-12", "campus-map-2026-12", "allpyq-launch-2026-04", "star-on-github-2026-11"];
+  localStorage.setItem("bunkialo-popup-storage-sqlite-v1", JSON.stringify({ state: { seenPopupIds: seen, notifiedPopupIds: seen, dismissedPopupIds: seen }, version: 0 }));
   localStorage.setItem("bunkialo_lms_credentials_v1", JSON.stringify({ username: "test-student", password: "test-password" }));
   localStorage.setItem("attendance_portal_credentials_v1", JSON.stringify({ email: "test@example.edu", password: "test-password" }));
 });

@@ -1,5 +1,5 @@
 diff --git a/lib/module/PagerViewAdapter.js b/lib/module/PagerViewAdapter.js
-index 398a63d05ed279e9fc5b55a69f4104742d4379c2..83af9581e313a6c0cd09a05fcd64a825a13caa22 100644
+index 398a63d05ed279e9fc5b55a69f4104742d4379c2..44460b953c4e4715103f46ab18dcee3b595b34dc 100644
 --- a/lib/module/PagerViewAdapter.js
 +++ b/lib/module/PagerViewAdapter.js
 @@ -1,13 +1,43 @@
@@ -125,7 +125,7 @@ index 398a63d05ed279e9fc5b55a69f4104742d4379c2..83af9581e313a6c0cd09a05fcd64a825
    });
  }
 diff --git a/lib/module/PanResponderAdapter.js b/lib/module/PanResponderAdapter.js
-index 22c170523d49834810c734aafbe4c4a5746e6637..4e32fcd695071bc7e0e8cf8e9f241236b6dfb1d3 100644
+index 22c170523d49834810c734aafbe4c4a5746e6637..e78878ad446caa605c8ba63aa7d5ae9505884681 100644
 --- a/lib/module/PanResponderAdapter.js
 +++ b/lib/module/PanResponderAdapter.js
 @@ -39,6 +39,9 @@ export function PanResponderAdapter({
@@ -158,15 +158,19 @@ index 22c170523d49834810c734aafbe4c4a5746e6637..4e32fcd695071bc7e0e8cf8e9f241236
      onSwipeStart?.();
      if (keyboardDismissMode === 'on-drag') {
        Keyboard.dismiss();
-@@ -112,6 +126,7 @@ export function PanResponderAdapter({
+@@ -110,8 +124,11 @@ export function PanResponderAdapter({
+     panX.stopAnimation();
+     // @ts-expect-error: _value is private, but docs use it as well
      panX.setOffset(panX._value);
++    // A redraw before the first move would otherwise show the position twice over.
++    panX.setValue(0);
    };
    const respondToGesture = (_, gestureState) => {
 +    gestureStateRef.current = { ...gestureState };
      const diffX = layoutDirection === 'rtl' ? -gestureState.dx : gestureState.dx;
      if (
      // swiping left
-@@ -130,7 +145,12 @@ export function PanResponderAdapter({
+@@ -130,7 +147,12 @@ export function PanResponderAdapter({
      }
      panX.setValue(diffX);
    };
@@ -180,7 +184,7 @@ index 22c170523d49834810c734aafbe4c4a5746e6637..4e32fcd695071bc7e0e8cf8e9f241236
      panX.flattenOffset();
      onSwipeEnd?.();
      const currentIndex = typeof pendingIndexRef.current === 'number' ? pendingIndexRef.current : currentIndexRef.current;
-@@ -142,8 +162,29 @@ export function PanResponderAdapter({
+@@ -142,8 +164,29 @@ export function PanResponderAdapter({
      if (!isFinite(nextIndex)) {
        nextIndex = currentIndex;
      }
@@ -212,7 +216,7 @@ index 22c170523d49834810c734aafbe4c4a5746e6637..4e32fcd695071bc7e0e8cf8e9f241236
    const addEnterListener = useLatestCallback(listener => {
      listenersRef.current.push(listener);
      return () => {
-@@ -163,8 +204,8 @@ export function PanResponderAdapter({
+@@ -163,8 +206,8 @@ export function PanResponderAdapter({
      onMoveShouldSetPanResponderCapture: canMoveScreen,
      onPanResponderGrant: startGesture,
      onPanResponderMove: respondToGesture,
@@ -374,7 +378,7 @@ index d4a0a0efaaa142c9193a00a4ae5743457194409f..62196a71908d46964e8fd48929e2fcbe
      ),
    });
 diff --git a/src/PanResponderAdapter.tsx b/src/PanResponderAdapter.tsx
-index 69a98f51c1cfcb984de30617449496042678e8c6..956c76a57e04110aee44146bd451d3a0250d9871 100644
+index 69a98f51c1cfcb984de30617449496042678e8c6..c49c4335a2c2f9b394c701715419015509297886 100644
 --- a/src/PanResponderAdapter.tsx
 +++ b/src/PanResponderAdapter.tsx
 @@ -76,6 +76,9 @@ export function PanResponderAdapter<T extends Route>({
@@ -407,7 +411,15 @@ index 69a98f51c1cfcb984de30617449496042678e8c6..956c76a57e04110aee44146bd451d3a0
      onSwipeStart?.();
  
      if (keyboardDismissMode === 'on-drag') {
-@@ -178,6 +192,7 @@ export function PanResponderAdapter<T extends Route>({
+@@ -172,12 +186,15 @@ export function PanResponderAdapter<T extends Route>({
+     panX.stopAnimation();
+     // @ts-expect-error: _value is private, but docs use it as well
+     panX.setOffset(panX._value);
++    // A redraw before the first move would otherwise show the position twice over.
++    panX.setValue(0);
+   };
+ 
+   const respondToGesture = (
      _: GestureResponderEvent,
      gestureState: PanResponderGestureState
    ) => {
@@ -415,7 +427,7 @@ index 69a98f51c1cfcb984de30617449496042678e8c6..956c76a57e04110aee44146bd451d3a0
      const diffX =
        layoutDirection === 'rtl' ? -gestureState.dx : gestureState.dx;
  
-@@ -204,10 +219,12 @@ export function PanResponderAdapter<T extends Route>({
+@@ -204,10 +221,12 @@ export function PanResponderAdapter<T extends Route>({
      panX.setValue(diffX);
    };
  
@@ -432,7 +444,7 @@ index 69a98f51c1cfcb984de30617449496042678e8c6..956c76a57e04110aee44146bd451d3a0
      panX.flattenOffset();
  
      onSwipeEnd?.();
-@@ -244,8 +261,29 @@ export function PanResponderAdapter<T extends Route>({
+@@ -244,8 +263,29 @@ export function PanResponderAdapter<T extends Route>({
        nextIndex = currentIndex;
      }
  
@@ -464,7 +476,7 @@ index 69a98f51c1cfcb984de30617449496042678e8c6..956c76a57e04110aee44146bd451d3a0
  
    const addEnterListener = useLatestCallback((listener: Listener) => {
      listenersRef.current.push(listener);
-@@ -273,8 +311,8 @@ export function PanResponderAdapter<T extends Route>({
+@@ -273,8 +313,8 @@ export function PanResponderAdapter<T extends Route>({
      onMoveShouldSetPanResponderCapture: canMoveScreen,
      onPanResponderGrant: startGesture,
      onPanResponderMove: respondToGesture,

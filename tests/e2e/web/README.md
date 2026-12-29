@@ -20,7 +20,7 @@ visibility, loading, errors, Enter submission and portal verification.
 The navigation check measures actual tab clicks until the destination heading
 stops moving for three animation frames. It records first visits, two rounds of
 repeat visits and Chromium main-thread task time, then tests a touch swipe from
-Dashboard to Timetable. `WEB_NAV_MAX_SWITCH_MS` overrides the default 300 ms repeat
+Dashboard to Timetable. `WEB_NAV_MAX_SWITCH_MS` overrides the default 600 ms repeat
 switch budget. `WEB_NAV_OUTPUT` selects the JSON report path. Keep viewport,
 fixture, browser and build mode identical when comparing reports. These results
 do not measure campus API latency or physical-device performance.
