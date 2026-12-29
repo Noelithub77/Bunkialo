@@ -443,7 +443,9 @@ Attendance inference remains selectable and is the default for unknown rolls.
 5. `student-object.ts` protects the college portals and the bill: equal reads within 30 seconds share one request, one sign-in serves every call that needs it, a refused password pauses sign-ins for 5 minutes, and a student gets 60 portal requests a minute and 300 a day. All students together get `MCP_DAILY_REQUESTS` (`cloudflare.config.ts`), which is the ceiling on the monthly cost. Put every new portal read behind `countRequest`. Sending always reads fresh pages. Moodle's session key, the course list and the contacts are kept for longer. `get_today` answers most questions in one call, so add daily facts there.
 6. The router decodes a query twice. Take an assistant's request from `window.location.search`, never from route params.
 7. `serverInfo.icons` announces `/icons/icon-192.png`. Keep `/icons/*` readable from other sites in `public/_headers`, or assistants cannot show the logo.
-8. Settings has the same "AI assistants" group on Android and web. Claude opens with everything filled in. ChatGPT has no such link, so the address is copied and its Plugins page opens in the browser, because its apps cannot add custom servers.
+8. Settings and `/connect` show the same rows (`assistant-rows.tsx`): Add, or Connected with Disconnect. Claude opens with everything filled in. ChatGPT has no such link, so `chatgpt-steps.tsx` shows what to press, copies the address and opens its Plugins page in the browser. It needs ChatGPT Plus. Its labels are ChatGPT's own, so check them when that page changes.
+   The Android app has no session on the website. It signs `/api/app/connections` with the LMS password (`shared/app-signature.ts`), and the Worker checks that against the login it keeps for a connected student (`app-routes.ts`). Never send the password itself, and answer every refusal the same way.
+   Mark each tool that only reads with `READ`, so chat apps can run it without asking. A server cannot switch that on for the student.
 9. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
 
 ### WiFix (Captive Portal Auto Login)

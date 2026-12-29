@@ -1,9 +1,10 @@
-import { addToChatGpt, addToClaude, AssistantLogo } from "@/components/assistant/assistant-links";
+import { addToClaude, AssistantLogo } from "@/components/assistant/assistant-links";
+import { ChatGptSteps } from "@/components/assistant/chatgpt-steps";
 import { Text } from "@/components/ui/text";
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { Image } from "expo-image";
-import { useId, type ComponentProps } from "react";
+import { useId, useState, type ComponentProps } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
@@ -42,16 +43,14 @@ export function AssistantsBanner() {
 /** One button for each assistant, instead of the usual single one. */
 export function AssistantsButtons({ onPress }: { onPress: () => void }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
+  const [showsSteps, setShowsSteps] = useState(false);
   const button = (name: LogoName, label: string, add: () => void) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Add to ${label}`}
       className="h-[52px] flex-1 flex-row items-center justify-center gap-2 rounded-full active:opacity-80"
       style={{ backgroundColor: Colors.accent }}
-      onPress={() => {
-        add();
-        onPress();
-      }}
+      onPress={add}
     >
       <AssistantLogo name={name} size={18} color={theme.onAmber} />
       <Text className="text-[15px] font-bold" style={{ color: theme.onAmber }}>{label}</Text>
@@ -59,8 +58,13 @@ export function AssistantsButtons({ onPress }: { onPress: () => void }) {
   );
   return (
     <View className="flex-row gap-2.5">
-      {button("claude", "Claude", addToClaude)}
-      {button("chatgpt", "ChatGPT", () => void addToChatGpt())}
+      {button("claude", "Claude", () => {
+        addToClaude();
+        onPress();
+      })}
+      {button("chatgpt", "ChatGPT", () => setShowsSteps(true))}
+      {/* The popup stays underneath, because closing it would take the steps with it. */}
+      {showsSteps ? <ChatGptSteps onClose={onPress} /> : null}
     </View>
   );
 }

@@ -18,7 +18,8 @@ export interface ToolContext extends Caller {
 }
 
 export const answer = (value: unknown) => ({ content: [{ text: JSON.stringify(value), type: "text" as const }] });
-export const READ = { openWorldHint: false, readOnlyHint: true };
+/** Chat apps run these without asking. A missing destructiveHint counts as destructive, so it is spelled out. */
+export const READ = { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true };
 export const SENDS = { destructiveHint: true, idempotentHint: false, openWorldHint: true, readOnlyHint: false };
 
 export const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("YYYY-MM-DD");

@@ -66,9 +66,21 @@ export class McpStudent extends UserSession {
     this.setValue("lms", lms);
     this.setValue("login", { password: lms.password, username: lms.username });
     if (attendance) this.saveAttendanceCredentials(attendance);
-    this.deleteValues("attendance", "lms-refused", "sesskey");
+    this.deleteValues("app-refused", "attendance", "lms-refused", "sesskey");
     this.forget();
     await this.keepAlive();
+  }
+
+  /** Whether the phone that signed this knows the saved password. A wrong one makes the next try wait. */
+  async isSignedByStudent(text: string, signature: string): Promise<boolean> {
+    const login = this.getValue<{ password: string }>("login");
+    if (!login || this.isPaused("app-refused")) return false;
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey("raw", encoder.encode(login.password), { hash: "SHA-256", name: "HMAC" }, false, ["verify"]);
+    const bytes = Uint8Array.from(signature.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+    const known = await crypto.subtle.verify("HMAC", key, bytes, encoder.encode(text));
+    if (!known) this.pause("app-refused");
+    return known;
   }
 
   /** Every request extends the 30 days, but writing that down once a day is enough. */

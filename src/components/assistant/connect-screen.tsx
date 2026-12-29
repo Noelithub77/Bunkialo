@@ -1,15 +1,15 @@
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
-import { answerConnect, disconnect, getConnectRequest, getConnections } from "@/services/assistant";
+import { answerConnect, getConnectRequest } from "@/services/assistant";
 import { useAuthStore } from "@/stores/auth-store";
 import { MCP_ADDRESS } from "@/utils/assistant-routes";
 import { copyText } from "@/utils/copy-text";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import type { AssistantConnection, ConnectRequest } from "../../../shared/assistant";
-import { AddAssistants } from "./add-assistants";
+import type { ConnectRequest } from "../../../shared/assistant";
+import { AssistantRows } from "./assistant-rows";
 import { AssistantPage, Facts, useTheme } from "./assistant-page";
 
 const messageOf = (error: unknown) => error instanceof Error ? error.message : "Something went wrong. Try again.";
@@ -70,29 +70,10 @@ function AllowAssistant({ query }: { query: string }) {
 /** Opened from Settings: the address to add, and who already has access. */
 function ManageAssistants() {
   const theme = useTheme();
-  const [connections, setConnections] = useState<AssistantConnection[] | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    getConnections()
-      .then((found) => { if (active) setConnections(found); })
-      .catch((failure: unknown) => Toast.show(messageOf(failure), { type: "error" }));
-    return () => { active = false; };
-  }, []);
-
-  const remove = async (id: string) => {
-    try {
-      await disconnect(id);
-      setConnections((current) => current?.filter((connection) => connection.id !== id) ?? null);
-    } catch (failure) {
-      Toast.show(messageOf(failure), { type: "error" });
-    }
-  };
-
   return (
     <AssistantPage title="Use Bunkialo in your AI">
       <View className="w-full overflow-hidden rounded-3xl border py-1" style={{ borderColor: theme.border }}>
-        <AddAssistants theme={theme} />
+        <AssistantRows theme={theme} />
       </View>
       <Pressable
         accessibilityRole="button"
@@ -104,18 +85,6 @@ function ManageAssistants() {
         <Text className="flex-1 text-[15px] font-semibold" numberOfLines={1} style={{ color: theme.text }}>{MCP_ADDRESS.replace("https://", "")}</Text>
         <Ionicons name="copy-outline" size={18} color={theme.amberInk} />
       </Pressable>
-      {connections?.length ? (
-        <View className="w-full gap-3 rounded-3xl border p-5" style={{ borderColor: theme.border }}>
-          {connections.map(({ client, id }) => (
-            <View key={id} className="flex-row items-center justify-between gap-3">
-              <Text className="flex-1 text-[15px] font-semibold" numberOfLines={1} style={{ color: theme.text }}>{client}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Disconnect ${client}`} onPress={() => void remove(id)}>
-                <Text className="text-[14px] font-semibold" style={{ color: theme.dangerInk }}>Disconnect</Text>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      ) : null}
     </AssistantPage>
   );
 }

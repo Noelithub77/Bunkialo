@@ -1,10 +1,11 @@
 import { AuthorizationError } from "@cloudflare/workers-oauth-provider";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AssistantConnection, ConnectRequest, UploadedFile } from "../../shared/assistant";
+import type { ConnectRequest, UploadedFile } from "../../shared/assistant";
 import type { WorkerBindings } from "../bindings";
 import { readJson } from "../security/validation";
 import type { AssistantLogin, UserSession } from "../session-object";
+import { listConnections, removeConnection } from "./connections";
 import { CONNECT_PATH, oauthApi, SCOPE, type StudentProps } from "./oauth";
 import type { McpStudent } from "./student-object";
 
@@ -82,23 +83,12 @@ assistantRoutes.post("/connect", async (context) => {
   }
 });
 
-assistantRoutes.get("/connections", async (context) => {
-  const { items } = await oauthApi(new URL(context.req.url).origin, context.env).listUserGrants(context.var.roll);
-  return context.json(items.map((grant): AssistantConnection => ({
-    client: (grant.metadata as { client?: string } | undefined)?.client ?? "Assistant",
-    connectedAt: grant.createdAt * 1000,
-    id: grant.id,
-  })));
-});
+assistantRoutes.get("/connections", async (context) =>
+  context.json(await listConnections(oauthApi(new URL(context.req.url).origin, context.env), context.var.roll)));
 
 assistantRoutes.delete("/connections/:id", async (context) => {
   const { roll, student } = context.var;
-  const api = oauthApi(new URL(context.req.url).origin, context.env);
-  const id = context.req.param("id");
-  await api.revokeGrant(id, roll);
-  // The list can lag behind the deletion. With nobody left, the saved login goes too.
-  const { items } = await api.listUserGrants(roll);
-  if (!items.some((grant) => grant.id !== id)) await student.logout();
+  await removeConnection(oauthApi(new URL(context.req.url).origin, context.env), roll, context.req.param("id"), student);
   return context.body(null, 204);
 });
 
