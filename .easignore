@@ -1,2 +1,16 @@
+# EAS reads this file instead of .gitignore, so ignored files that must stay out of a build are repeated here.
 bunkialo-landing/
 node_modules/
+
+# With an old android folder in the copy, EAS skips prebuild and ships its old version and settings.
+/android/
+/ios/
+
+# Secrets and local output
+.env
+.env*.local
+.dev.vars
+credentials.json
+/artifacts/
+/dist/
+/cli/target/
