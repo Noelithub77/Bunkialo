@@ -446,7 +446,8 @@ Attendance inference remains selectable and is the default for unknown rolls.
 8. Settings and `/connect` show the same rows (`assistant-rows.tsx`): Add, or Connected with Disconnect. Claude opens with everything filled in. ChatGPT has no such link, so `chatgpt-steps.tsx` shows what to press, copies the address and opens its Plugins page in the browser. It needs ChatGPT Plus. Its labels are ChatGPT's own, so check them when that page changes.
    The Android app never sends anything to our server about the student, so its rows only offer to add, and "Connected assistants" opens the website.
    Mark each tool that only reads with `READ`, so chat apps can run it without asking. A server cannot switch that on for the student.
-9. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
+9. `cloud-note.tsx` says under the assistants that they connect through our cloud, and its question mark explains how the password is kept. Keep it true when the server changes.
+10. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
 
 ### WiFix (Captive Portal Auto Login)
 
@@ -509,9 +510,17 @@ Everything that talks to the campus FortiGate lives in Kotlin, in `modules/wifix
 - After a background sync, an assignment that left the list before its due time is checked once on the LMS. If it was submitted, a green tick notice says so (`submitted-notice.ts`).
 - Deadline and attendance notifications use one colour per type, group by type, and open the matching page on tap. Write titles as plain sentences such as "Assignment 3 is due in 30 min". Leave out what the card already implies, such as "Lunch is open". Pictures need expo-notifications 58.1.12 in the installed build, and are ignored before that.
 
+## Web server: logins and requests
+
+- `worker/session-object.ts` holds one browser's logins. Passwords, cookies and tokens are encrypted by `setValue` with `LOGIN_KEY` from Cloudflare Secrets Store (`worker/security/secret-box.ts`). Add a new secret value to `SECRETS`. Replacing the key makes every saved login unreadable.
+- For `pnpm run worker:dev`, create the key once: `pnpm exec cf secrets-store secrets create <store-id> --local`, with the store and name from `cloudflare.config.ts` and 32 random bytes in base64.
+- A student signs in once. The server signs in again when a portal ends its session (`openLms`, `signIn`), so the web app never asks whether a session is valid. Browser sessions and assistants last 400 days after the last use.
+- Each request to `/api/*` is billed twice, for the Worker and for the Durable Object. `/api/sync` brings deadlines, attendance and notices in one request; on the web `fetchDashboard` and `fetchAttendance` both use it. Opening the app again within 5 minutes sends nothing.
+- The server never checks for notices by itself. The web app gets them with a sync and shows them itself. Only a reminder that is due wakes the server. `push-memory.ts` keeps the browser from repeating what the server knows.
+
 ## Background Tasks & Notifications
 
-- Poll the attendance notification endpoint independently of LMS sync every 15 minutes, with a stale-data check when the app resumes.
+- On Android, poll the attendance notification endpoint independently of LMS sync every 15 minutes, with a stale-data check when the app resumes.
 - Expo shares one Android worker among tasks: keep every native registration at a 15-minute minimum and throttle longer preferences inside the relevant handler.
 - WorkManager survives normal restarts and reboots; Doze, battery saver, manufacturer restrictions, force-stop and denied notification permission can still delay or block delivery. Never promise a guaranteed 15-minute cadence or silently request battery exemptions. Keep the user-controlled battery settings shortcut available.
 - `modules/live-updates` declares the exact alarm permission for the whole app, because inexact reminders can arrive up to an hour late. Google Play allows it only for alarm, timer and calendar apps with event reminders, so the build needs the exact alarm declaration in Play Console. It is declared as "Calendar" (App content, Exact alarms). Play shows that form only while a draft release holds a build with the permission.
@@ -650,7 +659,8 @@ Publish over-the-air updates locally from the repository root.
 pnpm run ota -- --message "<summary>"
 ```
 
-- Use the local publisher for production releases. Do not dispatch a GitHub Actions update or silently switch to a remote publisher if local publishing fails.
+- Publish locally by default. Run the `OTA Update (production)` workflow instead when the working tree holds someone else's edits or the PC should stay free. It publishes what is on main.
+- Build Play releases on GitHub, never on this PC. `Full Update (Build + Publish)` submits to the public track by itself, so run it only when the user wants that.
 - Check which app changes are present before publishing. Metro bundles the working directory, including uncommitted app edits. Keep unrelated work out of the release.
 - Run the checks appropriate to the change during development. For an update-only request, go straight to the local command. Avoid repeating tests, type checks or builds as part of publishing.
 - [The publisher](scripts/ota-publish.ts) exports Android once and sends that bundle to the `production` branch with `eas update --skip-bundler`. Report its runtime, update group and elapsed time. Use `--dry-run` only for an export without publication.

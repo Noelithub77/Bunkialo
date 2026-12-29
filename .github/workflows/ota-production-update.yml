@@ -8,6 +8,11 @@ on:
         required: true
         default: changes
         type: string
+      also:
+        description: Older builds that get it too, separated by spaces
+        required: false
+        default: "2.0.0 2.1.1"
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-latest
@@ -23,6 +28,7 @@ jobs:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EXPO_NO_TELEMETRY: "1"
       UPDATE_MESSAGE: ${{ inputs.update_message }}
+      ALSO: ${{ inputs.also }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,7 +59,10 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
       - name: Export and publish OTA
-        run: pnpm run ota -- --message "$UPDATE_MESSAGE" --output-json ota-result.json
+        run: |
+          older=()
+          for version in $ALSO; do older+=(--also "$version"); done
+          pnpm run ota -- --message "$UPDATE_MESSAGE" "${older[@]}" --output-json ota-result.json
       - uses: actions/upload-artifact@v4
         with:
           name: ota-result-latest
@@ -61,4 +70,4 @@ jobs:
       - name: Record target
         run: |
           RUNTIME="$(node -p 'require("./package.json").version + "-sdk58-widgets-pdf-v1"')"
-          echo "Published latest Android OTA ($RUNTIME)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published Android OTA ($RUNTIME, also: $ALSO)" >> "$GITHUB_STEP_SUMMARY"

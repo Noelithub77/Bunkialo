@@ -20,6 +20,7 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
     ![
       // Matches COMPATIBLE_VERSIONS in scripts/ota-publish.ts.
       "2.0.0-sdk58-widgets-pdf-v1",
+      "2.1.1-sdk58-widgets-pdf-v1",
       `${pkgVersion}-sdk58-widgets-pdf-v1`,
     ].includes(otaRuntime)
   ) {

@@ -15,7 +15,7 @@ export interface OtaCliOptions {
 }
 
 /** Older Play builds whose native code still runs the current JavaScript. Remove one when a change needs newer native code. */
-export const COMPATIBLE_VERSIONS: readonly string[] = ["2.0.0"];
+export const COMPATIBLE_VERSIONS: readonly string[] = ["2.0.0", "2.1.1"];
 
 const USAGE = [
   "Usage: pnpm run ota -- --message <text> [options]",
