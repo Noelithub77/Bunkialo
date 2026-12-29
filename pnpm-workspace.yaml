@@ -3,5 +3,6 @@ allowBuilds:
   sharp: false
   workerd: true
 patchedDependencies:
+  expo-notifications@58.1.12: patches/expo-notifications@58.1.12.patch
   expo-widgets@58.0.34: patches/expo-widgets@58.0.34.patch
   react-native-tab-view@4.2.2: patches/react-native-tab-view@4.2.2.patch

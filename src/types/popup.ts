@@ -20,18 +20,12 @@ export interface PopupCustomContentProps {
   popup: PopupNotice;
 }
 
-/** A recurring ask, such as starring the repo, rather than a one-off announcement. */
-export interface PopupPrompt {
-  firstShowAfterDays: number;
-  snoozeDays: number;
-  /** Users who first opened the app before this ISO date skip the first-use delay. */
-  existingUsersBefore?: string;
-}
-
 export interface PopupNotice {
   id: string;
   title: string;
   description: string;
+  /** Shorter words for the notification, when the description is long. */
+  notificationText?: string;
   timestamp: string; // ISO date string
   icon?: PopupIconType;
   imageSource?: ImageSourcePropType;
@@ -59,7 +53,6 @@ export interface PopupNotice {
   /** Full-width artwork that replaces the spotlight and its glow. */
   banner?: ComponentType;
   customContent?: ComponentType<PopupCustomContentProps>;
-  prompt?: PopupPrompt;
   /** Leaves the notice out while this is false, for one that asks for something already done. */
   isNeeded?: () => boolean;
 }

@@ -162,13 +162,16 @@ export const sendImmediateNotification = async (params: NotificationLook & {
 }): Promise<string> => {
   // The page is open, so the browser shows it without our server.
   const id = params.identifier ? webNotificationIdentifier(params.identifier) : crypto.randomUUID();
-  await (await getRegistration()).showNotification(params.title, {
+  // Chrome shows a wide picture under the text. Safari leaves it out.
+  const options: NotificationOptions & { image?: string } = {
     badge: "/icons/icon-192.png",
     body: params.body,
     data: { url: pageOf(params.data) },
     icon: "/icons/icon-192.png",
+    image: params.image,
     tag: id,
-  });
+  };
+  await (await getRegistration()).showNotification(params.title, options);
   return id;
 };
 

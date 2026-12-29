@@ -63,6 +63,7 @@ export const POPUP_NOTICES: PopupNotice[] = [
     title: "AllPYQ Is Out",
     description:
       "AllPYQ is live: topic-wise PYQs, trend insights, instant AI solutions, and adaptive learning guides.",
+    notificationText: "Explore past papers and solutions at college.allpyq.in.",
     timestamp: "2026-04-14T12:00:00+05:30",
     iconColor: Colors.accent,
     isImportant: true,
@@ -91,6 +92,7 @@ export const POPUP_NOTICES: PopupNotice[] = [
     title: "Glad to be part of your sem",
     description:
       "If Bunkialo has helped you in any way, please consider giving us a star on GitHub. It means a lot to us. Bunkialo is fully open source too, and we welcome contributions and would be happy for it to be maintained and improved fully by the community.",
+    notificationText: "If Bunkialo helped you, a star on GitHub means a lot to us.",
     timestamp: "2026-11-07T12:00:00+05:30",
     iconColor: Colors.accent,
     ctaLabel: "Star on GitHub",
@@ -104,11 +106,6 @@ export const POPUP_NOTICES: PopupNotice[] = [
       url: "https://noel.is-a.dev/projects",
     },
     hero: StarHero,
-    prompt: {
-      firstShowAfterDays: 1,
-      snoozeDays: 5,
-      existingUsersBefore: "2026-11-08T08:00:00Z",
-    },
   },
   // {
   //   id: "menu-update-2026-03",

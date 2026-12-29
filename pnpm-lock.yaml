@@ -163,6 +163,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  expo-notifications@58.1.12: bd783d3d7034b1a742894ce2e5b317c48f1e2ef6fb56c211031f449649b22874
   expo-widgets@58.0.34: 9434ca6709ca76dbc1308f63ee275eaaa78480a81c6e5270f5a05bdc4115c2fc
   react-native-tab-view@4.2.2: 3d8c871c4e8e6650cff4fb2f06655ab086d5fc0e435f06625b80a34a9b5094a7
 
@@ -271,7 +272,7 @@ importers:
         version: 58.0.17(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)
       expo-notifications:
         specifier: ~58.1.12
-        version: 58.1.12(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)
+        version: 58.1.12(patch_hash=bd783d3d7034b1a742894ce2e5b317c48f1e2ef6fb56c211031f449649b22874)(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)
       expo-router:
         specifier: ~58.1.1
         version: 58.1.1(9fd14506e3506f0cf94bd5ea39274db2)
@@ -10854,7 +10855,7 @@ snapshots:
       '@expo/modules-macros-win32-arm64': 0.33.0
       '@expo/modules-macros-win32-x64': 0.33.0
 
-  expo-notifications@58.1.12(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2):
+  expo-notifications@58.1.12(patch_hash=bd783d3d7034b1a742894ce2e5b317c48f1e2ef6fb56c211031f449649b22874)(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2):
     dependencies:
       '@expo/image-utils': 0.12.7(supports-color@10.2.2)(typescript@7.1.2)
       abort-controller: 3.0.0

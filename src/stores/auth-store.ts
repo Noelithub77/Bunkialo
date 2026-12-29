@@ -149,6 +149,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         leaveStoreMod,
         contactsStoreMod,
         rewindStoreMod,
+        popupStoreMod,
       ] = await Promise.all([
         import("@/background/dashboard-background"),
         import("@/background/wifix-background"),
@@ -167,6 +168,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         import("@/stores/leave-store"),
         import("@/stores/portal-contacts-store"),
         import("@/stores/rewind-store"),
+        import("@/stores/popup-store"),
       ]);
 
       dashboardBg.stopBackgroundRefresh();
@@ -195,6 +197,8 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
       leaveStoreMod.useLeaveStore.getState().clear();
       contactsStoreMod.usePortalContactsStore.getState().clear();
       rewindStoreMod.useRewindStore.getState().clear();
+      // The next account may need its own attendance login.
+      popupStoreMod.usePopupStore.getState().forgetSeen("attendance-login");
 
       courseLinkStoreMod.useCourseLinkStore.getState().clearCourseLinks();
       portalNotificationStoreMod.usePortalNotificationStore

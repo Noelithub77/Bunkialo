@@ -1,0 +1,43 @@
+diff --git a/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt b/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+index b9b5afe18135a0832d9f04efe459db705ad373ee..9c194f9529f1e6d4570934a136f624e0d27cc275 100644
+--- a/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
++++ b/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+@@ -18,6 +18,7 @@ import expo.modules.notifications.notifications.enums.NotificationPriority
+ import expo.modules.notifications.notifications.interfaces.INotificationContent
+ import expo.modules.notifications.notifications.model.NotificationAction
+ import expo.modules.notifications.notifications.model.NotificationCategory
++import expo.modules.notifications.notifications.model.NotificationContent
+ import expo.modules.notifications.notifications.model.NotificationRequest
+ import expo.modules.notifications.notifications.model.NotificationResponse
+ import expo.modules.notifications.notifications.model.TextInputNotificationAction
+@@ -156,12 +157,30 @@ open class ExpoNotificationBuilder(
+     if (notificationContent.containsImage()) {
+       val bitmap = notificationContent.getImage(context)
+       bitmap?.let { builder.setLargeIcon(it) }
++      if (notificationContent.body?.optBoolean("widePicture") == true) {
++        widePicture()?.let {
++          builder.setStyle(
++            NotificationCompat.BigPictureStyle().bigPicture(it)
++              .bigLargeIcon(null as Bitmap?).setSummaryText(notificationContent.text)
++          )
++        }
++      }
+     } else {
+       builder.setLargeIcon(largeIcon)
+     }
+     return builder.build()
+   }
+ 
++  /** The image in full, because the large icon is a reduced copy. */
++  private fun widePicture(): Bitmap? = try {
++    (notificationContent as? NotificationContent)?.imageUri?.let { uri ->
++      context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
++    }
++  } catch (e: Exception) {
++    Log.e("expo-notifications", "Could not read the wide notification picture.", e)
++    null
++  }
++
+   private fun applySoundsAndVibrations(content: INotificationContent, builder: NotificationCompat.Builder) {
+     val shouldPlaySound = shouldPlaySound()
+     val shouldVibrate = shouldVibrate()

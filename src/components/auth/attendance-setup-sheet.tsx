@@ -2,9 +2,9 @@ import { PopupSheet } from "@/components/ui/popup-sheet";
 import { LoginCredentialsStep } from "@/components/auth/login-credentials-step";
 import { PortalChallengeStep } from "@/components/auth/portal-challenge-step";
 import { login } from "@/services/auth/login";
-import { getAttendanceCredentials } from "@/services/auth/secure-auth-storage";
+import { useAutoPopupStore } from "@/stores/auto-popup-store";
 import type { AuthLoginRequest } from "@/types";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable } from "react-native";
 import { Text } from "@/components/ui/text";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -14,12 +14,10 @@ type ChallengeRequest = Extract<
   { provider: "attendancePortal"; mode: "totp" | "emailOtp" | "backupCode" }
 >;
 
-interface AttendanceSetupSheetProps {
-  enabled: boolean;
-}
-
-export function AttendanceSetupSheet({ enabled }: AttendanceSetupSheetProps) {
-  const [visible, setVisible] = useState(false);
+/** Opens on its turn in the popup queue. */
+export function AttendanceSetupSheet() {
+  const visible = useAutoPopupStore((state) => state.turn === "attendance-login");
+  const close = useAutoPopupStore((state) => state.close);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [challenge, setChallenge] = useState<ChallengeRequest | null>(null);
@@ -27,25 +25,9 @@ export function AttendanceSetupSheet({ enabled }: AttendanceSetupSheetProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    void getAttendanceCredentials()
-      .then((credentials) => {
-        if (active) setVisible(credentials === null);
-      })
-      .catch(() => {
-        // Unreadable storage means the attendance account still needs setup.
-        if (active) setVisible(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [enabled]);
-
   const finish = (result: Awaited<ReturnType<typeof login>>): void => {
     if (result.status === "success") {
-      setVisible(false);
+      close();
     } else if (result.status === "challenge") {
       setChallenge({
         provider: "attendancePortal",
@@ -76,7 +58,7 @@ export function AttendanceSetupSheet({ enabled }: AttendanceSetupSheetProps) {
   };
 
   return (
-    <PopupSheet visible={visible} onClose={() => setVisible(false)} darkSurface>
+    <PopupSheet visible={visible} onClose={close} darkSurface>
       <KeyboardAwareScrollView
         contentContainerClassName="pt-1"
         keyboardShouldPersistTaps="handled"
@@ -113,7 +95,7 @@ export function AttendanceSetupSheet({ enabled }: AttendanceSetupSheetProps) {
           />
         )}
         <Pressable
-          onPress={() => setVisible(false)}
+          onPress={close}
           className="mt-4 items-center py-2"
         >
           <Text className="text-sm text-zinc-400">Not now</Text>

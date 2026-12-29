@@ -54,7 +54,7 @@ export type NotificationPicture = { color: string } & ({ glyph: NotificationGlyp
 export interface NotificationLook {
   color?: string;
   picture?: NotificationPicture;
-  /** A saved photo, in place of a drawn picture. Android only. */
+  /** A saved photo on Android, in place of a drawn picture, or an address in browsers. */
   image?: string;
   /** Notifications with the same group fold into one stack. */
   group?: string;

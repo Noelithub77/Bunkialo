@@ -522,6 +522,12 @@ Everything that talks to the campus FortiGate lives in Kotlin, in `modules/wifix
 - The server signs in to the college only while it answers the student or their assistant, never on a timer.
 - The server never checks for notices by itself. The web app gets them with a sync and shows them itself. Only a reminder that is due wakes the server. `push-memory.ts` keeps the browser from repeating what the server knows.
 
+## Popups that open by themselves
+
+- They share one queue: attendance login, Rewind, web install, then the newest notice from `src/data/popups.ts`. The order is `AUTO_POPUPS` in `src/services/popup-queue.ts`, and `useAutoPopups` on the dashboard decides once each time the app opens. Each shows once; only a sign-out lets the attendance login ask again.
+- Add a new one to that list. Never open a popup from its own effect.
+- A notice also goes out as a notification with a picture (`notice-notification.ts`). Put a 1024 by 576 `public/notices/<popup id>.webp` there, with the subject in the middle, and add it to `notice-picture.ts`. Android shows it small up to 2.2.0 (79). Later builds show it wide through `patches/expo-notifications`, which needs that library in `buildFromSource`.
+
 ## Background Tasks & Notifications
 
 - On Android, poll the attendance notification endpoint independently of LMS sync every 15 minutes, with a stale-data check when the app resumes.

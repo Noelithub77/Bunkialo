@@ -7,7 +7,7 @@ import { wifixEngine } from "./wifix/native";
 import { pushPortalNotification } from "@/utils/portal-notification";
 import { Platform } from "react-native";
 
-type NoticeTest = "due" | "submitted" | "present" | "absent" | "shortage" | "dish" | "rewind";
+type NoticeTest = "due" | "submitted" | "present" | "absent" | "shortage" | "dish" | "rewind" | "news";
 type AutopilotTest = "wake" | "nudge";
 export type NotificationTest = NoticeTest | LiveSample | AutopilotTest | "wifix";
 
@@ -19,6 +19,7 @@ const NOTICES: { value: NoticeTest; label: string }[] = [
   { value: "shortage", label: "Low attendance" },
   { value: "dish", label: "Favourite dish" },
   { value: "rewind", label: "Bunkialo Rewind" },
+  { value: "news", label: "What's new" },
 ];
 const LIVE: { value: LiveSample; label: string }[] = [
   { value: "class", label: "Live bar: in class" },
@@ -69,6 +70,10 @@ async function notice(test: NoticeTest) {
       const { REWIND_CHANNEL, REWIND_LOOK, rewindText } = await import("./rewind-notice");
       return { ...rewindText("Odd 2026-27"), channelId: REWIND_CHANNEL.id, ...REWIND_LOOK };
     }
+    case "news": {
+      const [{ POPUP_NOTICES }, { noticeContent }] = await Promise.all([import("@/data/popups"), import("./notice-notification")]);
+      return noticeContent(POPUP_NOTICES[0]);
+    }
     case "dish": {
       const { FAVOURITE_LOOK } = await import("./favourite-dishes");
       const { mealPhotoFile } = await import("./meal-photo-files");
@@ -97,6 +102,7 @@ export async function sendTestNotification(test: NotificationTest): Promise<void
     { id: "attendance", name: "Attendance" },
     { id: "favourite-dishes", name: "Favourite dishes" },
     { id: "rewind", name: "Bunkialo Rewind" },
+    { id: "whats-new", name: "What's new" },
   ]);
-  await sendImmediateNotification({ ...content, data: { test: true } });
+  await sendImmediateNotification({ ...content, data: { test: true, widePicture: test === "news" } });
 }

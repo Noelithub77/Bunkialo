@@ -274,15 +274,11 @@ export default function RootLayout() {
             </Portal>
             {deferredReady ? (
               <Suspense fallback={null}>
-                {isLoggedIn &&
-                pathname !== "/login" &&
-                pathname !== DESKTOP_PAIRING_ROUTE ? (
-                  <AttendanceSetupSheet enabled />
-                ) : null}
+                {isLoggedIn ? <AttendanceSetupSheet /> : null}
                 <AppSyncController />
                 <CalendarNotificationController />
                 {process.env.EXPO_OS === "web" ? (
-                  <PwaInstallPrompt isLoggedIn={isLoggedIn} />
+                  <PwaInstallPrompt />
                 ) : null}
               </Suspense>
             ) : null}

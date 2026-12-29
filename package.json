@@ -145,7 +145,12 @@
         "@react-native-async-storage/async-storage",
         "@react-native-vector-icons/material-design-icons",
         "react-native-vector-icons"
-      ]
+      ],
+      "android": {
+        "buildFromSource": [
+          "expo-notifications"
+        ]
+      }
     }
   }
 }

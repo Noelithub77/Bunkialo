@@ -71,7 +71,6 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
   const prunePortal = usePortalNotificationStore((state) => state.pruneExpired);
   const seenPopupIds = usePopupStore((state) => state.seenPopupIds);
   const dismissedPopupIds = usePopupStore((state) => state.dismissedPopupIds);
-  const firstOpenedAt = usePopupStore((state) => state.firstOpenedAt);
   const markPopupSeen = usePopupStore((state) => state.markAsSeen);
   const dismissPopups = usePopupStore((state) => state.dismissPopups);
   const prunePopups = usePopupStore((state) => state.pruneExpiredPopups);
@@ -105,7 +104,7 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
 
     const appItems: NotificationInboxItem[] = POPUP_NOTICES.filter(
       (notice) =>
-        isNoticeListed(notice, { seenPopupIds, firstOpenedAt }) &&
+        isNoticeListed(notice) &&
         isNotificationRecent(notice.timestamp) &&
         !dismissedPopupIds.includes(notice.id),
     ).map((notice) => ({
@@ -148,7 +147,7 @@ export function NoticesModal({ visible, onClose, anchorRef }: NoticesModalProps)
           new Date(first.createdAt).getTime() ||
         first.id.localeCompare(second.id),
     );
-  }, [courses, dismissedPopupIds, firstOpenedAt, isDark, portalItems, seenPopupIds]);
+  }, [courses, dismissedPopupIds, isDark, portalItems, seenPopupIds]);
 
   const filteredNotifications = React.useMemo(
     () =>

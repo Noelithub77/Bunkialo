@@ -26,6 +26,9 @@
 /media/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 
+/notices/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
 # Assistants show the logo on their own pages.
 /icons/*
   ! Cross-Origin-Resource-Policy

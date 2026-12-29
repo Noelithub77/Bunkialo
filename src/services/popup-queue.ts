@@ -1,60 +1,19 @@
 import type { PopupNotice } from "@/types";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export type PopupQueueState = {
   seenPopupIds: string[];
   dismissedPopupIds: string[];
-  snoozedUntil: Record<string, string>;
-  firstOpenedAt: string | null;
 };
 
-export const isAnnouncement = (popup: PopupNotice): boolean => !popup.prompt;
+/** A notice that asks for something already done is left out everywhere. */
+export const isNoticeListed = (popup: PopupNotice): boolean => popup.isNeeded?.() !== false;
 
-/** Whether a prompt's first-use delay is over; users from before the cutoff skip it. */
-function isPromptUnlocked(
-  prompt: NonNullable<PopupNotice["prompt"]>,
-  firstOpenedAt: string | null,
-  now: number,
-): boolean {
-  if (!firstOpenedAt) return false;
-  const opened = new Date(firstOpenedAt).getTime();
-  const cutoff = prompt.existingUsersBefore ? Date.parse(prompt.existingUsersBefore) : NaN;
-  if (opened < cutoff) return true;
-  return now >= opened + prompt.firstShowAfterDays * DAY_MS;
-}
-
-/** Announcements list while they are needed; a prompt lists once it is due or has been shown. */
-export function isNoticeListed(
-  popup: PopupNotice,
-  state: Pick<PopupQueueState, "seenPopupIds" | "firstOpenedAt">,
-  now = Date.now(),
-): boolean {
-  if (popup.isNeeded?.() === false) return false;
-  if (!popup.prompt) return true;
-  return state.seenPopupIds.includes(popup.id) || isPromptUnlocked(popup.prompt, state.firstOpenedAt, now);
-}
-
-/** Whether any listed notice is unread, for the bell dot. */
-export function hasUnreadNotices(popups: PopupNotice[], state: PopupQueueState, now = Date.now()): boolean {
-  return popups.some(
-    (popup) =>
-      !state.seenPopupIds.includes(popup.id) &&
-      !state.dismissedPopupIds.includes(popup.id) &&
-      isNoticeListed(popup, state, now),
-  );
-}
-
-/** Unseen announcements, most important and newest first. */
-export function getUnseenAnnouncements(
-  popups: PopupNotice[],
-  state: Pick<PopupQueueState, "seenPopupIds" | "dismissedPopupIds">,
-): PopupNotice[] {
-  return popups
+/** Notices nobody has seen or removed yet, most important and newest first. */
+export const getUnseenNotices = (popups: PopupNotice[], state: PopupQueueState): PopupNotice[] =>
+  popups
     .filter(
       (popup) =>
-        isAnnouncement(popup) &&
-        popup.isNeeded?.() !== false &&
+        isNoticeListed(popup) &&
         !state.seenPopupIds.includes(popup.id) &&
         !state.dismissedPopupIds.includes(popup.id),
     )
@@ -63,23 +22,25 @@ export function getUnseenAnnouncements(
         Number(Boolean(b.isImportant)) - Number(Boolean(a.isImportant)) ||
         new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
     );
-}
 
-/** The first prompt that is past its first-use delay and not snoozed or retired. */
-export function getDuePrompt(
-  popups: PopupNotice[],
-  state: PopupQueueState,
-  now: number,
-): PopupNotice | null {
-  return (
-    popups.find((popup) => {
-      if (!popup.prompt || state.dismissedPopupIds.includes(popup.id)) return false;
-      if (!isPromptUnlocked(popup.prompt, state.firstOpenedAt, now)) return false;
-      const snoozedUntil = state.snoozedUntil[popup.id];
-      return !snoozedUntil || now >= new Date(snoozedUntil).getTime();
-    }) ?? null
-  );
-}
+/** Whether the bell shows its dot. */
+export const hasUnreadNotices = (popups: PopupNotice[], state: PopupQueueState): boolean =>
+  getUnseenNotices(popups, state).length > 0;
 
-export const getSnoozeEnd = (days: number, now: number): string =>
-  new Date(now + days * DAY_MS).toISOString();
+/** Everything that may open by itself, in the order it gets its turn. */
+export const AUTO_POPUPS = ["attendance-login", "rewind", "install", "notice"] as const;
+export type AutoPopup = (typeof AUTO_POPUPS)[number];
+
+/** The first popup that is due. One that cannot tell gives its turn to the next. */
+export async function pickAutoPopup(
+  isDue: Record<AutoPopup, () => boolean | Promise<boolean>>,
+): Promise<AutoPopup | null> {
+  for (const popup of AUTO_POPUPS) {
+    try {
+      if (await isDue[popup]()) return popup;
+    } catch {
+      // For example Rewind while the portal is unreachable.
+    }
+  }
+  return null;
+}

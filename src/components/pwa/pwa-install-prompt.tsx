@@ -1,96 +1,37 @@
 import { ConfirmModal } from "@/components/modals/confirm-modal";
+import { useAutoPopupStore } from "@/stores/auto-popup-store";
 import { usePwaInstallStore } from "@/stores/pwa-install-store";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 
-type PromptKind = "auto" | "manual";
-
-interface PwaInstallPromptProps {
-  isLoggedIn: boolean;
-}
-
-export function PwaInstallPrompt({
-  isLoggedIn,
-}: PwaInstallPromptProps): React.JSX.Element | null {
+/** Opens on its turn in the popup queue, or when asked for in Settings. */
+export function PwaInstallPrompt(): React.JSX.Element | null {
   const canInstall = usePwaInstallStore((state) => state.canInstall);
   const isIos = usePwaInstallStore((state) => state.isIos);
   const isInstalled = usePwaInstallStore((state) => state.isInstalled);
-  const autoPromptDismissed = usePwaInstallStore(
-    (state) => state.autoPromptDismissed,
-  );
-  const isPromptRequested = usePwaInstallStore(
-    (state) => state.isPromptRequested,
-  );
-  const clearPromptRequest = usePwaInstallStore(
-    (state) => state.clearPromptRequest,
-  );
-  const dismissAutoPrompt = usePwaInstallStore(
-    (state) => state.dismissAutoPrompt,
-  );
+  const isRequested = usePwaInstallStore((state) => state.isPromptRequested);
+  const clearRequest = usePwaInstallStore((state) => state.clearPromptRequest);
   const initialize = usePwaInstallStore((state) => state.initialize);
   const install = usePwaInstallStore((state) => state.install);
+  const hasTurn = useAutoPopupStore((state) => state.turn === "install");
+  const endTurn = useAutoPopupStore((state) => state.close);
 
-  const [visible, setVisible] = useState(false);
-  const [promptKind, setPromptKind] = useState<PromptKind>("auto");
-  const autoPromptShown = useRef(false);
+  useEffect(() => initialize(), [initialize]);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") initialize();
-  }, [initialize]);
-
-  useEffect(() => {
-    if (!isLoggedIn) {
-      autoPromptShown.current = false;
-      return;
-    }
-    if (
-      !autoPromptShown.current &&
-      !autoPromptDismissed &&
-      !isInstalled &&
-      (canInstall || isIos)
-    ) {
-      autoPromptShown.current = true;
-      setPromptKind("auto");
-      setVisible(true);
-    }
-  }, [autoPromptDismissed, canInstall, isInstalled, isIos, isLoggedIn]);
-
-  useEffect(() => {
-    if (!isPromptRequested || isInstalled || (!canInstall && !isIos)) return;
-    clearPromptRequest();
-    setPromptKind("manual");
-    setVisible(true);
-  }, [
-    canInstall,
-    clearPromptRequest,
-    isInstalled,
-    isIos,
-    isPromptRequested,
-  ]);
-
-  if (typeof window === "undefined" || isInstalled) return null;
+  if (isInstalled || (!canInstall && !isIos) || (!isRequested && !hasTurn)) return null;
 
   const isIosPrompt = isIos && !canInstall;
-  const close = (): void => setVisible(false);
-  const handleCancel = (): void => {
-    if (promptKind === "auto") dismissAutoPrompt();
-    close();
+  const close = (): void => {
+    if (isRequested) clearRequest();
+    if (hasTurn) endTurn();
   };
   const handleConfirm = (): void => {
-    if (isIosPrompt) {
-      if (promptKind === "auto") dismissAutoPrompt();
-      close();
-      return;
-    }
-
     close();
-    void install().then(() => {
-      if (promptKind === "auto") dismissAutoPrompt();
-    });
+    if (!isIosPrompt) void install();
   };
 
   return (
     <ConfirmModal
-      visible={visible}
+      visible
       title={isIosPrompt ? "Add Bunkialo to Home Screen" : "Install Bunkialo"}
       message={
         isIosPrompt
@@ -100,7 +41,7 @@ export function PwaInstallPrompt({
       confirmText={isIosPrompt ? "Got it" : "Install"}
       cancelText={isIosPrompt ? "Later" : "Not now"}
       icon="download-outline"
-      onCancel={handleCancel}
+      onCancel={close}
       onConfirm={handleConfirm}
     />
   );

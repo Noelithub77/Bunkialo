@@ -9,12 +9,13 @@ import { Container } from "@/components/ui/container";
 import { WifixQuickAction } from "@/components/wifix/wifix-quick-action";
 import { Colors } from "@/constants/theme";
 import { POPUP_NOTICES } from "@/data/popups";
-import { prepareRewindOpening } from "@/services/rewind-opening";
 import { hasUnreadNotices } from "@/services/popup-queue";
+import { useAutoPopups } from "@/hooks/use-auto-popups";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useAuthStore } from "@/stores/auth-store";
+import { useAutoPopupStore } from "@/stores/auto-popup-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useLmsResourcesStore } from "@/stores/lms-resources-store";
 import { useAcademicCalendarFeedStore } from "@/stores/academic-calendar-feed-store";
@@ -23,7 +24,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { usePortalNotificationStore } from "@/stores/portal-notification-store";
 import { scheduleDeferredTask, scheduleIdleTask } from "@/utils/scheduling";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useIsFocused } from "expo-router";
 import {
   lazy,
   Suspense,
@@ -107,9 +108,8 @@ export default function DashboardScreen() {
   const notificationBellRef = useRef<ComponentRef<typeof View> | null>(null);
   const [showNoticesModal, setShowNoticesModal] = useState(false);
   const [popupReady, setPopupReady] = useState(false);
-  const [noticeTurn, setNoticeTurn] = useState(false);
-  // Whether nothing covers the dashboard, so Rewind may open over it.
-  const isClear = useRef(false);
+  const isFocused = useIsFocused();
+  const noticeTurn = useAutoPopupStore((state) => state.turn === "notice");
   const hasUnseenPopups = usePopupStore(
     (state) => state.hasHydrated && hasUnreadNotices(POPUP_NOTICES, state),
   );
@@ -130,24 +130,7 @@ export default function DashboardScreen() {
     return cancel;
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      isClear.current = !showDevInfo && !showNoticesModal;
-      return () => { isClear.current = false; };
-    }, [showDevInfo, showNoticesModal]),
-  );
-
-  // A new Rewind opens by itself once. Other popups wait for the next time the app opens.
-  useEffect(() => {
-    if (!popupReady) return;
-    let active = true;
-    void prepareRewindOpening(new Date()).catch(() => false).then((ready) => {
-      if (!active) return;
-      if (!ready) setNoticeTurn(true);
-      else if (isClear.current) router.push("/rewind");
-    });
-    return () => { active = false; };
-  }, [popupReady]);
+  useAutoPopups(popupReady && isFocused && !showDevInfo && !showNoticesModal);
 
   useEffect(() => {
     // In a browser the club events arrive with the sync.
