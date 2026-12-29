@@ -10,6 +10,12 @@ export interface AssignmentBreadcrumb {
   assignmentName: string;
 }
 
+export interface SubmittedFile {
+  id: string;
+  name: string;
+  url: string;
+}
+
 export interface AssignmentDetails {
   assignmentId: string;
   courseId: string | null;
@@ -22,7 +28,7 @@ export interface AssignmentDetails {
   descriptionHtml: string | null;
   descriptionText: string | null;
   resources: { id: string; name: string; url: string }[];
-  submittedFiles?: { id: string; name: string; url: string }[];
+  submittedFiles?: SubmittedFile[];
   submissionStatusText: string | null;
   gradingStatusText: string | null;
   timeRemainingText: string | null;
@@ -33,6 +39,8 @@ export interface AssignmentDetails {
   supportsOnlineTextSubmission: boolean;
   canEditSubmission: boolean;
   editSubmissionUrl: string | null;
+  /** The LMS offers its own remove button. Missing in copies saved by older versions. */
+  canRemoveSubmission?: boolean;
   fetchedAt: number;
 }
 
@@ -58,6 +66,7 @@ export interface AssignmentEditSession {
   sesskey: string;
   userId: string | null;
   draftItemId: string | null;
+  draftFileCount: number | null;
   hiddenFields: Record<string, string>;
   supportsFileSubmission: boolean;
   supportsOnlineTextSubmission: boolean;

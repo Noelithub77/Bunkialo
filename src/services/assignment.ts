@@ -8,13 +8,17 @@ import type {
   AssignmentSubmitResult,
   AssignmentSubmissionPayload,
   AssignmentUploadLocalFile,
+  SubmittedFile,
 } from "@/types";
 import {
   assignmentEditPath,
+  draftDeleteFields,
   draftUploadFields,
+  hasOnlineText,
   isSubmissionSaved,
   parseAssignmentDetails,
   parseAssignmentEditSession,
+  removeSubmissionFields,
   submissionFields,
   submissionFilesProblem,
   validateFileType,
@@ -289,6 +293,51 @@ export const submitAssignment = async (
       message: error instanceof Error ? error.message : "Submission failed",
     };
   }
+};
+
+const formHeaders = { "Content-Type": "application/x-www-form-urlencoded" };
+
+/**
+ * Remove one submitted file, or the whole submission when `file` is null.
+ * Returns the assignment as the LMS shows it afterwards.
+ */
+export const removeFromSubmission = async (
+  session: AssignmentEditSession,
+  file: SubmittedFile | null,
+): Promise<AssignmentDetails> => {
+  if (file) {
+    const fields = draftDeleteFields(session, file.url);
+    if (!fields) throw new Error("This file can only be removed on the LMS");
+    const response = await api.post<unknown>(
+      "/repository/draftfiles_ajax.php?action=delete",
+      fields.toString(),
+      { headers: formHeaders },
+    );
+    // Moodle answers `false` when the draft has no such file. Stop here, because
+    // the submission was changed elsewhere and may hold something newer.
+    if (parseJsonData<{ filepath?: string }>(response.data)?.filepath === undefined) {
+      throw new Error("This file is no longer in your submission. Refresh and try again.");
+    }
+  }
+
+  // Moodle refuses to save an empty submission, so the last file takes the submission with it.
+  const removesAll =
+    !file || (session.draftFileCount === 1 && !hasOnlineText(session.onlineTextDraftHtml));
+  const fields = removesAll
+    ? removeSubmissionFields(session)
+    : submissionFields(session, session.draftItemId);
+  if (!fields) throw new Error("This submission can only be removed on the LMS");
+
+  const response = await api.post<string>(session.formActionUrl, fields.toString(), { headers: formHeaders });
+  if (isLoginHtml(response.data)) throw new Error("Session expired. Please try again.");
+  const details = parseAssignmentDetails(response.data, session.assignmentId, getCurrentBaseUrl());
+  const removed = removesAll
+    ? !details.canRemoveSubmission
+    : !details.submittedFiles?.some(({ url }) => url === file.url);
+  if (!isSubmissionSaved(response.data) || !removed) {
+    throw new Error("The LMS did not remove it. Refresh and check before trying again.");
+  }
+  return details;
 };
 
 export const fetchAssignmentDetailsWithSession = async (

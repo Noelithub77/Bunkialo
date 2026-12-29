@@ -2,6 +2,7 @@ import { ASSIGNMENT_STALE_MS } from "@/constants/assignment";
 import { clampUploadProgress } from "@/utils/upload-progress";
 import {
   fetchAssignmentDetailsWithSession,
+  removeFromSubmission,
   startAssignmentEditSession,
   submitAssignment as submitAssignmentService,
 } from "@/services/assignment";
@@ -10,6 +11,7 @@ import type {
   AssignmentEditSession,
   AssignmentSubmissionPayload,
   AssignmentSubmitResult,
+  SubmittedFile,
 } from "@/types";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -46,6 +48,11 @@ interface AssignmentStoreActions {
     payload: AssignmentSubmissionPayload,
     options?: { draftSession: AssignmentEditSession },
   ) => Promise<AssignmentSubmitResult>;
+  /** Removes one file, or everything when `file` is null. Returns what went wrong, or null. */
+  removeSubmission: (
+    assignmentId: string,
+    file: SubmittedFile | null,
+  ) => Promise<string | null>;
   setUploadProgress: (assignmentId: string, progress: number | null) => void;
   clearAssignmentCache: () => void;
   setHasHydrated: (hasHydrated: boolean) => void;
@@ -325,6 +332,44 @@ export const useAssignmentStore = create<AssignmentStore>()(
         }
 
         return result;
+      },
+
+      removeSubmission: async (assignmentId, file) => {
+        const generationAtRequest = assignmentGeneration;
+        const setBusy = (busy: boolean) =>
+          set((state) => ({
+            isSubmittingByAssignmentId: {
+              ...state.isSubmittingByAssignmentId,
+              [assignmentId]: busy,
+            },
+          }));
+        setBusy(true);
+        try {
+          // The draft copy must match what is submitted now, so never reuse an older form.
+          const session = await get().startEditSession(assignmentId, { force: true });
+          if (!session) return "Could not open your submission. Try again.";
+          const data = await removeFromSubmission(session, file);
+          if (generationAtRequest !== assignmentGeneration) return null;
+          set((state) => {
+            const sessions = { ...state.editSessionByAssignmentId };
+            delete sessions[assignmentId];
+            return {
+              editSessionByAssignmentId: sessions,
+              detailsByAssignmentId: {
+                ...state.detailsByAssignmentId,
+                [assignmentId]: { data, lastSyncTime: Date.now() },
+              },
+            };
+          });
+          void get().startEditSession(assignmentId, { force: true });
+          return null;
+        } catch (error) {
+          // The answer can be lost after the LMS did the work, so show what is there now.
+          void get().fetchAssignmentDetails(assignmentId, { force: true, silent: true });
+          return error instanceof Error ? error.message : "Could not remove it";
+        } finally {
+          setBusy(false);
+        }
       },
 
       setUploadProgress: (assignmentId, progress) => {

@@ -14,6 +14,7 @@ type FileManagerRepository = {
 
 type FileManagerInitConfig = {
   itemid?: string | number;
+  filecount?: string | number;
   maxbytes?: string | number;
   maxfiles?: string | number;
   areamaxbytes?: string | number;
@@ -549,6 +550,10 @@ export const parseAssignmentDetails = (
     supportsOnlineTextSubmission: false,
     canEditSubmission,
     editSubmissionUrl,
+    canRemoveSubmission: Boolean(
+      querySelector(doc, "input[name='action'][value='removesubmissionconfirm']") ??
+      querySelector(doc, "a[href*='action=removesubmissionconfirm']"),
+    ),
     fetchedAt: Date.now(),
   };
 };
@@ -618,6 +623,7 @@ export const parseAssignmentEditSession = (
       (fileManagerConfig?.itemid !== undefined
         ? String(fileManagerConfig.itemid)
         : null),
+    draftFileCount: parseNumberValue(fileManagerConfig?.filecount),
     hiddenFields,
     supportsFileSubmission: Boolean(hiddenFields.files_filemanager),
     supportsOnlineTextSubmission: Boolean(onlineTextFieldName),
@@ -721,6 +727,33 @@ export const submissionFields = (
   }
   return requestParams;
 };
+
+/** Where a submitted file sits in the submission, read from its address. */
+const submittedFilePlace = (url: string): { filename: string; filepath: string } | null => {
+  const path = new URL(url).pathname.split("/submission_files/")[1];
+  if (!path) return null;
+  const [, ...folders] = path.split("/").map(decodeURIComponent);
+  const filename = folders.pop();
+  return filename ? { filename, filepath: folders.length ? `/${folders.join("/")}/` : "/" } : null;
+};
+
+/** Takes a file out of the draft copy. The submission itself changes only once the form is saved. */
+export const draftDeleteFields = (session: AssignmentEditSession, fileUrl: string): URLSearchParams | null => {
+  const place = submittedFilePlace(fileUrl);
+  if (!place || !session.draftItemId) return null;
+  return new URLSearchParams({ ...place, itemid: session.draftItemId, sesskey: session.sesskey });
+};
+
+/** Whether text would still be submitted once the last file is gone. */
+export const hasOnlineText = (html: string | null | undefined): boolean =>
+  /<(img|video|audio)\b/i.test(html ?? "") || Boolean(normalizeText(getText(querySelector(parseHtml(`<div>${html ?? ""}</div>`), "div"))));
+
+export const removeSubmissionFields = (session: AssignmentEditSession): URLSearchParams | null =>
+  session.userId
+    ? new URLSearchParams({
+        id: session.assignmentId, action: "removesubmission", userid: session.userId, sesskey: session.sesskey,
+      })
+    : null;
 
 export const isSubmissionSaved = (html: string): boolean =>
   Boolean(querySelector(parseHtml(html), ".submissionstatustable"));

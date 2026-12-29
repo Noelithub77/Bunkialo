@@ -38,6 +38,8 @@ export function LmsAttachmentCard({
   previewHeight = 220,
   kindHint,
   row = false,
+  onRemove,
+  removing = false,
 }: {
   attachment: LmsAttachment;
   color: string;
@@ -46,6 +48,9 @@ export function LmsAttachmentCard({
   kindHint?: "pdf" | "image";
   /** A plain line in a list, which loads no preview. */
   row?: boolean;
+  /** Shows a bin in place of the open icon. */
+  onRemove?: () => void;
+  removing?: boolean;
 }) {
   const isDark = useColorScheme() === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
@@ -221,8 +226,10 @@ export function LmsAttachmentCard({
           >
             {attachment.name}
           </Text>
-          {busy ? (
+          {busy || removing ? (
             <ActivityIndicator color={color} />
+          ) : onRemove ? (
+            <View className="w-7" />
           ) : (
             <Ionicons
               name={
@@ -240,6 +247,17 @@ export function LmsAttachmentCard({
           )}
         </View>
       </Pressable>
+      {/* Beside the card's own button, not inside it, so screen readers reach both. */}
+      {onRemove && !busy && !removing && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${attachment.name}`}
+          onPress={onRemove}
+          className="absolute bottom-0 right-0 h-16 w-14 items-center justify-center active:opacity-60"
+        >
+          <Ionicons name="trash-outline" size={19} color={theme.textSecondary} />
+        </Pressable>
+      )}
     </View>
   );
 }

@@ -318,6 +318,13 @@ components/
    - reject login-page HTML responses as auth failures
    - surface progress updates to UI/toast.
 
+### Removing submitted work
+
+1. The assignment page shows a bin on each submitted file, only while the LMS offers its own remove button. A submission without files gets one "Remove submission" row.
+2. `removeFromSubmission` deletes the file from a fresh draft first, then saves the form. Moodle refuses an empty save, so the last file removes the whole submission instead.
+3. Saving again gives the submission a new time. After the due date the confirmation says it will count as late.
+4. Never try this on a real account.
+
 ### Timetable Generation
 
 The phone and web app resolve the even 2026–27 timetable from the signed-in

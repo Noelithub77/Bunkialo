@@ -9,6 +9,7 @@ const viewHtml = `<h1>Worksheet 3</h1>
 const editHtml = `<form action="/mod/assign/view.php" method="post">
   <input type="hidden" name="action" value="savesubmission" />
   <input type="hidden" name="id" value="6078" />
+  <input type="hidden" name="userid" value="147" />
   <input type="hidden" name="sesskey" value="test-key" />
   <input type="hidden" name="files_filemanager" value="draft-1" />
   <textarea name="onlinetext_editor[text]">Existing text</textarea></form>
@@ -54,6 +55,7 @@ vi.mock("@/stores/storage", () => ({
 
 const {
   fetchAssignmentDetailsWithSession,
+  removeFromSubmission,
   startAssignmentEditSession,
   uploadAssignmentDraftFiles,
   submitAssignment,
@@ -214,5 +216,56 @@ describe("draft uploads and submission", () => {
     expect(
       useAssignmentStore.getState().uploadProgressByAssignmentId["6078"],
     ).toBeNull();
+  });
+});
+
+describe("removing submitted work", () => {
+  const submitted = {
+    id: "submitted-0",
+    name: "my answers.pdf",
+    url: "https://lms.example/pluginfile.php/10/assignsubmission_file/submission_files/22/part%201/my%20answers.pdf?forcedownload=1",
+  };
+  const emptyView = viewHtml.replace(/<div class="fileuploadsubmission">.*?<\/div>/, "");
+  const actions = () =>
+    post.mock.calls.map(([url, body]) =>
+      url.includes("draftfiles_ajax") ? "delete" : new URLSearchParams(body as string).get("action"));
+
+  test("saves the form when other files remain, and points at the file inside its folder", async () => {
+    post.mockResolvedValueOnce({ data: { filepath: "/" } } as never).mockResolvedValueOnce({ data: viewHtml });
+    await removeFromSubmission({ ...session, draftFileCount: 2, onlineTextDraftHtml: null }, submitted);
+    expect(actions()).toEqual(["delete", "savesubmission"]);
+    const deleted = new URLSearchParams(post.mock.calls[0][1] as string);
+    expect(deleted.get("filename")).toBe("my answers.pdf");
+    expect(deleted.get("filepath")).toBe("/part 1/");
+    expect(deleted.get("itemid")).toBe("draft-1");
+  });
+
+  test("removes the whole submission with the last file, because Moodle refuses an empty save", async () => {
+    post.mockResolvedValueOnce({ data: { filepath: "/" } } as never).mockResolvedValueOnce({ data: emptyView });
+    const details = await removeFromSubmission(
+      { ...session, draftFileCount: 1, onlineTextDraftHtml: "<p>&nbsp;</p>" }, submitted);
+    expect(actions()).toEqual(["delete", "removesubmission"]);
+    expect(new URLSearchParams(post.mock.calls[1][1] as string).get("userid")).toBe("147");
+    expect(details.submittedFiles).toEqual([]);
+  });
+
+  test("keeps submitted text when the last file goes", async () => {
+    post.mockResolvedValueOnce({ data: { filepath: "/" } } as never).mockResolvedValueOnce({ data: emptyView });
+    await removeFromSubmission({ ...session, draftFileCount: 1 }, submitted);
+    expect(actions()).toEqual(["delete", "savesubmission"]);
+    expect(new URLSearchParams(post.mock.calls[1][1] as string).get("onlinetext_editor[text]")).toBe("Existing text");
+  });
+
+  test("touches nothing when the file was already replaced elsewhere", async () => {
+    post.mockResolvedValueOnce({ data: false } as never);
+    await expect(removeFromSubmission({ ...session, draftFileCount: 1 }, submitted)).rejects.toThrow("no longer");
+    expect(actions()).toEqual(["delete"]);
+  });
+
+  test("reports a refusal when the LMS still offers to remove the submission", async () => {
+    post.mockResolvedValueOnce({
+      data: `${viewHtml}<form><input type="hidden" name="action" value="removesubmissionconfirm"></form>`,
+    });
+    await expect(removeFromSubmission(session, null)).rejects.toThrow("did not remove");
   });
 });

@@ -1,5 +1,6 @@
 import { LmsAttachmentCard } from "@/components/lms/attachment-card";
 import { scheduleDeferredTask } from "@/utils/scheduling";
+import { ConfirmModal } from "@/components/modals";
 import { Toast } from "@/components/shared/ui/molecules/toast";
 import { Container } from "@/components/ui/container";
 import { ASSIGNMENT_STALE_MS } from "@/constants/assignment";
@@ -8,7 +9,7 @@ import { useColorScheme } from "@/hooks/use-color-scheme";
 import { getCurrentBaseUrl } from "@/services/api";
 import { useAssignmentStore } from "@/stores/assignment-store";
 import { useAuthStore } from "@/stores/auth-store";
-import type { AssignmentUploadLocalFile } from "@/types";
+import type { AssignmentUploadLocalFile, SubmittedFile } from "@/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as DocumentPicker from "expo-document-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -39,6 +40,7 @@ import { useBunkStore } from "@/stores/bunk-store";
 import { useCourseLinkStore } from "@/stores/course-link-store";
 import { clampUploadProgress } from "@/utils/upload-progress";
 import { getAssignmentViewUrl } from "@/utils/assignment-share";
+import { hasOnlineText } from "@/utils/assignment-page";
 
 const formatDateTime = (timestamp: number | null): string => {
   if (!timestamp) return "Not available";
@@ -100,6 +102,9 @@ export default function AssignmentDetailScreen() {
   const submitAssignment = useAssignmentStore(
     (state) => state.submitAssignment,
   );
+  const removeSubmission = useAssignmentStore(
+    (state) => state.removeSubmission,
+  );
 
   const entry = useAssignmentStore((state) =>
     assignmentId ? state.detailsByAssignmentId[assignmentId] : undefined,
@@ -152,6 +157,9 @@ export default function AssignmentDetailScreen() {
   const [now, setNow] = useState(Date.now());
   const [onlineText, setOnlineText] = useState("");
   const [files, setFiles] = useState<AssignmentUploadLocalFile[]>([]);
+  const [askRemove, setAskRemove] = useState<SubmittedFile | "all" | null>(null);
+  const [showRemove, setShowRemove] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [hasSeededOnlineText, setHasSeededOnlineText] = useState(false);
 
   useEffect(() => {
@@ -401,6 +409,49 @@ export default function AssignmentDetailScreen() {
 
     Toast.show(result.message, { type: "error" });
   };
+
+  const submittedFiles = details?.submittedFiles ?? [];
+  const removesEverything =
+    askRemove === "all" ||
+    (submittedFiles.length === 1 && !hasOnlineText(editSession?.onlineTextDraftHtml));
+  const removeWarning = [
+    removesEverything ? "Nothing will be submitted after this." : null,
+    dueIsOverdue
+      ? removesEverything
+        ? "The due date has passed, so submitting again will count as late."
+        : "The due date has passed, so the rest of your submission will count as late."
+      : null,
+  ].filter(Boolean).join(" ") || "Your other work stays submitted.";
+
+  const openRemove = (target: SubmittedFile | "all") => {
+    setAskRemove(target);
+    setShowRemove(true);
+  };
+
+  const confirmRemove = async () => {
+    const target = askRemove;
+    setShowRemove(false);
+    if (!target) return;
+    if (isOffline) {
+      Toast.show("You are offline. Removing requires internet.", { type: "error" });
+      return;
+    }
+    setRemoving(target === "all" ? "all" : target.id);
+    const problem = await removeSubmission(assignmentId, target === "all" ? null : target);
+    setRemoving(null);
+    if (problem) {
+      Toast.show(problem, { type: "error" });
+      return;
+    }
+    Toast.show(target === "all" ? "Submission removed" : "File removed", { type: "success" });
+    if (target === "all") {
+      setOnlineText("");
+      setHasSeededOnlineText(false);
+    }
+    // Work that is no longer submitted returns to the due list.
+    void useDashboardStore.getState().fetchDashboard({ silent: true });
+  };
+
   const getFileIconName = (name: string): keyof typeof Ionicons.glyphMap => {
     const ext = name.split(".").pop()?.toLowerCase();
 
@@ -719,15 +770,38 @@ export default function AssignmentDetailScreen() {
                   />
                 </Pressable>
               </View>
-              {(details.submittedFiles ?? []).map((file) => (
+              {submittedFiles.map((file) => (
                 <LmsAttachmentCard
-                  key={file.id}
+                  key={file.url}
                   attachment={file}
                   color={courseColor}
                   scrollOffset={attachmentScrollOffset}
                   previewHeight={150}
+                  onRemove={
+                    details.canRemoveSubmission && !isSubmitting
+                      ? () => openRemove(file)
+                      : undefined
+                  }
+                  removing={removing === file.id}
                 />
               ))}
+              {details.canRemoveSubmission && submittedFiles.length === 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isSubmitting}
+                  onPress={() => openRemove("all")}
+                  className="min-h-11 flex-row items-center gap-2 self-start active:opacity-60"
+                >
+                  {removing === "all" ? (
+                    <ActivityIndicator size="small" color={theme.textSecondary} />
+                  ) : (
+                    <Ionicons name="trash-outline" size={17} color={theme.textSecondary} />
+                  )}
+                  <Text className="text-[13px] font-medium" style={{ color: theme.textSecondary }}>
+                    Remove submission
+                  </Text>
+                </Pressable>
+              )}
               {showDetails && (
                 <View
                   className="gap-3 border-t pt-3"
@@ -1042,6 +1116,16 @@ export default function AssignmentDetailScreen() {
           </View>
         </KeyboardStickyView>
       )}
+      <ConfirmModal
+        visible={showRemove}
+        title={askRemove === "all" ? "Remove submission?" : `Remove ${askRemove?.name ?? "file"}?`}
+        message={removeWarning}
+        confirmText="Remove"
+        variant="destructive"
+        icon="trash-outline"
+        onCancel={() => setShowRemove(false)}
+        onConfirm={() => void confirmRemove()}
+      />
     </Container>
   );
 }
