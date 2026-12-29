@@ -417,7 +417,8 @@ Attendance inference remains selectable and is the default for unknown rolls.
 3. A tool that changes anything only saves a request and returns a link to `/approve/<id>`. The Worker runs it once, after the same student slides to confirm there. Never add a tool that writes directly, and never repeat a leave after an unclear answer.
 4. Tools reuse the app's own parsers and data (`course-page.ts`, `assignment-page.ts`, `src/data`), so keep those free of React Native imports. The Worker runs in UTC; use `worker/mcp/time.ts` for campus time.
 5. The router decodes a query twice. Take an assistant's request from `window.location.search`, never from route params.
-6. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
+6. `serverInfo.icons` announces `/icons/icon-192.png`. Keep `/icons/*` readable from other sites in `public/_headers`, or assistants cannot show the logo.
+7. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
 
 ### WiFix (Captive Portal Auto Login)
 

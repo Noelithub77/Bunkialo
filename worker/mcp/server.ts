@@ -57,7 +57,14 @@ const weekday = (date: string): DayOfWeek => new Date(`${date}T00:00:00Z`).getUT
 const noChanges = { courses: [], hiddenCourses: {} };
 
 function buildServer({ origin, roll, student }: Caller): McpServer {
-  const server = new McpServer({ name: "bunkialo", title: "Bunkialo", version: "1.0.0", websiteUrl: origin }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({
+    // The web app's own icon, copied from assets/images/favicon.png by scripts/build-web.mjs.
+    icons: [{ mimeType: "image/png", sizes: ["192x192"], src: `${origin}/icons/icon-192.png` }],
+    name: "bunkialo",
+    title: "Bunkialo",
+    version: "1.0.0",
+    websiteUrl: origin,
+  }, { instructions: INSTRUCTIONS });
   const askStudent = async (action: ApprovalAction, files?: StoredFile[]) => {
     const id = await student.requestApproval(action, files);
     return answer({

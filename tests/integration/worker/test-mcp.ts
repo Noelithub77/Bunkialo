@@ -189,7 +189,17 @@ try {
     const { content: [first], isError } = body.result as { content: { text: string }[]; isError?: boolean };
     return isError ? { error: first.text } : JSON.parse(first.text);
   };
-  await rpc("initialize", { capabilities: {}, clientInfo: { name: "test", version: "1" }, protocolVersion: "2025-06-18" });
+  const { body: { result: { protocolVersion, serverInfo } } } = await rpc("initialize", { capabilities: {}, clientInfo: { name: "test", version: "1" }, protocolVersion: "2025-11-25" });
+  assert.equal(protocolVersion, "2025-11-25");
+  const [icon] = serverInfo.icons as { mimeType: string; sizes: string[]; src: string }[];
+  const logo = await fetch(icon.src);
+  assert.deepEqual([logo.status, logo.headers.get("content-type")], [200, icon.mimeType]);
+  assert.equal(logo.headers.get("cross-origin-resource-policy"), "cross-origin");
+  const png = Buffer.from(await logo.arrayBuffer());
+  assert.deepEqual(icon.sizes, [`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`]);
+  assert.ok(png.equals(await readFile("assets/images/favicon.png")));
+  passed("the logo is announced, public and the size it claims");
+
   const { body: { result: { tools } } } = await rpc("tools/list", {});
   console.log(`    ${tools.length} tools, ${JSON.stringify(tools).length} characters`);
 
