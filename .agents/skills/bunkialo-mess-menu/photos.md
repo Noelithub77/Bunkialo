@@ -33,18 +33,28 @@ All from Pexels, whose licence allows use in apps without credit.
 
 | File | Source |
 |---|---|
+| `aloo-roast` | <https://www.pexels.com/photo/6642508/> |
 | `biryani` | <https://www.pexels.com/photo/delicious-indian-chicken-biryani-with-spicy-curry-28674660/> |
+| `bonda` | <https://www.pexels.com/photo/30174012/> |
 | `bun` | <https://www.pexels.com/photo/38019475/> |
+| `butter-chicken` | <https://www.pexels.com/photo/9609844/> |
 | `chaat` | <https://www.pexels.com/photo/street-food-delight-captured-in-puri-india-35113190/> |
 | `chicken-curry` | <https://www.pexels.com/photo/10445627/> |
 | `chicken-roast` | <https://www.pexels.com/photo/delicious-tandoori-chicken-with-green-chutney-30749027/> |
+| `chilli-chicken` | <https://www.pexels.com/photo/28445830/> |
+| `chole` | <https://www.pexels.com/photo/7364662/> |
 | `curry`, `dal` | <https://www.pexels.com/photo/10508207/> |
 | `dosa` | <https://www.pexels.com/photo/35351659/> |
 | `fried-rice` | <https://www.pexels.com/photo/5409019/> |
 | `idli` | <https://www.pexels.com/photo/14831540/> |
+| `kanji` | <https://www.pexels.com/photo/12199532/> |
+| `kurma` | <https://www.pexels.com/photo/36460902/> |
 | `naan` | <https://www.pexels.com/photo/20446390/> |
 | `pav-bhaji` | <https://www.pexels.com/photo/7625089/> |
 | `pazhampuri` | <https://www.pexels.com/photo/banana-fritters-on-ceramic-bowl-5410407/> |
+| `poha` | <https://www.pexels.com/photo/30769669/> |
+| `puri` | <https://www.pexels.com/photo/8617361/> |
+| `sadya` | <https://www.pexels.com/photo/5410418/> |
 | `samosa` | <https://www.pexels.com/photo/36170557/> |
 | `sweetcorn` | <https://www.pexels.com/photo/corn-kernels-on-strainer-1359315/> |
 | `vada-pav` | <https://www.pexels.com/photo/delicious-indian-snack-vada-pav-with-spicy-chili-34682732/> |

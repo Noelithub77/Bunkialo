@@ -8,10 +8,10 @@ const plan = (now: string, favourites: string[]) => favouriteNotices({
 }).map(({ date, title }) => [new Date(date).toISOString(), title]);
 
 test("lunch is announced an hour before and breakfast the evening before", () => {
-  // Friday 8 January 2027. Chicken Roast is Friday lunch from 12 pm, Vada Pav Tuesday breakfast.
+  // Friday 8 January 2027. Chicken Roast is Friday lunch from 12 pm, Vada Pav Thursday breakfast.
   expect(plan("2027-01-08T10:00:00+05:30", ["Chicken Roast", "Vada Pav"])).toEqual([
     ["2027-01-08T05:30:00.000Z", "Chicken Roast for lunch"],
-    ["2027-01-11T15:30:00.000Z", "Vada Pav for breakfast"],
+    ["2027-01-13T15:30:00.000Z", "Vada Pav for breakfast"],
     ["2027-01-15T05:30:00.000Z", "Chicken Roast for lunch"],
   ]);
 });

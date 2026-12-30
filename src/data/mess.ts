@@ -41,122 +41,116 @@ function makeDayMenu(day: DayMenu["day"], items: Record<MealType, string[]>): Da
 export const MESS_MENU: DayMenu[] = [
   makeDayMenu(0, { // Sunday
     breakfast: [
-      "Puri Masala", "Pongal", "Groundnut podi", "Boiled Egg", "Sprouts", "Banana",
-      "Bread (Normal/Brown)", "Jam", "Tea", "Milk",
+      "Puri Masala", "Boiled Egg", "Sprouts", "Bread", "Butter", "Jam", "Tea", "Milk",
     ],
     lunch: [
-      "Kerala rice", "Rice", "Roti", "Carrot cabbage chana thoran", "Onion Dal Tadka",
-      "Rasam", "Curd", "Coriander Tomato chutney", "Salad", "Drink: Sweet Lassi",
+      "Rice", "Kerala rice", "Chapati", "Beetroot Mezhukkupuratti", "Pulissery", "Rasam",
+      "Vanpayar thoran", "Curd",
     ],
     snacks: [
-      "Sweet Naan", "Bread", "Jam", "Butter", "Tea", "Milk",
+      "Sweet Naan", "Bread", "Butter", "Jam", "Tea", "Milk",
     ],
     dinner: [
-      "Chicken Biryani", "Paneer Biryani", "Veg Gravy", "Chicken Gravy", "Onion Chilli Raita",
-      "Papad", "Salad", "Drink: Tang",
+      "Chicken Biryani", "Paneer Biryani", "Raita", "Papad", "Salad", "Drink: Mango",
     ],
   }),
   makeDayMenu(1, { // Monday
     breakfast: [
-      "Dosa", "Medu vada", "Aloo masala", "Sambar", "Coconut Chutney", "Bread (Normal/Brown)",
-      "Jam", "Butter", "Tea", "Milk",
+      "Idli", "Sambar", "Coconut Chutney", "Medu vada", "Bread", "Butter", "Jam", "Tea", "Milk",
     ],
     lunch: [
-      "Kerala rice", "Roti", "Parippu dal", "Beans Poriyal", "Rasam", "Kondattam", "Chips",
-      "Salad", "Puliyinchi", "Curd", "Fruit: Watermelon",
+      "Rice", "Kerala rice", "Chapati", "Avial", "Dal", "Beans thoran", "Sweet: Semiya Payasam",
+      "Salad", "Papad", "Drink: Buttermilk",
     ],
     snacks: [
-      "Cream bun", "Bread", "Jam", "Butter", "Coffee", "Milk",
+      "Sweetcorn (boiled)", "Bread", "Butter", "Jam", "Coffee", "Milk",
     ],
     dinner: [
-      "Rice", "Roti", "Boiled Egg", "Tomato Chilli Gravy", "Beetroot Thoran", "Dal", "Papad",
-      "Curd", "Salad", "Drink: Buttermilk",
+      "Rice", "Chapati", "Vegetable Kuruma", "Rasam", "Soya Dry Fry", "Salad", "Curd",
     ],
   }),
   makeDayMenu(2, { // Tuesday
     breakfast: [
-      "Vada Pav", "Puttu", "Channa Curry", "Fried Chillies", "Onions", "Green Chutney",
-      "Red Powdered Chutney", "Banana", "Bread (Normal/Brown)", "Jam", "Butter", "Coffee",
-      "Milk",
+      "Pav Bhaji", "Ravva upma", "Banana", "Lemons", "Onions", "Groundnut Chutney", "Bread",
+      "Butter", "Jam", "Tea", "Milk",
     ],
     lunch: [
-      "Rice", "Kerala rice", "Roti", "Chicken masala curry", "Paneer Butter masala",
-      "Vegetable Raita", "Salad", "Drink: Tang",
+      "Butter Chicken", "Paneer Butter masala", "Vegetable pulao", "Chapati", "Raita",
+      "Fruit: Watermelon",
     ],
     snacks: [
-      "Pazhampuri", "Bread", "Jam", "Butter", "Tea", "Milk",
+      "Pazhampuri", "Bread", "Butter", "Jam", "Tea", "Milk",
     ],
     dinner: [
-      "Rice", "Roti", "Rajma curry", "Onion Dal Tadka", "Bottle gourd stir fry", "Rasam",
-      "Chips", "Salad", "Curd", "Drink: Buttermilk",
+      "Rice", "Chapati", "Brinjal curry", "Dal", "Cabbage carrot thoran", "Sweet: Rava Kesari",
+      "Curd",
     ],
   }),
   makeDayMenu(3, { // Wednesday
     breakfast: [
-      "Idli", "Masala Idli", "Punugulu", "Sambar", "Groundnut Chutney", "Tomato chutney",
-      "Bread (Normal/Brown)", "Jam", "Butter", "Tea", "Milk",
+      "Dosa", "Sambar", "Coconut Chutney", "Corn Flakes (flavoured)", "Bread", "Butter", "Jam",
+      "Tea", "Milk",
     ],
     lunch: [
-      "Roti", "Rice", "Onion Dal Tadka", "Kerala rice", "Soya chunks dry", "Pulissery",
-      "Pachi pulusu", "Curd", "Salad", "Sweet: Vermicelli Kesari",
+      "Chilli Chicken", "Chilli Paneer", "Fried rice", "Chapati", "Raita", "Salad",
+      "Drink: Passion Fruit",
     ],
     snacks: [
-      "Sweetcorn (boiled)", "Bread", "Jam", "Butter", "Tea", "Milk",
+      "Masala Puri Chaat", "Bread", "Butter", "Jam", "Tea", "Milk",
     ],
     dinner: [
-      "Rice", "Roti", "Tomato Dal", "Chilli potato", "Brinjal curry", "Salad", "Onion raita",
-      "Drink: Sweet Lassi",
+      "Rice", "Chapati", "Vendakka fry", "Rasam", "Chole curry", "Sweet: Palada Payasam",
+      "Curd",
     ],
   }),
   makeDayMenu(4, { // Thursday
     breakfast: [
-      "Pesarattu", "Ravva upma", "Groundnut Chutney", "Corn Flakes", "Puliyinchi",
-      "Bread (Normal/Brown)", "Jam", "Butter", "Tea", "Milk",
+      "Vada Pav", "Mint chutney", "Puttu", "Kadala curry", "Cherupayar", "Papad", "Bread",
+      "Butter", "Jam", "Tea", "Milk",
     ],
     lunch: [
-      "Rice", "Roti", "Mudda Pappu", "Pachi Pulusu", "Potato 65", "Curd", "Koottu curry",
-      "Tomato chilli chutney", "Salad", "Fruit: Watermelon", "Drink: Buttermilk",
+      "Rice", "Kerala rice", "Chapati", "Sambar", "Cabbage thoran", "Green peas curry", "Chips",
+      "Drink: Buttermilk",
     ],
     snacks: [
-      "Masala Puri Chaat", "Bread", "Jam", "Butter", "Coffee", "Milk",
+      "Aloo Bonda", "Bread", "Butter", "Jam", "Coffee", "Milk",
     ],
     dinner: [
-      "Egg fried Rice", "Veg fried rice", "Masala onion gravy", "Roti", "Green peas masala",
-      "Onion raita", "Salad", "Drink: Passion Fruit",
+      "Rice", "Chapati", "Boiled Egg", "Tomato Chilli Gravy", "Beetroot Thoran",
+      "Cherupayar curry", "Curd",
     ],
   }),
   makeDayMenu(5, { // Friday
     breakfast: [
-      "Pav Bhaji", "Lemons", "Onions", "Uggani (Puffed rice)", "Roasted chana Podi",
-      "Bread (Normal/Brown)", "Jam", "Butter", "Coffee", "Milk",
+      "Idli", "Chutney Powder", "Punugulu", "Sambar", "Groundnut Chutney", "Bread", "Butter",
+      "Jam", "Coffee", "Milk",
     ],
     lunch: [
-      "Ghee rice", "Chicken Roast (dry)", "Kadai Paneer", "Vegetable Raita", "Salad",
-      "Drink: Pineapple/Mango drink",
+      "Chicken Roast", "Kadai Paneer", "Ghee rice", "Chapati", "Papad", "Raita",
+      "Drink: Orange",
     ],
     snacks: [
-      "Samosa", "Bread", "Jam", "Butter", "Tea", "Milk",
+      "Cream bun", "Bread", "Butter", "Jam", "Tea", "Milk",
     ],
     dinner: [
-      "Rice", "Roti", "Aloo matar", "Spicy Dal Tadka", "Ivy Gourd Fry", "Kanji", "Chammanthi",
-      "Rasam", "Salad", "Sweet: Vermicelli Payasam",
+      "Rice", "Chapati", "Kanji", "Cherupayar", "Chammanthi", "Papad", "Sambar", "Curd",
     ],
   }),
   makeDayMenu(6, { // Saturday
     breakfast: [
-      "Idli", "Podi Idly/Vermicelli upma", "Corn Flakes", "Coconut Chutney", "Sambar",
-      "Bread (Normal/Brown)", "Jam", "Butter", "Coffee", "Milk",
+      "Semiya Upma", "Poha", "Groundnut Chutney", "Banana", "Chocos", "Bread", "Butter", "Jam",
+      "Coffee", "Milk",
     ],
     lunch: [
-      "Rice", "Kerala rice", "Roti", "Mudda Pappu", "Pachi pulusu", "Pulissery",
-      "Cabbage thoran", "Chips", "Curd", "Salad", "Fruit: Watermelon",
+      "Rice", "Kerala rice", "Chapati", "Dal", "Kovakka fry", "Bottle gourd thoran (aloo mix)",
+      "Kondattam mulaku", "Curd",
     ],
     snacks: [
-      "Bhel Puri", "Bread", "Jam", "Butter", "Coffee", "Milk",
+      "Samosa", "Bread", "Butter", "Jam", "Coffee", "Milk",
     ],
     dinner: [
-      "Jeera Rice", "Rice", "Roti", "Small Soya curry", "Sambar", "Coriander tomato chutney",
-      "Chips", "Curd", "Salad", "Fruit: Banana", "Sweet: Ada Payasam",
+      "Rice", "Chapati", "Aloo Roast", "Pulissery", "Coriander tomato chutney", "Curd",
+      "Drink: Mango",
     ],
   }),
 ];

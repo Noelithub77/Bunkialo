@@ -1,6 +1,6 @@
 import type { Meal } from "@/data/mess";
 
-const PLAIN = /^(kerala rice|rice|roti|bread.*|jam|butter|milk|tea|coffee|curd|salad|onions|lemons|fried chillies|papad|chips|kondattam|rasam|boiled egg)$|^(drink|fruit|sweet):|raita|chutney|podi|puliyinchi|pulusu|pulissery|chammanthi/i;
+const PLAIN = /^(kerala rice|rice|roti|chapati|bread.*|jam|butter|milk|tea|coffee|curd|salad|onions|lemons|fried chillies|papad|chips|kondattam.*|rasam|boiled egg)$|^(drink|fruit|sweet):|raita|chutney|podi|puliyinchi|pulusu|pulissery|chammanthi/i;
 
 /** Lower comes first: biryani, chicken and egg, the main curry, paneer beside it, dal, then dry sides. */
 function rank(item: string): number {
@@ -8,7 +8,7 @@ function rank(item: string): number {
   if (/biryani/i.test(item)) return /chicken|mutton|egg/i.test(item) ? 0 : 1;
   if (/chicken|mutton|fish|egg/i.test(item)) return 1;
   if (/paneer/i.test(item)) return 2;
-  if (/curry|gravy|masala|rajma|soya|matar/i.test(item)) return 3;
+  if (/curry|gravy|masala|rajma|soya|matar|avial|kuruma|kanji/i.test(item)) return 3;
   return /\bdal\b|pappu|sambar/i.test(item) ? 4 : 5;
 }
 
@@ -32,6 +32,8 @@ export const isPlainItem = (item: string) => PLAIN.test(item);
 
 const PHOTOS = [
   [/biryani/i, "biryani"],
+  [/butter chicken/i, "butter-chicken"],
+  [/chilli chicken/i, "chilli-chicken"],
   [/chicken.*(roast|65|fry|dry|tikka)/i, "chicken-roast"],
   [/chicken/i, "chicken-curry"],
   [/pav bhaji/i, "pav-bhaji"],
@@ -41,11 +43,19 @@ const PHOTOS = [
   [/samosa/i, "samosa"],
   [/pazham/i, "pazhampuri"],
   [/chaat|bhel/i, "chaat"],
+  [/puri masala/i, "puri"],
+  [/bonda/i, "bonda"],
+  [/upma|poha/i, "poha"],
+  [/kanji/i, "kanji"],
+  [/aloo roast/i, "aloo-roast"],
   [/\bbun\b/i, "bun"],
   [/naan/i, "naan"],
   [/fried rice/i, "fried-rice"],
   [/sweet ?corn/i, "sweetcorn"],
   [/\bdal\b|pappu|sambar/i, "dal"],
+  [/chole|channa|kadala/i, "chole"],
+  [/kuruma/i, "kurma"],
+  [/avial|thoran|mezhukku/i, "sadya"],
   [/curry|gravy|masala|rajma|soya|paneer|matar/i, "curry"],
 ] as const satisfies readonly (readonly [RegExp, string])[];
 
