@@ -38,6 +38,13 @@ export const lookupSavedLmsFile = async (
 };
 export const rememberLmsFile = (key: string, record: SavedLmsFile): void =>
   useSavedLmsFileStore.getState().save(key, record);
+/** Forget a preview copy, so the next request downloads the file again. */
+export const forgetPreviewCopy = (key: string): boolean => {
+  const { records, remove } = useSavedLmsFileStore.getState();
+  if (records[key]?.location !== "preview-cache") return false;
+  remove(key);
+  return true;
+};
 const persistOnce = async (
   key: string,
   record: SavedLmsFile,

@@ -2,7 +2,7 @@ import type { AssignmentDetails, AssignmentEditSession } from "@/types";
 import { parseMoodleDateString } from "@/utils/date-format";
 import { getAttr, getText, parseHtml, querySelector, querySelectorAll } from "@/utils/html-parser";
 import { getQueryParamValue } from "@/utils/moodle-url";
-import { getOuterHTML } from "domutils";
+import { getOuterHTML, nextElementSibling } from "domutils";
 import type { Document, Element } from "domhandler";
 
 // Reads Moodle's assignment pages. The app and the MCP server both use it, so it never makes a request.
@@ -35,6 +35,16 @@ type AssignmentDateKey = "opened" | "due" | "cutoff" | "allow submissions from";
 
 const normalizeText = (value: string): string =>
   value.replace(/\s+/g, " ").trim();
+
+/**
+ * A replaced file keeps its link, so its upload time goes in the fragment. Saved
+ * copies are found by the whole link, and the fragment is never sent to the LMS.
+ */
+const versionedFileUrl = (link: Element, url: string): string => {
+  const time = link.parent && nextElementSibling(link.parent);
+  if (!time || !getAttr(time, "class")?.includes("fileuploadsubmissiontime")) return url;
+  return `${url}#${encodeURIComponent(normalizeText(getText(time)))}`;
+};
 
 const toAbsoluteLmsUrl = (url: string, baseUrl: string): string => {
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
@@ -533,7 +543,7 @@ export const parseAssignmentDetails = (
             {
               id: `submitted-${index}`,
               name: normalizeText(getText(link)) || "Submitted file",
-              url: toAbsoluteLmsUrl(href, baseUrl),
+              url: versionedFileUrl(link, toAbsoluteLmsUrl(href, baseUrl)),
             },
           ]
         : [];

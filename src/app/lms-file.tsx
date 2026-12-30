@@ -104,13 +104,15 @@ export default function LmsFileScreen() {
     let cancelled = false;
     void (async () => {
       const saved = await downloadLmsResourceWithSession(url, name, {
-        destination: Platform.OS === "web" ? "preview-cache" : "downloads",
+        destination: "preview-cache",
       });
       if (!saved.success) throw new Error(saved.message);
       if (kind === "pdf") {
         const doc = await getPdfAttachmentDocument(url, name, scope);
         if (!cancelled) setCount(doc.pageCount);
       } else if (!cancelled) setImage(saved.uri);
+      // Only a file that opened goes to Downloads, so a damaged one never stays there.
+      if (Platform.OS !== "web") await downloadLmsResourceWithSession(url, name);
     })().catch((err) => {
       if (!cancelled)
         setError(err instanceof Error ? err.message : "Could not open file");

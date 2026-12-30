@@ -18,6 +18,7 @@ import { fetch as expoFetch } from "expo/fetch";
 
 import { attachmentPreviewKey } from "@/utils/attachment-preview";
 import {
+  forgetPreviewCopy,
   lookupSavedLmsFile,
   rememberLmsFile,
   persistLmsDownload,
@@ -452,6 +453,15 @@ const downloadOnce = async (
     );
   }
 };
+
+/** Drop an unreadable preview copy. False when there is none to drop. */
+export const discardLmsPreviewCopy = async (url: string): Promise<boolean> =>
+  forgetPreviewCopy(
+    attachmentPreviewKey(
+      (await getCredentials())?.username || "",
+      toAbsoluteLmsUrl(url),
+    ),
+  );
 
 const pendingDownloads = new Map<string, Promise<LmsDownloadResult>>();
 export const downloadLmsResourceWithSession = async (

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { AssignmentEditSession, AssignmentUploadLocalFile } from "@/types";
+import { parseAssignmentDetails } from "@/utils/assignment-page";
 
 const viewHtml = `<h1>Worksheet 3</h1>
   <nav aria-label="Navigation bar"><li><a href="/course/view.php?id=162">Maths</a></li></nav>
@@ -217,6 +218,19 @@ describe("draft uploads and submission", () => {
       useAssignmentStore.getState().uploadProgressByAssignmentId["6078"],
     ).toBeNull();
   });
+});
+
+test("a replaced file gets a new link, because Moodle keeps the old one", () => {
+  const linkAt = (time: string) =>
+    parseAssignmentDetails(
+      viewHtml.replace("answers.pdf</a></div>", `answers.pdf</a></div><div class="fileuploadsubmissiontime">${time}</div>`),
+      "6078",
+      "https://lms.example",
+    ).submittedFiles?.[0].url ?? "";
+  const first = linkAt("30 December 2026, 4:55 PM");
+  const second = linkAt("30 December 2026, 5:18 PM");
+  expect(first).not.toBe(second);
+  expect(first.split("#")[0]).toBe(second.split("#")[0]);
 });
 
 describe("removing submitted work", () => {

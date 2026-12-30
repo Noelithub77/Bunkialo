@@ -1,5 +1,8 @@
 import { requireOptionalNativeModule } from "expo";
-import { downloadLmsResourceWithSession } from "@/services/lms-download";
+import {
+  discardLmsPreviewCopy,
+  downloadLmsResourceWithSession,
+} from "@/services/lms-download";
 import type { AttachmentPreview, PdfAttachmentDocument } from "@/types";
 import {
   attachmentPreviewKey,
@@ -27,15 +30,21 @@ export const getPdfAttachmentDocument = async (
   _scope = "",
 ): Promise<PdfAttachmentDocument> => {
   if (!renderer) throw new Error("PDF renderer unavailable");
-  const result = await downloadLmsResourceWithSession(url, name, {
-    destination: "preview-cache",
-    maxBytes: 25 * 1024 * 1024,
-  });
-  if (!result.success) throw new Error(result.message);
-  return {
-    uri: result.uri,
-    pageCount: await renderer.getPageCount(result.uri),
+  const read = async (): Promise<PdfAttachmentDocument | null> => {
+    const result = await downloadLmsResourceWithSession(url, name, {
+      destination: "preview-cache",
+      maxBytes: 25 * 1024 * 1024,
+    });
+    if (!result.success) throw new Error(result.message);
+    const pageCount = await renderer.getPageCount(result.uri).catch(() => null);
+    return pageCount === null ? null : { uri: result.uri, pageCount };
   };
+  // A saved copy can be damaged, so an unreadable one is downloaded once more.
+  const document =
+    (await read()) ?? ((await discardLmsPreviewCopy(url)) ? await read() : null);
+  if (!document)
+    throw new Error("This PDF can't be shown here. Try Open outside.");
+  return document;
 };
 export const readCachedPdfPage = async (
   url: string,

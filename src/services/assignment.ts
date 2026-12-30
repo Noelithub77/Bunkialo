@@ -333,7 +333,7 @@ export const removeFromSubmission = async (
   const details = parseAssignmentDetails(response.data, session.assignmentId, getCurrentBaseUrl());
   const removed = removesAll
     ? !details.canRemoveSubmission
-    : !details.submittedFiles?.some(({ url }) => url === file.url);
+    : !details.submittedFiles?.some(({ url }) => url.split("#")[0] === file.url.split("#")[0]);
   if (!isSubmissionSaved(response.data) || !removed) {
     throw new Error("The LMS did not remove it. Refresh and check before trying again.");
   }
