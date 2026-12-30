@@ -74,7 +74,7 @@ function PasswordSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Says that assistants work through Bunkialo's server, and explains on request what happens to the password there. */
-export function CloudNote() {
+export function CloudNote({ brief = false }: { /** Fits beside a heading. */ brief?: boolean }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   const [open, setOpen] = useState(false);
   return (
@@ -82,12 +82,12 @@ export function CloudNote() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Connects through Bunkialo's cloud. How your password is handled"
-        className="flex-row items-center justify-center gap-1.5 px-4 py-2 active:opacity-60"
-        hitSlop={8}
+        className={`flex-row items-center justify-center gap-1.5 active:opacity-60 ${brief ? "" : "px-4 py-2"}`}
+        hitSlop={brief ? 14 : 8}
         onPress={() => setOpen(true)}
       >
         <Ionicons name="cloud-outline" size={12} color={theme.textSecondary} style={{ opacity: 0.75 }} />
-        <Text className="text-[11.5px]" style={{ color: theme.textSecondary, opacity: 0.75 }}>Connects through Bunkialo&apos;s cloud</Text>
+        <Text className="text-[11.5px]" style={{ color: theme.textSecondary, opacity: 0.75 }}>{brief ? "Through our cloud" : "Connects through Bunkialo's cloud"}</Text>
         <Ionicons name="help-circle-outline" size={14} color={theme.amberInk} />
       </Pressable>
       {open ? <PasswordSheet onClose={() => setOpen(false)} /> : null}

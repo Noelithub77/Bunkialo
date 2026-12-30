@@ -12,7 +12,7 @@ import { facultyPlaces } from "@/utils/campus-map/places";
 import { copyText } from "@/utils/copy-text";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/ui/text";
 
@@ -207,58 +207,45 @@ export default function FacultyDetailScreen() {
           className="mb-4 rounded-xl p-4"
           style={{ backgroundColor: theme.backgroundSecondary }}
         >
-          <Text
-            className="mb-4 text-[16px] font-semibold"
-            style={{ color: theme.text }}
-          >
-            Contact
-          </Text>
-
-          {(faculty.contact.room || cabins.length > 0) && (
-            <View className="mb-4 flex-row items-start gap-4">
-              <Ionicons
-                name="location-outline"
-                size={18}
-                color={Colors.status.info}
-              />
-              <View className="flex-1">
-                <Text
-                  className="mb-1.5 text-[11px]"
-                  style={{ color: theme.textSecondary }}
-                >
-                  Cabin
-                </Text>
-                {cabins.length > 0 ? (
-                  <View className="flex-row flex-wrap gap-2">
-                    {cabins.map((cabin) => (
-                      <Pressable
-                        key={cabin.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Show the way to ${cabin.tag}`}
-                        onPress={() =>
-                          router.push({
-                            pathname: "/campus-map",
-                            params: { faculty: faculty.id, room: cabin.tag },
-                          })
-                        }
-                        className="h-11 flex-row items-center gap-2 rounded-2xl px-4 active:opacity-70"
-                        style={{ backgroundColor: theme.amberSoft }}
-                      >
-                        <Text className="text-[15px] font-semibold" style={{ color: theme.onAmber }}>
-                          {cabin.tag}
-                        </Text>
-                        <Ionicons name="navigate" size={15} color={theme.onAmber} />
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : (
-                  <Text className="text-[14px]" style={{ color: theme.text }}>
-                    {faculty.contact.room}
-                  </Text>
-                )}
+          <View className="mb-3 flex-row items-center justify-between gap-3">
+            <Text className="text-[16px] font-semibold" style={{ color: theme.text }}>
+              Contact
+            </Text>
+            {cabins.length > 0 ? (
+              // Two cabins share one button, and each half leads to its own.
+              <View className="h-11 flex-row items-center overflow-hidden rounded-2xl" style={{ backgroundColor: theme.amberSoft }}>
+                {cabins.map((cabin, index) => (
+                  <Fragment key={cabin.id}>
+                    {index > 0 ? <View className="h-5 w-px opacity-30" style={{ backgroundColor: theme.onAmber }} /> : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Show the way to the cabin, ${cabin.tag}`}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/campus-map",
+                          params: { faculty: faculty.id, room: cabin.tag },
+                        })
+                      }
+                      className={`h-full flex-row items-center gap-2 active:opacity-60 ${cabins.length > 1 ? "px-3" : "px-4"}`}
+                    >
+                      <Text className="text-[15px] font-semibold" style={{ color: theme.onAmber }}>
+                        {cabin.tag}
+                      </Text>
+                      {index === cabins.length - 1 ? <Ionicons name="navigate" size={15} color={theme.onAmber} /> : null}
+                    </Pressable>
+                  </Fragment>
+                ))}
               </View>
-            </View>
-          )}
+            ) : faculty.contact.room ? (
+              // Not on the campus map, so there is no way to show.
+              <View accessible accessibilityLabel={`Cabin ${faculty.contact.room}`} className="shrink flex-row items-center gap-2">
+                <Ionicons name="location-outline" size={16} color={theme.textSecondary} />
+                <Text className="shrink text-[14px]" style={{ color: theme.text }}>
+                  {faculty.contact.room}
+                </Text>
+              </View>
+            ) : null}
+          </View>
 
           {faculty.contact.phone && (
             <View className="mb-4 flex-row items-center gap-4">

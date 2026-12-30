@@ -6,17 +6,22 @@ import { Text } from "@/components/ui/text";
 
 type Theme = typeof Colors.light;
 
-export function SettingsGroup({ title, theme, children }: {
+export function SettingsGroup({ title, aside, theme, children }: {
   title?: string;
+  /** Sits at the right of the title and is about the whole group. */
+  aside?: ReactNode;
   theme: Theme;
   children: ReactNode;
 }) {
   return (
     <View className="gap-2">
       {title && (
-        <Text accessibilityRole="header" className="ml-4 text-sm font-semibold" style={{ color: theme.textSecondary }}>
-          {title}
-        </Text>
+        <View className="mx-4 flex-row items-center justify-between gap-3">
+          <Text accessibilityRole="header" className="text-sm font-semibold" style={{ color: theme.textSecondary }}>
+            {title}
+          </Text>
+          {aside}
+        </View>
       )}
       <View className="overflow-hidden rounded-3xl border py-1" style={{ backgroundColor: theme.sheet, borderColor: theme.sheetBorder }}>
         {children}

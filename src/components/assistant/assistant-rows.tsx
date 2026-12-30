@@ -7,7 +7,6 @@ import { Fragment, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { addToClaude, AssistantLogo } from "./assistant-links";
 import { ChatGptSteps } from "./chatgpt-steps";
-import { CloudNote } from "./cloud-note";
 import { useAssistantConnections } from "./use-assistant-connections";
 
 type Theme = typeof Colors.light;
@@ -84,7 +83,6 @@ export function AssistantRows({ theme }: { theme: Theme }) {
           </Fragment>
         );
       })}
-      <CloudNote />
       {showsSteps ? <ChatGptSteps onClose={() => setShowsSteps(false)} /> : null}
     </>
   );

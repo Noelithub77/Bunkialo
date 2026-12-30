@@ -74,8 +74,11 @@ function ManageAssistants() {
   const theme = useTheme();
   return (
     <AssistantPage title="Use Bunkialo in your AI">
-      <View className="w-full overflow-hidden rounded-3xl border py-1" style={{ borderColor: theme.border }}>
-        <AssistantRows theme={theme} />
+      <View className="w-full gap-2">
+        <CloudNote />
+        <View className="overflow-hidden rounded-3xl border py-1" style={{ borderColor: theme.border }}>
+          <AssistantRows theme={theme} />
+        </View>
       </View>
       <Pressable
         accessibilityRole="button"

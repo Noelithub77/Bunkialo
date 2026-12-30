@@ -447,7 +447,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 8. Settings and `/connect` show the same rows (`assistant-rows.tsx`): Add, or Connected with Disconnect. Claude opens with everything filled in. ChatGPT has no such link, so `chatgpt-steps.tsx` shows what to press, copies the address and opens its Plugins page in the browser. It needs ChatGPT Plus. Its labels are ChatGPT's own, so check them when that page changes.
    The Android app never sends anything to our server about the student, so its rows only offer to add, and "Connected assistants" opens the website.
    Mark each tool that only reads with `READ`, so chat apps can run it without asking. A server cannot switch that on for the student.
-9. `cloud-note.tsx` says under the assistants that they connect through our cloud, and its question mark explains how the password is kept. Keep it true when the server changes.
+9. `cloud-note.tsx` says beside the "AI assistants" heading, so it covers all of them, that they connect through our cloud, and its question mark explains how the password is kept. Keep it true when the server changes.
 10. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
 
 ### WiFix (Captive Portal Auto Login)
