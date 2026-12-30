@@ -1,3 +1,5 @@
+import { CAMPUS_OFFSET } from "./campus-day";
+
 const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 const SHORT_MONTHS = [
   "Jan",
@@ -114,9 +116,12 @@ export const formatDistanceToNowWithSuffix = (
 };
 
 const MOODLE_DATE_RE =
-  /^(?:[A-Za-z]+,\s*)?(\d{1,2})\s+([A-Za-z]+)\s+(\d{4}),\s*(\d{1,2}):(\d{2})\s*(AM|PM)$/i;
+  /^(?:[A-Za-z]+,\s*)?(\d{1,2})\s+([A-Za-z]+)\s+(\d{4}),\s*(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i;
 
-/** Parses Moodle formatted date strings such as "Thursday, 1 October 2026, 11:59 PM". */
+/**
+ * Reads Moodle's dates, such as "Thursday, 1 October 2026, 11:59 PM". They name no timezone and are always campus
+ * time, so the clock of the device or of the Worker (UTC) must not decide.
+ */
 export const parseMoodleDateString = (value: string): number | null => {
   const match = MOODLE_DATE_RE.exec(value.trim());
   if (!match) return null;
@@ -125,30 +130,15 @@ export const parseMoodleDateString = (value: string): number | null => {
   const year = Number(match[3]);
   let hour = Number(match[4]);
   const minute = Number(match[5]);
-  const meridiem = match[6].toUpperCase();
+  const meridiem = match[6]?.toUpperCase();
 
-  if (
-    month === undefined ||
-    day < 1 ||
-    day > 31 ||
-    hour < 1 ||
-    hour > 12 ||
-    minute < 0 ||
-    minute > 59
-  ) {
-    return null;
-  }
-
+  if (month === undefined || minute > 59) return null;
+  if (meridiem ? hour < 1 || hour > 12 : hour > 23) return null;
   if (meridiem === "PM" && hour !== 12) hour += 12;
   if (meridiem === "AM" && hour === 12) hour = 0;
 
-  const date = new Date(year, month, day, hour, minute, 0, 0);
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-  return date.getTime();
+  const date = new Date(Date.UTC(year, month, day, hour, minute));
+  // A day the month does not have, such as 31 June, rolls over.
+  if (date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
+  return date.getTime() - CAMPUS_OFFSET;
 };

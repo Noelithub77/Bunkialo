@@ -34,7 +34,11 @@ const html = (body: string, headers: Record<string, string> = {}) =>
   new MfResponse(body, { headers: { "Content-Type": "text/html; charset=utf-8", ...headers } });
 const loginPage = '<form id="login"><input name="logintoken" value="token"></form>';
 const table = '<table class="submissionstatustable"><tr><td>Submission status</td><td>No submission</td></tr></table>';
-const viewPage = `<h1>Worksheet 3</h1><nav aria-label="Navigation bar"><li><a href="/course/view.php?id=162">Computer networks</a></li></nav>
+/** Tomorrow at 16:30 on campus, as the calendar and as the assignment page give it. */
+const dueDay = new Date(Date.now() + 330 * 60_000 + 86_400_000).toISOString().slice(0, 10);
+const dueAt = Date.parse(`${dueDay}T16:30:00+05:30`);
+const dueText = `${new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "Asia/Kolkata" }).format(dueAt).replace(/^(\w+),? /, "$1, ")}, 4:30 PM`;
+const viewPage = `<h1>Worksheet 3</h1><div data-region="activity-dates"><div><strong>Due:</strong> ${dueText}</div></div><nav aria-label="Navigation bar"><li><a href="/course/view.php?id=162">Computer networks</a></li></nav>
   <div class="activity-description"><div id="intro">Upload your answers.</div></div><a href="/mod/assign/view.php?id=6078&amp;action=editsubmission">Add submission</a>${table}`;
 const submittedPage = `${viewPage.replace("No submission", "Submitted for grading").replace("</table>", `<tr><td>Files</td><td><div class="fileuploadsubmission"><a href="${fileUrl}">old.pdf</a></div></td></tr></table>`)}
   <form><input type="hidden" name="action" value="removesubmissionconfirm"></form>`;
@@ -58,7 +62,7 @@ async function lms(request: Request, url: URL) {
     const calls = await request.json() as { methodname: string }[];
     const event = {
       activityname: "Worksheet 3", course: { fullname: "Computer networks" }, id: 1, modulename: "assign",
-      timesort: Math.floor(Date.now() / 1000) + 86_400, url: `${url.origin}/mod/assign/view.php?id=6078`,
+      timesort: dueAt / 1000, url: `${url.origin}/mod/assign/view.php?id=6078`,
     };
     return MfResponse.json(calls.map(({ methodname }, index) => ({
       data: methodname.includes("enrolled") ? { courses: [{ fullname: "Computer networks", id: 162 }] } : { events: index === 0 ? [event] : [] },
@@ -315,7 +319,10 @@ try {
   assert.ok((await tool("get_mess_menu")).meals.length);
   assert.ok((await tool("get_calendar", { from: "2027-01-01", to: "2027-03-30" })).events.length);
   assert.ok((await tool("find_faculty", { query: "director" })).faculty.length);
-  assert.equal((await tool("get_assignment", { assignment_id: "6078" })).can_submit, true);
+  const assignment = await tool("get_assignment", { assignment_id: "6078" });
+  assert.equal(assignment.can_submit, true);
+  assert.ok(assignment.due.endsWith(`${dueDay} 16:30`), assignment.due);
+  assert.equal((await tool("get_deadlines")).upcoming[0].due, assignment.due, "both tools give one deadline");
   passed("reading works, also after the LMS has signed the student out");
 
   // A new session and a new token, then everything at once.

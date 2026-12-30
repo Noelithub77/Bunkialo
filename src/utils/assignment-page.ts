@@ -46,11 +46,14 @@ const toAbsoluteLmsUrl = (url: string, baseUrl: string): string => {
 const parseTimestamp = (value: string | null): number | null => {
   if (!value) return null;
 
-  const parsed = Date.parse(value);
-  if (!Number.isNaN(parsed)) return parsed;
+  const text = normalizeText(value).replace(/\s*\([^)]*\)\s*$/u, "");
+  const moodle = parseMoodleDateString(text);
+  if (moodle !== null) return moodle;
 
-  const normalized = normalizeText(value);
-  return parseMoodleDateString(normalized);
+  // Without a timezone, Date.parse would use the clock of the device or the Worker.
+  if (!/T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(text)) return null;
+  const parsed = Date.parse(text);
+  return Number.isNaN(parsed) ? null : parsed;
 };
 
 const parseTimestampFromDateText = (value: string | null): number | null => {
@@ -62,12 +65,7 @@ const parseTimestampFromDateText = (value: string | null): number | null => {
   const separatorIndex = value.indexOf(":");
   if (separatorIndex <= 0) return null;
 
-  const stripped = normalizeText(value.slice(separatorIndex + 1));
-  const strippedDirect = parseTimestamp(stripped);
-  if (strippedDirect) return strippedDirect;
-
-  const withoutTrailingHint = stripped.replace(/\s*\([^)]*\)\s*$/u, "");
-  return parseTimestamp(withoutTrailingHint);
+  return parseTimestamp(value.slice(separatorIndex + 1));
 };
 
 const parseUnixTimestamp = (
