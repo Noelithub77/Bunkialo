@@ -13,7 +13,7 @@ import { faculties } from "@/data/faculty";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTimetableStore } from "@/stores/timetable-store";
 import type { CampusBuildingId, CampusFloorId, CampusPlace } from "@/types";
-import { campusRooms, classPlace, facultyPlaces, placeFromRoom, placesFromText, teacherIds } from "@/utils/campus-map/places";
+import { campusRooms, facultyPlaces, placeFromRoom, placesFromText, teacherIds, usualClassroom } from "@/utils/campus-map/places";
 import { buildingFloors, findRoute, stackFloors } from "@/utils/campus-map/route";
 import { haptic } from "@/utils/haptics";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -32,6 +32,8 @@ function requestedPlace(facultyId?: string, room?: string): CampusPlace | null {
   return places.find(({ tag }) => tag === room) ?? places[0] ?? null;
 }
 
+const USUAL_NAME = "Your classroom";
+
 const floorOf = (place: CampusPlace | null) => campusRooms.get(place?.roomIds[0] ?? "")?.floor;
 
 export default function CampusMapScreen() {
@@ -49,10 +51,10 @@ export default function CampusMapScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<RouteEnd | null>(null);
 
-  const suggested = useMemo(() => classPlace(slots, to?.id), [slots, to]);
+  const suggested = useMemo(() => usualClassroom(slots, to?.id), [slots, to]);
   const teachers = useMemo(() => teacherIds(slots), [slots]);
-  const from = chosenFrom === undefined ? suggested?.place ?? null : chosenFrom;
-  const fromLabel = suggested && from?.id === suggested.place.id ? suggested.moment : null;
+  const from = chosenFrom === undefined ? suggested : chosenFrom;
+  const fromLabel = suggested && from?.id === suggested.id ? USUAL_NAME : null;
 
   const route = useMemo(() => (from && to ? findRoute(from.roomIds, to.roomIds) : null), [from, to]);
   const shownBuilding = building ?? floors[floorOf(to) ?? floorOf(from) ?? "AA"].building;
@@ -174,7 +176,7 @@ export default function CampusMapScreen() {
           end={editing}
           teachers={teachers}
           suggestion={editing === "from" && suggested
-            ? { id: "class", title: suggested.moment, places: [suggested.place], kind: "class" }
+            ? { id: "class", title: USUAL_NAME, places: [suggested], kind: "class" }
             : null}
           onPick={(place) => setEnd(editing, place)}
           onClose={() => setEditing(null)}

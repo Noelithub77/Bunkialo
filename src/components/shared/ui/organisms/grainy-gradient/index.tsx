@@ -7,7 +7,7 @@ import {
   type SkRuntimeEffect,
 } from "@shopify/react-native-skia";
 import React, { memo, useEffect, useMemo } from "react";
-import { useWindowDimensions } from "react-native";
+import { useLayoutSize } from "@/hooks/use-layout-size";
 import {
   useDerivedValue,
   useFrameCallback,
@@ -33,7 +33,7 @@ const GrainyGradient: React.FC<IGrainyGradient> = ({
   resolutionScale = 0.5,
   settleMs = 3000,
 }: IGrainyGradient) => {
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useLayoutSize();
   const width = paramsWidth ?? screenWidth;
   const height = paramsHeight ?? screenHeight;
 

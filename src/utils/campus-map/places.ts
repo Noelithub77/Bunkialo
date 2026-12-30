@@ -1,9 +1,7 @@
 import { floors, namedCabins, roomAliases } from "@/data/campus-map";
 import { faculties } from "@/data/faculty";
 import { facultyProfileIds } from "@/data/timetable";
-import { getCurrentAndNextClass } from "@/stores/timetable-store-helpers";
 import type { CampusPlace, CampusRoom, CampusRoomKind, Faculty, TimetableSlot } from "@/types";
-import { minuteOf } from "@/utils/clock";
 
 export const campusRooms = new Map<string, CampusRoom>(
   Object.values(floors).flatMap((floor) =>
@@ -107,40 +105,20 @@ export function searchEntries() {
   return entries;
 }
 
-export type ClassMoment = "Your class" | "Next class" | "Your classroom";
-
 /**
- * Where the student most likely is: in class, still at today's last one, heading to the next, or their usual room.
+ * The classroom the student's timetable uses most.
  * The destination is skipped, because a walk cannot start where it ends.
  */
-export function classPlace(
-  slots: TimetableSlot[],
-  destinationId?: string,
-  now = new Date(),
-): { place: CampusPlace; moment: ClassMoment } | null {
-  const place = (slot?: TimetableSlot | null) => {
-    const found = placesFromText(slot?.room ?? "")[0];
-    return found?.id === destinationId ? undefined : found;
-  };
-  const { currentClass, nextClass } = getCurrentAndNextClass(slots, now);
-  const current = place(currentClass);
-  if (current) return { place: current, moment: "Your class" };
-
-  const minute = now.getHours() * 60 + now.getMinutes();
-  const last = place(slots
-    .filter((slot) => slot.dayOfWeek === now.getDay() && minuteOf(slot.endTime) <= minute && place(slot))
-    .sort((a, b) => minuteOf(b.endTime) - minuteOf(a.endTime))[0]);
-  if (last) return { place: last, moment: "Your class" };
-  const next = nextClass?.dayOfWeek === now.getDay() ? place(nextClass) : undefined;
-  if (next) return { place: next, moment: "Next class" };
-
+export function usualClassroom(slots: TimetableSlot[], destinationId?: string): CampusPlace | null {
   const visits = new Map<string, { place: CampusPlace; count: number }>();
   for (const slot of slots) {
-    const usual = place(slot);
-    if (usual) visits.set(usual.id, { place: usual, count: (visits.get(usual.id)?.count ?? 0) + 1 });
+    const place = placesFromText(slot.room ?? "")[0];
+    if (place && place.id !== destinationId) {
+      visits.set(place.id, { place, count: (visits.get(place.id)?.count ?? 0) + 1 });
+    }
   }
   const [usual] = [...visits.values()].sort((a, b) => b.count - a.count);
-  return usual ? { place: usual.place, moment: "Your classroom" } : null;
+  return usual?.place ?? null;
 }
 
 /** Directory ids of the professors teaching the student's classes. */
