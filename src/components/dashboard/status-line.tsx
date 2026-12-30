@@ -6,6 +6,8 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { Text } from "@/components/ui/text";
 
 export const MARK_SIZE = 38;
+/** In dark mode a quiet fill holds the icon, words and button together in place of an outline. */
+const PILL = "#141414";
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
 /** A soft round icon in the colour of what is going on. */
@@ -44,7 +46,7 @@ export function StatusLine({ mark, title, detail, opens, busy = false, action, o
     <Pressable
       accessibilityRole="button" accessibilityLabel={`${title}, ${detail}`} accessibilityHint={`Opens ${opens}`} onPress={onPress}
       className="flex-row items-center gap-3 rounded-[28px] border py-2 active:opacity-80"
-      style={dark ? { borderColor: "transparent", paddingHorizontal: 4 } : { borderColor: theme.border, backgroundColor: theme.background, paddingLeft: 10, paddingRight: button ? 8 : 16 }}
+      style={{ borderColor: dark ? PILL : theme.border, backgroundColor: dark ? PILL : theme.background, paddingLeft: 10, paddingRight: button ? 8 : 16 }}
     >
       {mark}
       <View className="flex-1">
@@ -55,7 +57,7 @@ export function StatusLine({ mark, title, detail, opens, busy = false, action, o
         <Pressable
           accessibilityRole="button" accessibilityLabel={button.hint ?? button.label} onPress={button.onPress} hitSlop={{ top: 8, bottom: 8, right: 8 }}
           className="h-10 flex-row items-center gap-2 rounded-full border px-4 active:opacity-80"
-          style={button.quiet ? (dark ? { borderColor: "transparent", backgroundColor: "#FFFFFF14" } : { borderColor: theme.border }) : { borderColor: Colors.accent, backgroundColor: Colors.accent }}
+          style={button.quiet ? (dark ? { borderColor: "transparent", backgroundColor: "#FFFFFF1C" } : { borderColor: theme.border }) : { borderColor: Colors.accent, backgroundColor: Colors.accent }}
         >
           {button.icon && <Ionicons name={button.icon} size={16} color={ink} />}
           <Text className="text-[14px] font-bold" style={{ color: ink }}>{button.label}</Text>
