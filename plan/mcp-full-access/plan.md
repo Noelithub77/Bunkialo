@@ -31,6 +31,8 @@ Costs need a ceiling that holds however many students connect.
 - 60 portal requests a minute and 300 a day for each student.
 - 60,000 portal requests a day for all students together (`MCP_DAILY_REQUESTS`). At that ceiling every day, the extra cost is about 2 dollars a month.
 
+One `look_up` takes any number of reading tools and answers in full. **[chosen]** The portal limits above still count each request in it.
+
 ## Left out
 
 - **Quizzes.** An assistant answering graded quizzes is cheating, and a mistake cannot be undone.

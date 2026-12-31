@@ -6,6 +6,7 @@ import { fromBase64, toBase64 } from "./base64";
 import { removeSubmission, sendAssignment, sendFeedback, sendForumReply, type LmsDoor } from "./lms-sends";
 import { isLmsLoginPage } from "../lms/login-check";
 import { type AssistantLogin, UserSession } from "../session-object";
+import { inTurns } from "./turns";
 
 const APPROVAL_TTL_MS = 60 * 60 * 1000;
 /** After this long without a result, the object was restarted while sending. */
@@ -16,6 +17,11 @@ const FRESH_MS = 30 * 1000;
 /** Requests to the college portals for one student. An assistant stuck in a loop stops here. */
 const PER_MINUTE = 60;
 const PER_DAY = 300;
+/**
+ * Cloudflare opens six connections at a time and lets the rest wait, while their time to answer already runs out.
+ * So they wait here first. One stays free for signing in again.
+ */
+const AT_ONCE = 5;
 /** Taken from the budget all students share, a few at a time. */
 const SHARE = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -43,6 +49,7 @@ export class McpStudent extends UserSession {
   /** Recent answers, in memory only. */
   private readonly recent = new Map<string, { at: number; value: Promise<string> }>();
   private minute: number[] = [];
+  private readonly inTurn = inTurns(AT_ONCE);
   private taking: Promise<number> | null = null;
 
   constructor(ctx: DurableObjectState, env: WorkerBindings) {
@@ -72,7 +79,7 @@ export class McpStudent extends UserSession {
   private async countRequest(): Promise<void> {
     const now = Date.now();
     this.minute = this.minute.filter((at) => at > now - 60_000);
-    if (this.minute.length >= PER_MINUTE) throw new Error("Too many requests at once. Wait a minute, then ask for less.");
+    if (this.minute.length >= PER_MINUTE) throw new Error("Too many requests at once. Wait a minute, then ask again for what is missing.");
     const today = Math.floor(now / DAY_MS);
     this.minute.push(now);
     for (;;) {
@@ -145,12 +152,12 @@ export class McpStudent extends UserSession {
   ): Promise<Response> {
     for (let attempt = 0; ; attempt += 1) {
       const signIns = this.signIns;
-      const response = await this.relayLms({
+      const response = await this.inTurn(() => this.relayLms({
         body: typeof post?.body === "string" ? new TextEncoder().encode(post.body).buffer as ArrayBuffer : post?.body ?? null,
         contentType: post?.contentType ?? null,
         method: post ? "POST" : "GET",
         path,
-      });
+      }));
       const isPage = response.headers.get("content-type")?.includes("text/html") ?? false;
       const signedOut = response.status === 401 || (isPage && isLmsLoginPage(await response.clone().text()));
       if (!signedOut) {
@@ -251,7 +258,7 @@ export class McpStudent extends UserSession {
     if (!this.getAttendanceCredentials()) {
       throw new Error("The attendance portal is not connected. Ask the student to sign in to it in Bunkialo, then reconnect.");
     }
-    const response = await this.relayAttendance({ body: null, contentType: null, method: "GET", path });
+    const response = await this.inTurn(() => this.relayAttendance({ body: null, contentType: null, method: "GET", path }));
     if (response.status === 401 || response.status === 403) throw new Error(RECONNECT);
     if (!response.ok) throw new Error(`The attendance portal answered with an error (${response.status}).`);
     return response.text();

@@ -437,7 +437,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 
 ### AI assistants (MCP)
 
-1. `https://bunkialo.allpyq.in/mcp` lets Claude, ChatGPT and other MCP clients work for a student. The code is in `worker/mcp`: `oauth.ts` holds the sign-in, `server.ts`, `course-tools.ts` and `campus-tools.ts` the tools, `student-object.ts` one student's login and approvals, `lms-sends.ts` everything that changes the LMS, `routes.ts` the website's side. `shared/assistant.ts` holds the types both sides use.
+1. `https://bunkialo.allpyq.in/mcp` lets Claude, ChatGPT and other MCP clients work for a student. The code is in `worker/mcp`: `oauth.ts` holds the sign-in, `server.ts`, `course-tools.ts` and `campus-tools.ts` the tools, `tool-kit.ts` what they share, `student-object.ts` one student's login and approvals, `lms-sends.ts` everything that changes the LMS, `routes.ts` the website's side. `shared/assistant.ts` holds the types both sides use.
 2. Signing in uses the two existing logins and nothing else. `/connect` shows Allow at once when the browser is already signed in.
 3. A tool that changes anything only saves a request. The Worker runs it once, after the same student slides to confirm. Submissions, replies and feedback are confirmed in a card inside the chat (`confirm-card.html`, an MCP App) or at `/approve/<id>`. Leaves are confirmed only on the website. The card answers with a key that travels in `_meta`, which chat apps keep from the assistant, so an assistant cannot confirm by itself. Never put that key in a tool's text, never add a tool that writes directly, and never repeat a leave after an unclear answer. `src/utils/approval-words.ts` holds the wording for both.
 4. Tools reuse the app's own parsers and data (`course-page.ts`, `assignment-page.ts`, `src/data`), so keep those free of React Native imports. The Worker runs in UTC; use `worker/mcp/time.ts` for campus time.
@@ -448,7 +448,9 @@ Attendance inference remains selectable and is the default for unknown rolls.
    The Android app never sends anything to our server about the student, so its rows only offer to add, and "Connected assistants" opens the website.
    Mark each tool that only reads with `READ`, so chat apps can run it without asking. A server cannot switch that on for the student.
 9. `cloud-note.tsx` says beside the "AI assistants" heading, so it covers all of them, that they connect through our cloud, and its question mark explains how the password is kept. Keep it true when the server changes.
-10. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
+10. Register a tool that only reads with `reads(...)` and answer with `tell` (`tool-kit.ts`). `look_up` then runs it beside any number of others in one call. `telling.ts` writes answers as short text with tables, and escapes or sets in line breaks from pages so their text cannot pass for another answer. Tools that send, and the card's own, use `server.registerTool` and the JSON `answer`, because the card reads it. `look_up` must never reach them.
+11. `look_up` has no limit of its own on lookups or length. The portal limits in 5 still hold and name what was left out. Cloudflare opens six connections at a time, so `student-object.ts` sends 5 portal requests at once, and the rest wait before their 25 seconds start. A Worker has 128 MB of memory, so `read_file` opens 3 files at once and one call hands over at most 12 MB of pictures and file text.
+12. Run `pnpm run test:mcp` after a change. It uses stand-in portals. Never test writes on a real account.
 
 ### WiFix (Captive Portal Auto Login)
 
