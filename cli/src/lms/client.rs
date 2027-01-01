@@ -837,10 +837,25 @@ impl Moodle {
             json!({"fields":fields,"action_url":action_url,"file_item_id":file_item,"repository_id":repo_id,"accepted_types":accepted,"max_files":config.get("maxfiles"),"max_bytes":config.get("maxbytes"),"client_id":config.get("client_id"),"context_id":config.pointer("/context/id"),"author":config.pointer("/filepicker/author").or_else(||config.get("author")).and_then(Value::as_str).unwrap_or(&self.username),"license":config.pointer("/filepicker/defaultlicense").or_else(||config.get("defaultlicense")).and_then(Value::as_str).unwrap_or("unknown"),"online_field":online,"online_value":online_value}),
         )
     }
+    /// Every file in the draft, also inside folders, as its name and folder.
     pub(super) fn list_assignment_draft_files(
         &self,
         session: &Value,
     ) -> CliResult<Vec<(String, String)>> {
+        let mut files = vec![];
+        let mut seen = HashSet::new();
+        let mut folders = vec!["/".to_string()];
+        while let Some(folder) = folders.pop() {
+            if !seen.insert(folder.clone()) {
+                continue;
+            }
+            let (inside, deeper) = draft_entries(&self.list_draft_folder(session, &folder)?)?;
+            files.extend(inside);
+            folders.extend(deeper);
+        }
+        Ok(files)
+    }
+    fn list_draft_folder(&self, session: &Value, folder: &str) -> CliResult<Value> {
         let item = value_string(session, "file_item_id");
         if item.is_empty() {
             return Err("This assignment does not expose Moodle's file upload control.".into());
@@ -855,7 +870,7 @@ impl Moodle {
                     .to_string(),
             ),
             ("itemid".to_string(), item),
-            ("filepath".to_string(), "/".to_string()),
+            ("filepath".to_string(), folder.to_string()),
         ];
         if let Some(v) = session.get("client_id").filter(|v| !v.is_null()) {
             form.push((
@@ -884,22 +899,7 @@ impl Moodle {
                 .unwrap_or("Moodle rejected the draft file listing request.")
                 .into());
         }
-        let files = result
-            .get("list")
-            .and_then(Value::as_array)
-            .map(|items| {
-                items
-                    .iter()
-                    .filter(|entry| entry.get("type").and_then(Value::as_str) != Some("folder"))
-                    .filter_map(|entry| {
-                        let name = entry.get("filename").and_then(Value::as_str)?;
-                        let path = entry.get("filepath").and_then(Value::as_str).unwrap_or("/");
-                        Some((name.to_string(), path.to_string()))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        Ok(files)
+        Ok(result)
     }
     pub(super) fn delete_assignment_draft_file(
         &self,
@@ -950,6 +950,12 @@ impl Moodle {
                 .and_then(Value::as_str)
                 .unwrap_or("Moodle rejected the draft file deletion request.")
                 .into());
+        }
+        // Moodle answers a plain false when it removed nothing.
+        if result.get("filepath").is_none() {
+            return Err(format!(
+                "Moodle did not remove {filename}. Nothing was submitted."
+            ));
         }
         Ok(())
     }
@@ -1359,6 +1365,28 @@ fn linked_moodle_files(base: &str, source: &str) -> Vec<String> {
     links.into_iter().collect()
 }
 
+type DraftFiles = Vec<(String, String)>;
+
+/// The files of one draft folder, and the folders inside it.
+fn draft_entries(result: &Value) -> CliResult<(DraftFiles, Vec<String>)> {
+    let list = result
+        .get("list")
+        .and_then(Value::as_array)
+        .ok_or("Moodle did not list the existing files.")?;
+    let (mut files, mut folders) = (vec![], vec![]);
+    for entry in list {
+        let text = |key| entry.get(key).and_then(Value::as_str);
+        let path = text("filepath").ok_or("Moodle did not say where an existing file is.")?;
+        if text("type") == Some("folder") {
+            folders.push(path.to_string());
+        } else {
+            let name = text("filename").ok_or("Moodle did not name an existing file.")?;
+            files.push((name.to_string(), path.to_string()));
+        }
+    }
+    Ok((files, folders))
+}
+
 fn parse_filemanager_config(source: &str) -> Option<Value> {
     let marker = "M.form_filemanager.init(Y,";
     let at = source.find(marker)?;
@@ -1391,4 +1419,21 @@ fn parse_filemanager_config(source: &str) -> Option<Value> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn replacing_sees_files_in_folders_and_refuses_an_answer_without_a_list() {
+        let (files, folders) = draft_entries(&json!({"list": [
+            {"type": "folder", "filename": "old", "filepath": "/old/"},
+            {"type": "file", "filename": "report.pdf", "filepath": "/"},
+        ]}))
+        .unwrap();
+        assert_eq!(files, [("report.pdf".to_string(), "/".to_string())]);
+        assert_eq!(folders, ["/old/"]);
+        assert!(draft_entries(&json!(false)).is_err());
+    }
 }
