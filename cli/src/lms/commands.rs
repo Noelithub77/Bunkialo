@@ -606,7 +606,11 @@ fn submit_assignment(client: &Moodle, args: SubmitArgs) -> CliResult<()> {
                 .map_err(|_| "Could not read online-text file (expected UTF-8).".to_string())?,
         );
     }
-    let current = value_arr(&details, "submitted").len();
+    let current = if args.replace {
+        0
+    } else {
+        value_arr(&details, "submitted").len()
+    };
     if let Some(max) = session.get("max_files").and_then(Value::as_i64) {
         if max >= 0 && current + args.files.len() > max as usize {
             return Err(format!(
@@ -615,6 +619,9 @@ fn submit_assignment(client: &Moodle, args: SubmitArgs) -> CliResult<()> {
         }
     }
     if !args.files.is_empty() {
+        if args.replace {
+            println!("Replace existing files: yes (existing draft files will be removed before upload)");
+        }
         println!("Selected files:");
         for path in &args.files {
             let p = expand_path(path);
@@ -638,6 +645,12 @@ fn submit_assignment(client: &Moodle, args: SubmitArgs) -> CliResult<()> {
         }
     }
     let mut item = value_string(&session, "file_item_id");
+    if args.replace && !args.files.is_empty() {
+        for (existing_name, existing_path) in client.list_assignment_draft_files(&session)? {
+            client.delete_assignment_draft_file(&session, &existing_name, &existing_path)?;
+            println!("Removed existing draft file: {existing_name}");
+        }
+    }
     for path in &args.files {
         let mut next = session.clone();
         next["file_item_id"] = json!(item);
