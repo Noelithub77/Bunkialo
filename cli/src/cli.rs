@@ -210,6 +210,8 @@ pub(crate) struct SubmitArgs {
     #[arg(long, conflicts_with = "text")]
     pub(crate) text_file: Option<String>,
     #[arg(long)]
+    pub(crate) replace: bool,
+    #[arg(long)]
     pub(crate) dry_run: bool,
 }
 

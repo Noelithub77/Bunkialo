@@ -837,6 +837,122 @@ impl Moodle {
             json!({"fields":fields,"action_url":action_url,"file_item_id":file_item,"repository_id":repo_id,"accepted_types":accepted,"max_files":config.get("maxfiles"),"max_bytes":config.get("maxbytes"),"client_id":config.get("client_id"),"context_id":config.pointer("/context/id"),"author":config.pointer("/filepicker/author").or_else(||config.get("author")).and_then(Value::as_str).unwrap_or(&self.username),"license":config.pointer("/filepicker/defaultlicense").or_else(||config.get("defaultlicense")).and_then(Value::as_str).unwrap_or("unknown"),"online_field":online,"online_value":online_value}),
         )
     }
+    pub(super) fn list_assignment_draft_files(
+        &self,
+        session: &Value,
+    ) -> CliResult<Vec<(String, String)>> {
+        let item = value_string(session, "file_item_id");
+        if item.is_empty() {
+            return Err("This assignment does not expose Moodle's file upload control.".into());
+        }
+        let mut form = vec![
+            (
+                "sesskey".to_string(),
+                session
+                    .pointer("/fields/sesskey")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+            ),
+            ("itemid".to_string(), item),
+            ("filepath".to_string(), "/".to_string()),
+        ];
+        if let Some(v) = session.get("client_id").filter(|v| !v.is_null()) {
+            form.push((
+                "client_id".to_string(),
+                v.as_str()
+                    .map(str::to_string)
+                    .unwrap_or_else(|| v.to_string()),
+            ));
+        }
+        let url = safe_url(&self.base, "/repository/draftfiles_ajax.php?action=list")?;
+        let response = self
+            .client
+            .post(url)
+            .header(ACCEPT, "application/json")
+            .form(&form)
+            .send()
+            .map_err(|e| format!("Moodle draft file listing failed ({}).", e))?;
+        let result: Value = serde_json::from_str(&response_text(response, "Moodle draft list")?)
+            .map_err(|_| {
+                "Moodle returned an unreadable response while listing draft files.".to_string()
+            })?;
+        if !result.get("error").unwrap_or(&Value::Null).is_null() {
+            return Err(result
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("Moodle rejected the draft file listing request.")
+                .into());
+        }
+        let files = result
+            .get("list")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter(|entry| entry.get("type").and_then(Value::as_str) != Some("folder"))
+                    .filter_map(|entry| {
+                        let name = entry.get("filename").and_then(Value::as_str)?;
+                        let path = entry.get("filepath").and_then(Value::as_str).unwrap_or("/");
+                        Some((name.to_string(), path.to_string()))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(files)
+    }
+    pub(super) fn delete_assignment_draft_file(
+        &self,
+        session: &Value,
+        filename: &str,
+        filepath: &str,
+    ) -> CliResult<()> {
+        let item = value_string(session, "file_item_id");
+        if item.is_empty() {
+            return Err("This assignment does not expose Moodle's file upload control.".into());
+        }
+        let mut form = vec![
+            (
+                "sesskey".to_string(),
+                session
+                    .pointer("/fields/sesskey")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+            ),
+            ("itemid".to_string(), item),
+            ("filepath".to_string(), filepath.to_string()),
+            ("filename".to_string(), filename.to_string()),
+        ];
+        if let Some(v) = session.get("client_id").filter(|v| !v.is_null()) {
+            form.push((
+                "client_id".to_string(),
+                v.as_str()
+                    .map(str::to_string)
+                    .unwrap_or_else(|| v.to_string()),
+            ));
+        }
+        let url = safe_url(&self.base, "/repository/draftfiles_ajax.php?action=delete")?;
+        let response = self
+            .client
+            .post(url)
+            .header(ACCEPT, "application/json")
+            .form(&form)
+            .send()
+            .map_err(|e| format!("Moodle draft file deletion failed ({}).", e))?;
+        let result: Value = serde_json::from_str(&response_text(response, "Moodle draft delete")?)
+            .map_err(|_| {
+                "Moodle returned an unreadable response while deleting a draft file.".to_string()
+            })?;
+        if !result.get("error").unwrap_or(&Value::Null).is_null() {
+            return Err(result
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("Moodle rejected the draft file deletion request.")
+                .into());
+        }
+        Ok(())
+    }
     pub(super) fn upload_assignment_draft(
         &self,
         session: &Value,
