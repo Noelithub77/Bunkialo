@@ -3,6 +3,7 @@ import { leavePageSchema } from "@/services/attendance/leave-schemas";
 import type { AcademicEvent, AcademicTermInfo, DayOfWeek, LeaveRequest, LeaveStatus, TimetableSlot } from "@/types";
 import {
   courseInitials, currentLeaves, draftProblem, leaveCalendar, leaveDates, leaveState, missedClasses, mobileNumber, nextWeekend, repeatTrip,
+  weekendTomorrow,
 } from "@/utils/leave";
 import { dragEdge, edgeAt, hoursFor, minuteAt } from "@/utils/leave-slider";
 
@@ -41,6 +42,15 @@ test("a weekend that is nearly over or already taken moves to the next one", () 
   expect(clock(nextWeekend(new Date(at("2027-01-10", "13:00")), calendar).exitAt)).toBe("2027-01-15 16:30");
   const taken = { exitAt: at("2027-01-08", "18:00"), returnAt: at("2027-01-10", "12:00") };
   expect(clock(nextWeekend(new Date(at("2027-01-05", "12:00")), calendar, [taken]).exitAt)).toBe("2027-01-15 16:30");
+});
+
+test("the dashboard offers a weekend only the day before it starts, and never outside classes", () => {
+  const offered = (date: string) => weekendTomorrow(new Date(at(date, "12:00")), calendar) !== null;
+  expect(["2027-01-06", "2027-01-07", "2027-01-08"].map(offered)).toEqual([false, true, false]);
+  // The holiday on Friday moves leaving to Thursday, so Wednesday offers it.
+  expect(["2026-12-23", "2026-12-24"].map(offered)).toEqual([true, false]);
+  // A Thursday after the last day of classes.
+  expect(offered("2027-04-08")).toBe(false);
 });
 
 test("leave days leave out an evening exit and an early return, which the portal allows", () => {

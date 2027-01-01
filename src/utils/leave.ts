@@ -63,6 +63,19 @@ export function nextWeekend(now: Date, { slots, isOff }: LeaveCalendar, taken: L
   }
 }
 
+/** The next free weekend when it starts tomorrow, on a day with classes. That is a Thursday, or earlier when a holiday touches the weekend. */
+export function weekendTomorrow(now: Date, calendar: LeaveCalendar): LeaveTrip | null {
+  const trip = nextWeekend(now, calendar);
+  const exitDay = localDate(new Date(trip.exitAt));
+  return exitDay === shiftDate(localDate(now), 1) && calendar.hasClasses(exitDay) ? trip : null;
+}
+
+export const detailsOf = ({ reason, destination, phone }: LeaveDetails): LeaveDetails => ({ reason, destination, phone });
+
+/** What a new leave starts with: the details sent last, or those of the newest leave on the portal. */
+export const lastDetails = (sent: LeaveDetails | null, requests: LeaveRequest[]): LeaveDetails =>
+  sent ?? detailsOf(requests[0] ?? { reason: "", destination: "", phone: "" });
+
 /** A past leave moved whole weeks ahead, to its next weekday. */
 export function repeatTrip(request: LeaveRequest, now: Date): LeaveTrip | null {
   if (!request.exitAt || !request.returnAt) return null;

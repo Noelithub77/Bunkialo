@@ -7,7 +7,7 @@ import { useLeaveStore } from "@/stores/leave-store";
 import type { LeaveDetails, LeaveRequest, LeaveTrip } from "@/types";
 import { haptic } from "@/utils/haptics";
 import {
-  currentLeaves, leaveErrorText, leaveState, missedClasses, monthLabel, nextWeekend, repeatTrip, requestTrip, tripNote,
+  currentLeaves, detailsOf, lastDetails, leaveErrorText, leaveState, missedClasses, monthLabel, nextWeekend, repeatTrip, requestTrip, tripNote,
 } from "@/utils/leave";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
@@ -20,9 +20,6 @@ import { RequestTicket } from "./request-ticket";
 import { Ticket, TripHeader, useTicketColors } from "./ticket";
 import { TicketButton } from "./ticket-button";
 import { WithdrawSheet } from "./withdraw-sheet";
-
-const NO_DETAILS: LeaveDetails = { reason: "", destination: "", phone: "" };
-const detailsOf = ({ reason, destination, phone }: LeaveDetails): LeaveDetails => ({ reason, destination, phone });
 
 /** The leave on its way, or the next free weekend as a ticket, then every past leave with its Repeat stub. */
 export function LeaveContent() {
@@ -54,7 +51,7 @@ export function LeaveContent() {
   const inReview = current.some(({ state }) => state.kind === "review");
   const refused = current.some(({ state }) => state.kind === "rejected");
   const missed = missedClasses(next, calendar).length;
-  const saved = details ?? (requests[0] ? detailsOf(requests[0]) : NO_DETAILS);
+  const saved = lastDetails(details, requests);
 
   const open = (trip: LeaveTrip, from: LeaveDetails) => {
     if (inReview) return Toast.show(leaveErrorText("leave_already_in_flight"), { type: "info" });

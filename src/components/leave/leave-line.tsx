@@ -14,6 +14,7 @@ import { openLeaveTab } from "./open-leave-tab";
 import { REVIEWERS } from "./reviewers";
 import { useTicketColors } from "./ticket";
 import { useReviewerMail } from "./use-reviewer-mail";
+import { WeekendLine } from "./weekend-line";
 
 const SIZE = MARK_SIZE;
 const LINE = 2.5;
@@ -72,7 +73,7 @@ export function LeaveLine({ now }: { now: Date }) {
     return current.find(({ state }) => state.kind !== "rejected") ?? current[0];
   }, [requests, longLeaveDays, now]);
   const mail = useReviewerMail(leave?.request, leave?.state);
-  if (!leave) return null;
+  if (!leave) return <WeekendLine now={now} />;
 
   const { request, state } = leave;
   const { exitAt, returnAt } = requestTrip(request);
