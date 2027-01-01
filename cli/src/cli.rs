@@ -209,6 +209,7 @@ pub(crate) struct SubmitArgs {
     pub(crate) text: Option<String>,
     #[arg(long, conflicts_with = "text")]
     pub(crate) text_file: Option<String>,
+    /// Remove every file already handed in. A file with the same name is always replaced.
     #[arg(long)]
     pub(crate) replace: bool,
     #[arg(long)]

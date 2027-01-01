@@ -75,7 +75,7 @@ bunkialo lms courses|recent|deadlines|course|content|assignments|resources|page|
 bunkialo lms download URL [--output PATH] [--force]
 bunkialo lms download-assignment ACTIVITY_ID [--output-dir DIR] [--force]
 bunkialo lms download-course COURSE_ID [--output-dir DIR] [--force]
-bunkialo lms submit ACTIVITY_ID --file PATH [--file PATH ...]
+bunkialo lms submit ACTIVITY_ID --file PATH [--file PATH ...] [--replace]
 bunkialo lms unsubmit ACTIVITY_ID [--dry-run]
 bunkialo attendance profile|terms|summary|sessions|report|appeal|apply-medical-leave
 bunkialo attendance dl [COURSE_ID] [--json]

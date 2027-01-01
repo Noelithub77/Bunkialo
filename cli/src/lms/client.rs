@@ -834,7 +834,7 @@ impl Moodle {
         let action = attr(form, "action");
         let action_url = safe_url(&self.base, if action.is_empty() { &path } else { action })?;
         Ok(
-            json!({"fields":fields,"action_url":action_url,"file_item_id":file_item,"repository_id":repo_id,"accepted_types":accepted,"max_files":config.get("maxfiles"),"max_bytes":config.get("maxbytes"),"client_id":config.get("client_id"),"context_id":config.pointer("/context/id"),"author":config.pointer("/filepicker/author").or_else(||config.get("author")).and_then(Value::as_str).unwrap_or(&self.username),"license":config.pointer("/filepicker/defaultlicense").or_else(||config.get("defaultlicense")).and_then(Value::as_str).unwrap_or("unknown"),"online_field":online,"online_value":online_value}),
+            json!({"fields":fields,"action_url":action_url,"file_item_id":file_item,"repository_id":repo_id,"accepted_types":accepted,"max_files":config.get("maxfiles").and_then(whole_number),"max_bytes":config.get("maxbytes").and_then(whole_number),"client_id":config.get("client_id"),"context_id":config.pointer("/context/id"),"author":config.pointer("/filepicker/author").or_else(||config.get("author")).and_then(Value::as_str).unwrap_or(&self.username),"license":config.pointer("/filepicker/defaultlicense").or_else(||config.get("defaultlicense")).and_then(Value::as_str).unwrap_or("unknown"),"online_field":online,"online_value":online_value}),
         )
     }
     /// Every file in the draft, also inside folders, as its name and folder.
@@ -1101,6 +1101,11 @@ impl Moodle {
                 .unwrap_or("Moodle rejected the draft upload.")
                 .into());
         }
+        if result.get("event").and_then(Value::as_str) == Some("fileexists") {
+            return Err(format!(
+                "Moodle already has a file called {name} in the draft. Nothing was submitted."
+            ));
+        }
         Ok((
             result
                 .get("itemid")
@@ -1365,6 +1370,13 @@ fn linked_moodle_files(base: &str, source: &str) -> Vec<String> {
     links.into_iter().collect()
 }
 
+/// Moodle sends some limits as numbers and others as text.
+fn whole_number(value: &Value) -> Option<i64> {
+    value
+        .as_i64()
+        .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
+}
+
 type DraftFiles = Vec<(String, String)>;
 
 /// The files of one draft folder, and the folders inside it.
@@ -1435,5 +1447,12 @@ mod tests {
         assert_eq!(files, [("report.pdf".to_string(), "/".to_string())]);
         assert_eq!(folders, ["/old/"]);
         assert!(draft_entries(&json!(false)).is_err());
+    }
+
+    #[test]
+    fn a_limit_sent_as_text_still_counts() {
+        assert_eq!(whole_number(&json!("2")), Some(2));
+        assert_eq!(whole_number(&json!(-1)), Some(-1));
+        assert_eq!(whole_number(&json!(null)), None);
     }
 }

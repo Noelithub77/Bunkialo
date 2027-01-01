@@ -526,6 +526,11 @@ fn print_assignment(d: &Value, url: &str, course: &str, activity_id: &str) {
     }
 }
 
+/// Uploads land in the top folder, so only a file there can have the same place and name.
+fn is_same_file(new_names: &HashSet<String>, name: &str, folder: &str) -> bool {
+    folder == "/" && new_names.contains(name)
+}
+
 fn submit_assignment(client: &Moodle, args: SubmitArgs) -> CliResult<()> {
     if !Regex::new(r"^\d+$").unwrap().is_match(&args.activity_id) {
         return Err("Moodle assignment activity ID must be numeric.".into());
@@ -606,21 +611,32 @@ fn submit_assignment(client: &Moodle, args: SubmitArgs) -> CliResult<()> {
                 .map_err(|_| "Could not read online-text file (expected UTF-8).".to_string())?,
         );
     }
-    let current = if args.replace {
-        0
-    } else {
-        value_arr(&details, "submitted").len()
-    };
-    if let Some(max) = session.get("max_files").and_then(Value::as_i64) {
-        if max >= 0 && current + args.files.len() > max as usize {
-            return Err(format!(
-                "Selected files plus the current submission exceed Moodle's {max}-file limit."
-            ));
-        }
-    }
+    let mut replaced = vec![];
     if !args.files.is_empty() {
-        if args.replace {
-            println!("Replace existing files: yes (existing draft files will be removed before upload)");
+        let names: HashSet<String> = args
+            .files
+            .iter()
+            .filter_map(|path| Some(expand_path(path).file_name()?.to_str()?.to_string()))
+            .collect();
+        let (remove, kept): (Vec<_>, Vec<_>) = client
+            .list_assignment_draft_files(&session)?
+            .into_iter()
+            .partition(|(name, folder)| args.replace || is_same_file(&names, name, folder));
+        if let Some(max) = session.get("max_files").and_then(Value::as_i64) {
+            if max >= 0 && kept.len() + args.files.len() > max as usize {
+                return Err(if kept.is_empty() {
+                    format!("This assignment takes at most {max} file(s).")
+                } else {
+                    format!("This assignment takes at most {max} file(s), and {} would stay. Use --replace to remove them first.", kept.len())
+                });
+            }
+        }
+        replaced = remove;
+        if !replaced.is_empty() {
+            println!("Files to be replaced:");
+            for (name, _) in &replaced {
+                println!("  {name}");
+            }
         }
         println!("Selected files:");
         for path in &args.files {
@@ -645,11 +661,9 @@ fn submit_assignment(client: &Moodle, args: SubmitArgs) -> CliResult<()> {
         }
     }
     let mut item = value_string(&session, "file_item_id");
-    if args.replace && !args.files.is_empty() {
-        for (existing_name, existing_path) in client.list_assignment_draft_files(&session)? {
-            client.delete_assignment_draft_file(&session, &existing_name, &existing_path)?;
-            println!("Removed existing draft file: {existing_name}");
-        }
+    for (name, folder) in &replaced {
+        client.delete_assignment_draft_file(&session, name, folder)?;
+        println!("Removed from Moodle draft area: {name}");
     }
     for path in &args.files {
         let mut next = session.clone();
