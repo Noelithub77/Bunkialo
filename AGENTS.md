@@ -402,7 +402,7 @@ Attendance inference remains selectable and is the default for unknown rolls.
 
 ### Leave
 
-1. The Leave segment in Bunks reads and sends leave requests on the attendance portal. Rules live in `src/utils/leave.ts`, the calls in `src/services/attendance/leave-api.ts`, and the last answer in `src/stores/leave-store.ts`. The web app needs the paths in the Worker's `ATTENDANCE_PATHS`.
+1. The Leave segment in Bunks reads and sends leave requests on the attendance portal. The dashboard's floating button and leave line jump there with `openLeaveTab`. Rules live in `src/utils/leave.ts`, the calls in `src/services/attendance/leave-api.ts`, and the last answer in `src/stores/leave-store.ts`. The web app needs the paths in the Worker's `ATTENDANCE_PATHS`.
 2. A request is real: the advisor calls the parents. Send only after the student slides to confirm the whole request in `ConfirmLeave`, never resend one automatically, and never send, withdraw or repeat a leave on a real account while testing.
 3. After an unclear failure, read the list again before saying whether the request arrived.
 4. `day-slider.tsx` is the picker: the yellow block is the trip and its ends slide through days and hours. The height maths is in `src/utils/leave-slider.ts`. Animated views there use plain styles because class names do not reach them.

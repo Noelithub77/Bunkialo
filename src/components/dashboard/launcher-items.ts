@@ -1,11 +1,13 @@
 import { COLLEGE_URL } from "@/constants/dashboard";
 import { Linking } from "react-native";
 import { router } from "expo-router";
+import { openLeaveTab } from "@/components/leave/open-leave-tab";
 import type { FabMenuItem } from "@/components/shared/fab-menu";
 
 type LauncherItem = Pick<FabMenuItem, "key" | "label" | "icon"> & {
   route?: "/campus-map" | "/gpa" | "/more";
   url?: string;
+  open?: () => void;
 };
 
 const OUTPASS_URL = "https://outpass.iiitkottayam.ac.in/app";
@@ -44,15 +46,17 @@ function getLauncherLinks(username: string | null): LauncherItem[] {
     ...batchItems,
     { key: "transpo", label: "Transpo", icon: "bus-outline", url: "https://transpo.iiitkottayam.ac.in/" },
     { key: "campus-map", label: "Campus map", icon: "map-outline", route: "/campus-map" },
+    { key: "leave", label: "Leave", icon: "airplane-outline", open: openLeaveTab },
   ];
 }
 
 export function getLauncherItems(username: string | null): FabMenuItem[] {
-  return getLauncherLinks(username).map(({ route, url, ...item }) => ({
+  return getLauncherLinks(username).map(({ route, url, open, ...item }) => ({
     ...item,
     opensExternally: Boolean(url),
     onPress: () => {
-      if (route) router.push(route);
+      if (open) open();
+      else if (route) router.push(route);
       else if (url) void Linking.openURL(url);
     },
   }));

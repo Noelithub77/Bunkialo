@@ -1,16 +1,16 @@
 import { MARK_SIZE, StatusLine, StatusMark } from "@/components/dashboard/status-line";
 import { Colors } from "@/constants/theme";
 import { useAttendanceStore } from "@/stores/attendance-store";
-import { useAttendanceUIStore } from "@/stores/attendance-ui-store";
 import { useDashboardStore } from "@/stores/dashboard-store";
 import { useLeaveStore } from "@/stores/leave-store";
 import { currentLeaves, dayLabel, requestTrip, reviewProgress, timeLabel } from "@/utils/leave";
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { AppState, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import Svg, { Circle } from "react-native-svg";
 import { openGate } from "./gate";
+import { openLeaveTab } from "./open-leave-tab";
 import { REVIEWERS } from "./reviewers";
 import { useTicketColors } from "./ticket";
 import { useReviewerMail } from "./use-reviewer-mail";
@@ -100,10 +100,7 @@ export function LeaveLine({ now }: { now: Date }) {
         mark={mark} title={title} detail={detail} opens="Leave"
         action={canScan ? { label: "Scan", hint: "Scan at the gate", icon: "qr-code-outline", onPress: openGate }
           : mail && { label: "Mail", hint: mail.label, icon: "mail-outline", quiet: true, onPress: mail.open }}
-        onPress={() => {
-          useAttendanceUIStore.getState().setActiveTab("leave");
-          router.push("/(tabs)/attendance");
-        }}
+        onPress={openLeaveTab}
       />
       {mail?.picker}
     </View>
