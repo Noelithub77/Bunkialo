@@ -1,5 +1,5 @@
 import { isVisibleAcademicEvent } from "@/utils/academic-event-visibility";
-import { ACADEMIC_EVENTS } from "@/data/acad-cal";
+import { studentCalendar } from "@/stores/student-calendar";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
 import { useAcademicCalendarFeedStore } from "@/stores/academic-calendar-feed-store";
 import {
@@ -25,6 +25,7 @@ import {
   sendImmediateNotification,
 } from "@/utils/notifications";
 import { zustandStorage } from "@/stores/storage";
+import { useTimetableStore } from "@/stores/timetable-store";
 import {
   dedupeTimelineEvents,
   getTimelineEventSignature,
@@ -305,10 +306,11 @@ const runDashboardNotificationsSync = async ({
   newUpcomingEvents: TimelineEvent[];
 }> => {
   const dedupedUpcomingEvents = dedupeTimelineEvents(upcomingEvents);
+  if (!useTimetableStore.persist.hasHydrated()) await useTimetableStore.persist.rehydrate();
   const calendar = useAcademicCalendarStore.getState();
   const allAcademicEvents = mergeCalendarReminders(
     [
-      ...ACADEMIC_EVENTS,
+      ...studentCalendar().events,
       ...calendar.customEvents,
       ...useAcademicCalendarFeedStore.getState().googleEvents,
       ...academicEvents,

@@ -1,7 +1,6 @@
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { ApprovalAction } from "../../shared/assistant";
-import { ACADEMIC_EVENTS, ACADEMIC_TERMS } from "../../src/data/acad-cal";
 import { faculties } from "../../src/data/faculty";
 import { getMenuForDay } from "../../src/data/mess";
 import {
@@ -14,7 +13,8 @@ import {
 import { isClassDay } from "../../src/utils/class-days";
 import { parseCoursePage, parseFolderPage } from "../../src/utils/course-page";
 import { draftProblem, leaveCalendar, leaveDates, leaveState, requestTrip } from "../../src/utils/leave";
-import { pendingPeriods, publishedSlots, resolveTimetable } from "../../src/utils/published-timetable";
+import { pendingPeriods, publishedSlots, resolveTimetable, studentSemester } from "../../src/utils/published-timetable";
+import { calendarFor } from "../../src/utils/student-calendar";
 import type { DayOfWeek } from "../../src/types/timetable";
 import { parseSubmissionFeedback } from "../../src/utils/grade-page";
 import { toBase64 } from "./base64";
@@ -94,6 +94,7 @@ const mealsOn = (date: string) => getMenuForDay(weekday(date))?.meals
 
 function buildServer(caller: Caller): McpServer {
   const { origin, roll, student } = caller;
+  const college = calendarFor(studentSemester(roll));
   const server = new McpServer({
     // The web app's own icon, copied from assets/images/favicon.png by scripts/build-web.mjs.
     icons: [{ mimeType: "image/png", sizes: ["192x192"], src: `${origin}/icons/icon-192.png` }],
@@ -140,13 +141,13 @@ function buildServer(caller: Caller): McpServer {
     };
     const today = campusDay();
     const clock = campusDate();
-    const runs = isClassDay(today, ACADEMIC_TERMS, ACADEMIC_EVENTS);
+    const runs = isClassDay(today, college.terms, college.events);
     return tell({
       attendance: part(attendance, readAttendance),
       classes: runs ? classesOn(weekday(today)) : [],
       classes_run: runs,
       deadlines: part(deadlines, readDeadlines),
-      events: ACADEMIC_EVENTS.filter((event) => event.date <= today && (event.endDate ?? event.date) >= today).map(({ title }) => title),
+      events: college.events.filter((event) => event.date <= today && (event.endDate ?? event.date) >= today).map(({ title }) => title),
       leaves: part(leavePage, (text) => readLeaves(text).filter(({ state }) => ["approved", "out", "review"].includes(state))),
       meals_left: mealsOn(today).filter(({ end }) => end > timeText(clock.getUTCHours() * 60 + clock.getUTCMinutes())),
       now: campusTime(Date.now()),
@@ -189,7 +190,7 @@ function buildServer(caller: Caller): McpServer {
     return tell({
       choices: timetable.choices.filter(({ selected }) => !selected)
         .map(({ id, options, title }) => ({ id, sections: options.map(({ section }) => section), title })),
-      ...(date ? { classes_run: isClassDay(date, ACADEMIC_TERMS, ACADEMIC_EVENTS) } : null),
+      ...(date ? { classes_run: isClassDay(date, college.terms, college.events) } : null),
       days: days.map((weekdayNumber) => ({
         classes: classesOn(weekdayNumber, sections),
         day: weekdayName(weekdayNumber),
@@ -216,7 +217,7 @@ function buildServer(caller: Caller): McpServer {
     description: "The academic calendar: exams, holidays, fests and deadlines between two dates. The next 60 days by default.",
     inputSchema: z.object({ from: day.optional(), to: day.optional() }),
   }, ({ from = campusDay(), to = campusDay(Date.now() + 60 * 86_400_000) }) => tell({
-    events: ACADEMIC_EVENTS.filter((event) => event.date <= to && (event.endDate ?? event.date) >= from)
+    events: college.events.filter((event) => event.date <= to && (event.endDate ?? event.date) >= from)
       .map(({ category, date, endDate, isTentative, note, title }) => ({ category, date, endDate, note, tentative: isTentative, title })),
     from,
     to,
@@ -354,7 +355,7 @@ function buildServer(caller: Caller): McpServer {
     const trip = { exitAt: fromCampusTime(leave_at), returnAt: fromCampusTime(back_at) };
     const problem = draftProblem({ ...trip, destination, phone, reason }, Date.now());
     if (problem) return answer({ error: problem.text });
-    const calendar = leaveCalendar(publishedSlots(resolveTimetable(roll), [], noChanges), ACADEMIC_TERMS, ACADEMIC_EVENTS);
+    const calendar = leaveCalendar(publishedSlots(resolveTimetable(roll), [], noChanges), college.terms, college.events);
     // The shared rules read local clock times, which here means shifting to campus time first.
     const dates = leaveDates({ exitAt: trip.exitAt + IST, returnAt: trip.returnAt + IST }, calendar);
     return askStudent({ destination: destination.trim(), kind: "leave", phone, reason: reason.trim(), ...trip, ...dates });

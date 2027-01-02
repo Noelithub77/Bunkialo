@@ -27,6 +27,8 @@ export interface AcademicTermInfo {
   endDate: string; // YYYY-MM-DD
   /** First and last teaching days. */
   classes?: { startsOn: string; endsOn: string };
+  /** Teaching days of semesters that differ from `classes`. */
+  semesterClasses?: Readonly<Partial<Record<number, { startsOn: string; endsOn: string }>>>;
 }
 
 export interface AcademicEvent {
@@ -36,6 +38,8 @@ export interface AcademicEvent {
   endDate?: string; // YYYY-MM-DD
   category: AcademicEventCategory;
   termId: AcademicTermId;
+  /** The semesters it is for. Left out when it is for everyone. */
+  semesters?: readonly number[];
   note?: string;
   isTentative?: boolean;
   origin?: AcademicEventSource;

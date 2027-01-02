@@ -1,7 +1,7 @@
 import { RiseCard } from "@/components/ui/card-rise";
 import { Colors } from "@/constants/theme";
-import { ACADEMIC_TERMS } from "@/data/acad-cal";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useStudentCalendar } from "@/stores/student-calendar";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useRewindStore } from "@/stores/rewind-store";
 import { localDate } from "@/utils/clock";
@@ -14,7 +14,7 @@ import { Text } from "@/components/ui/text";
 /** Offers Bunkialo Rewind once a semester's classes end, until it has been opened. */
 export function RewindCard({ now }: { now: Date }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
-  const term = freshlyFinished(ACADEMIC_TERMS, localDate(now));
+  const term = freshlyFinished(useStudentCalendar().terms, localDate(now));
   const seen = useRewindStore((state) => state.seenTerm);
   // Rewind reads the portal only once opened, so any attendance shows the login works.
   const connected = useAttendanceStore((state) => state.courses.length > 0);

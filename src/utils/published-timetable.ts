@@ -12,9 +12,12 @@ function fromRollNumber(username: string) {
   if (!match) return null;
   const [, year, branch, suffix] = match;
   const intake = intakes.find((entry) => entry.year === Number(year));
-  if (!intake || !isTimetableBranch(branch)) return null;
+  if (!intake || !isTimetableBranch(branch) || !schedules[intake.semester][branches[branch].programme]) return null;
   return { ...intake, branch, roll: Number(suffix) };
 }
+
+export const studentSemester = (username: string, preferences: TimetablePreferences = {}) =>
+  preferences.semester ?? fromRollNumber(username)?.semester;
 
 export function resolveTimetable(username: string, preferences: TimetablePreferences = {}) {
   const defaults = fromRollNumber(username);

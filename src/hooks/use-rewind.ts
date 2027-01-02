@@ -1,13 +1,13 @@
-import { ACADEMIC_TERMS } from "@/data/acad-cal";
 import { useBunkStore } from "@/stores/bunk-store";
 import { useRewindStore } from "@/stores/rewind-store";
 import { localDate } from "@/utils/clock";
 import { buildRewind, lastFinishedTerm } from "@/utils/rewind";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStudentCalendar } from "@/stores/student-calendar";
 
 /** The last finished semester, using the student's own course names. */
 export function useRewind(now: Date) {
-  const term = lastFinishedTerm(ACADEMIC_TERMS, localDate(now));
+  const term = lastFinishedTerm(useStudentCalendar().terms, localDate(now));
   const source = useRewindStore((state) => state.source);
   const failed = useRewindStore((state) => state.failed);
   const load = useRewindStore((state) => state.load);

@@ -64,7 +64,7 @@ export function HourMarks({ wide = false }: { wide?: boolean }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   return (
     <View className={`flex-row justify-between ${wide ? "" : "mr-10"}`}>
-      {["9 am", "1 pm", "5:30 pm"].map((time) => (
+      {["8 am", "1 pm", "5:30 pm"].map((time) => (
         <Text key={time} className="text-[12px]" style={{ color: theme.textSecondary }}>{time}</Text>
       ))}
     </View>

@@ -39,8 +39,9 @@ test("a higher floor is drawn above a lower one in its building, whichever way y
   }
 });
 
-test("the timetable's AC 302 is the new acad hall and keeps all of its doors", () => {
-  const [hall] = placesFromText("AC-302");
+test("AC 302 in old acad and BC 302 in new acad are two rooms, and the hall keeps all of its doors", () => {
+  expect(placesFromText("AC-302")[0].roomIds).toEqual(["ac_302"]);
+  const [hall] = placesFromText("BC-302");
   expect(hall.tag).toBe("BC 302");
   expect(new Set(hall.roomIds.map((id) => campusRooms.get(id)?.floor))).toEqual(new Set(["BC"]));
   expect(hall.roomIds).toHaveLength(3);

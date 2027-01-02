@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Colors } from "@/constants/theme";
-import { branchCodes, branches, semesters, term } from "@/data/timetable";
+import { branchCodes, branches, schedules, semesters, term } from "@/data/timetable";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
 import { useTimetableStore } from "@/stores/timetable-store";
-import type { TimetablePreferences } from "@/types";
+import type { TimetableBranch, TimetablePreferences } from "@/types";
 import { resolveTimetable } from "@/utils/published-timetable";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
@@ -50,6 +50,9 @@ function Choices<T extends string | number>({
     </View>
   );
 }
+
+const semestersOf = (branch?: TimetableBranch) =>
+  semesters.filter((value) => !branch || schedules[value][branches[branch].programme]);
 
 export function TimetableSetup({
   visible, batchPrompt, onClose, onSave,
@@ -140,10 +143,14 @@ export function TimetableSetup({
                   columns
                   label={(value) => branches[value].name}
                   selected={branch}
-                  onSelect={(value) => { if (value !== branch) changeProfile({ branch: value }); }}
+                  onSelect={(value) => { 
+                    if (value === branch) return;
+                    const offered = semestersOf(value);
+                    changeProfile({ branch: value, semester: semester && offered.includes(semester) ? semester : offered[0] });
+                   }}
                 />
                 <Choices
-                  values={semesters}
+                  values={semestersOf(branch)}
                   label={(value) => `Sem ${value}`}
                   selected={semester}
                   onSelect={(value) => { if (value !== semester) changeProfile({ semester: value }); }}

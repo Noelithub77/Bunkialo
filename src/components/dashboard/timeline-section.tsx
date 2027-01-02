@@ -7,9 +7,9 @@ import {
 } from "@/components/acad-cal/constants";
 import { AcademicEventCard } from "@/components/dashboard/academic-event-card";
 import { Colors } from "@/constants/theme";
-import { ACADEMIC_EVENTS } from "@/data/acad-cal";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
 import { useAcademicCalendarFeedStore } from "@/stores/academic-calendar-feed-store";
+import { useStudentCalendar } from "@/stores/student-calendar";
 import type {
   AcademicEvent,
   AcademicEventOverride,
@@ -43,12 +43,13 @@ const mergeBaseEvent = (
 };
 
 const getAcademicEventsForDashboard = (
+  events: AcademicEvent[],
   overrides: Record<string, AcademicEventOverride>,
   customEvents: AcademicEvent[],
   startDate: string,
 ): AcademicEvent[] => {
   const endDate = toISODate(addDays(parseISODate(startDate), 6));
-  const baseEvents = ACADEMIC_EVENTS.flatMap((event) => {
+  const baseEvents = events.flatMap((event) => {
     const merged = mergeBaseEvent(event, overrides[event.id]);
     return merged ? [merged] : [];
   });
@@ -92,6 +93,7 @@ export const TimelineSection = ({ events }: TimelineSectionProps) => {
   const isDark = colorScheme === "dark";
   const theme = isDark ? Colors.dark : Colors.light;
   const { overrides, customEvents } = useAcademicCalendarStore();
+  const { events: collegeEvents } = useStudentCalendar();
   const googleEvents = useAcademicCalendarFeedStore((state) => state.googleEvents);
   const [windowStart, setWindowStart] = useState(() => toISODate(new Date()));
 
@@ -108,6 +110,7 @@ export const TimelineSection = ({ events }: TimelineSectionProps) => {
   }, []));
 
   const academicEvents = getAcademicEventsForDashboard(
+    collegeEvents,
     overrides,
     [...customEvents, ...googleEvents].filter(isVisibleAcademicEvent),
     windowStart,

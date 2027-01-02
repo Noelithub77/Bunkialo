@@ -1,7 +1,8 @@
-import { ACADEMIC_TERMS } from "@/data/acad-cal";
 import { MESS_MENU } from "@/data/mess";
+import { studentCalendar } from "@/stores/student-calendar";
 import { useFavouriteDishStore } from "@/stores/favourite-dish-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import { useTimetableStore } from "@/stores/timetable-store";
 import { favouriteNotices } from "@/utils/favourite-notices";
 import {
   cancelNotificationRequests, ensureNotificationChannels, getScheduledNotificationIds, hasNotificationPermissions,
@@ -20,13 +21,13 @@ export const FAVOURITES_AVAILABLE = Platform.OS === "android";
 let queue: Promise<void> = Promise.resolve();
 
 async function sync(): Promise<void> {
-  await Promise.all([useFavouriteDishStore, useSettingsStore].map(({ persist }) =>
+  await Promise.all([useFavouriteDishStore, useSettingsStore, useTimetableStore].map(({ persist }) =>
     (persist.hasHydrated() ? undefined : persist.rehydrate())));
   const favourites = useFavouriteDishStore.getState().dishes;
   const on = useSettingsStore.getState().notificationsEnabled && favourites.length > 0 && (await hasNotificationPermissions());
   const notices = on
     ? favouriteNotices({
-        menus: MESS_MENU, favourites, terms: ACADEMIC_TERMS, now: Date.now(), utcOffsetMinutes: CAMPUS_UTC_OFFSET_MINUTES,
+        menus: MESS_MENU, favourites, terms: studentCalendar().terms, now: Date.now(), utcOffsetMinutes: CAMPUS_UTC_OFFSET_MINUTES,
       })
     : [];
   const scheduled = (await getScheduledNotificationIds()).filter((id) => id.startsWith("favourite:"));

@@ -1,4 +1,4 @@
-import { ACADEMIC_EVENTS, ACADEMIC_TERMS } from "@/data/acad-cal";
+import { studentCalendar } from "@/stores/student-calendar";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { useBunkStore } from "@/stores/bunk-store";
@@ -22,10 +22,11 @@ export function isSignedOut() {
 export function classSource() {
   const { courses, hiddenCourses } = useBunkStore.getState();
   const calendar = useAcademicCalendarStore.getState();
-  const events = mergeCalendarReminders([...ACADEMIC_EVENTS, ...calendar.customEvents], calendar.overrides);
+  const college = studentCalendar();
+  const events = mergeCalendarReminders([...college.events, ...calendar.customEvents], calendar.overrides);
   return {
     slots: useTimetableStore.getState().slots.filter((slot) => !hiddenCourses[slot.courseId]),
-    classDay: (date: string) => isClassDay(date, ACADEMIC_TERMS, events),
+    classDay: (date: string) => isClassDay(date, college.terms, events),
     name: ({ courseId, courseName }: TimetableSlot) =>
       courses.find((course) => course.courseId === courseId)?.config?.alias || courseName,
   };

@@ -11,12 +11,12 @@ import { CalendarExportModal } from "@/components/modals/calendar-export-modal";
 import { UpNextContent } from "@/components/acad-cal/sub_tabs/upnext-content";
 import { Container } from "@/components/ui/container";
 import { Colors } from "@/constants/theme";
-import { ACADEMIC_EVENTS } from "@/data/acad-cal";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { haptic } from "@/utils/haptics";
 import type { CalendarEvent, ViewMode } from "@/stores/acad-cal-ui-store";
 import { useAcadCalUIStore } from "@/stores/acad-cal-ui-store";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
+import { useStudentCalendar } from "@/stores/student-calendar";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useMemo } from "react";
@@ -69,9 +69,10 @@ export default function AcademicCalendarScreen() {
   }, [isFocused, setEditMode]);
 
   // base events for current term
+  const { events: collegeEvents } = useStudentCalendar();
   const baseEvents = useMemo(
-    () => ACADEMIC_EVENTS.filter((event) => event.termId === currentTerm.id),
-    [currentTerm.id],
+    () => collegeEvents.filter((event) => event.termId === currentTerm.id),
+    [collegeEvents, currentTerm.id],
   );
 
   // merged term events (base + overrides + custom)

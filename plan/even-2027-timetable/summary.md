@@ -8,6 +8,15 @@
 - [chosen] Fix the concurrent tab bar's invalid event prop if still present. The installed router exposes `emitter` for both tab events.
 - [chosen] Keep the term, intake rules, branches, courses and all three schedules in `src/data/timetable.ts`. Keep account resolution and elective filtering in `src/utils/published-timetable.ts`. The data migration leaves device sync and watch templates separate.
 
+## Semester 2
+
+- [chosen] The 2026 intake uses `(roll suffix % 5) + 1` in every branch. Maths and computing is `BMC`. Cyber security shares the computer science pages.
+- [chosen] Batch 5 picks its `CAC121` and `MAC121` sections separately, because the page lists them as separate groups.
+- [chosen] First years follow their own calendar: classes from 4 Jan to 8 Apr 2027.
+- [chosen] Follow the printed rooms. `AC-302` is in old acad, because semester 2 uses `BC-302` at the same hours.
+- "Adjunct 1 (TBD)" is kept as "To be announced". Weekly hours for every course were checked against the printed L-T-P.
+- The calendar counts Sat 13 Feb and Sat 13 Mar as teaching days but does not say which weekday's classes run, so the app shows none.
+
 ## Class status
 
 - [chosen] Keep the current class first in **Up next** until it ends. Show one green “Now” and dot, matching the soft green glow in the top-right corner of that card. Keep the course colour on both cards and give the day label the remaining row width to avoid clipping. Keep separate lecture and lab periods even when their course names match.

@@ -1,7 +1,8 @@
-import { ACADEMIC_TERMS } from "@/data/acad-cal";
+import { studentCalendar } from "@/stores/student-calendar";
 import { useAttendanceStore } from "@/stores/attendance-store";
 import { useRewindStore } from "@/stores/rewind-store";
 import { useSettingsStore } from "@/stores/settings-store";
+import { useTimetableStore } from "@/stores/timetable-store";
 import {
   cancelNotificationRequests, ensureNotificationChannels, getScheduledNotificationIds, hasNotificationPermissions, scheduleDateNotification,
   sendImmediateNotification,
@@ -21,11 +22,12 @@ const content = (term: string) => ({
 /** Plans one notice for the evening classes end, or sends it later when that evening was missed. Safe to call again at any time. */
 export async function syncRewindNotice(): Promise<void> {
   if (Platform.OS !== "android") return;
-  await Promise.all([useAttendanceStore, useSettingsStore, useRewindStore].map(({ persist }) =>
+  await Promise.all([useAttendanceStore, useSettingsStore, useRewindStore, useTimetableStore].map(({ persist }) =>
     (persist.hasHydrated() ? undefined : persist.rehydrate())));
+  const { terms } = studentCalendar();
   const on = useSettingsStore.getState().notificationsEnabled && useAttendanceStore.getState().courses.length > 0 &&
     (await hasNotificationPermissions());
-  const notice = on ? rewindNotice(ACADEMIC_TERMS, Date.now()) : null;
+  const notice = on ? rewindNotice(terms, Date.now()) : null;
   const scheduled = (await getScheduledNotificationIds()).filter((id) => id.startsWith("rewind:"));
   await cancelNotificationRequests(scheduled.filter((id) => id !== notice?.id));
   const { seenTerm, toldTerm, markTold } = useRewindStore.getState();
@@ -38,7 +40,7 @@ export async function syncRewindNotice(): Promise<void> {
     return;
   }
   // An open app shows Rewind itself.
-  const late = on && AppState.currentState !== "active" ? lateRewindTerm(ACADEMIC_TERMS, Date.now(), [seenTerm, toldTerm]) : null;
+  const late = on && AppState.currentState !== "active" ? lateRewindTerm(terms, Date.now(), [seenTerm, toldTerm]) : null;
   if (!late) return;
   await ensureNotificationChannels([REWIND_CHANNEL]);
   await sendImmediateNotification({ identifier: `rewind:${late.id}:late`, ...content(late.shortTitle) });

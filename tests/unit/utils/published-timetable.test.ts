@@ -23,6 +23,23 @@ test("2023 wraps after batch three and respects an existing batch override", () 
   expect(resolveTimetable("2023BEC023").batch).toBe(1);
 });
 
+test("first years wrap after batch five in every branch", () => {
+  expect(resolveTimetable("2026BCS004")).toMatchObject({ semester: 2, batch: 5 });
+  expect(resolveTimetable("2026BCY005").batch).toBe(1);
+  expect(slots("2026BMC023")).toContainEqual(expect.objectContaining({
+    courseCode: "MAC122", dayOfWeek: 4, startTime: "13:00", room: "BB-201A",
+  }));
+});
+
+test("batch five picks its artificial intelligence and discrete maths sections separately", () => {
+  const roll = "2026BCD004";
+  expect(slots(roll).some(({ courseCode }) => courseCode === "CAC121" || courseCode === "MAC121")).toBe(false);
+  const chosen = slots(roll, { sections: { cac121: "B3" } });
+  expect(chosen.filter(({ courseCode }) => courseCode === "CAC121").map(({ room }) => room)).toEqual(["BC-303", "BC-303", "BC-303"]);
+  expect(pendingPeriods(resolveTimetable(roll, { sections: { cac121: "B3" } }), 4).map(({ startTime }) => startTime))
+    .toEqual(["10:05", "14:00"]);
+});
+
 test("cyber security asks for two batches and keeps the sole page numbered three", () => {
   expect(resolveTimetable("2024BCY023").batch).toBeUndefined();
   expect(resolveTimetable("2025BCY023").batch).toBe(3);
@@ -32,11 +49,11 @@ test("cyber security asks for two batches and keeps the sole page numbered three
 });
 
 test("unknown intakes, unknown branches and incomplete rolls use attendance unless overridden", () => {
-  for (const roll of ["2026BCS001", "2024BEE003", "2024BCS", "2025BCS001x", ""]) {
+  for (const roll of ["2027BCS001", "2025BMC001", "2024BEE003", "2024BCS", "2025BCS001x", ""]) {
     expect(resolveTimetable(roll).source).toBe("attendance");
   }
   expect(slots("2024BEC001", { source: "attendance" })).toEqual([]);
-  expect(slots("2026BCS001", { source: "published", semester: 8, branch: "BCY" }))
+  expect(slots("2027BCS001", { source: "published", semester: 8, branch: "BCY" }))
     .toContainEqual(expect.objectContaining({ courseCode: "CBS422", room: "BD418" }));
 });
 

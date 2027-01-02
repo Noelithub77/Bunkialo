@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { ACADEMIC_EVENTS, ACADEMIC_TERMS } from "../../src/data/acad-cal";
 import { buildings, floors } from "../../src/data/campus-map";
 import { faculties } from "../../src/data/faculty";
 import { contactsSchema } from "../../src/services/attendance/contacts-schema";
@@ -8,6 +7,7 @@ import { freeRooms } from "../../src/utils/campus-map/free-now";
 import { campusRooms, placesFromText, searchEntries } from "../../src/utils/campus-map/places";
 import { findRoute } from "../../src/utils/campus-map/route";
 import { isClassDay } from "../../src/utils/class-days";
+import { calendarFor } from "../../src/utils/student-calendar";
 import { campusDate, campusDay, campusTime, fromCampusTime, timeText } from "./time";
 import { moment, parsed, tell, type ToolContext } from "./tool-kit";
 
@@ -48,7 +48,9 @@ export function addCampusTools({ origin, reads, student }: ToolContext): void {
   }, ({ at, near }) => {
     const time = at ? fromCampusTime(at) : Date.now();
     const clock = campusDate(time);
-    if (!isClassDay(campusDay(time), ACADEMIC_TERMS, ACADEMIC_EVENTS)) return tell({ at: campusTime(time), rooms: [], why: "There are no classes on this day, so the timetable says nothing about rooms." });
+    // First years and seniors start and end on different days.
+    const running = [2, 4].map(calendarFor).some(({ terms, events }) => isClassDay(campusDay(time), terms, events));
+    if (!running) return tell({ at: campusTime(time), rooms: [], why: "There are no classes on this day, so the timetable says nothing about rooms." });
     const rooms = freeRooms(clock.getUTCDay(), clock.getUTCHours() * 60 + clock.getUTCMinutes(), near ? placesFromText(near)[0] ?? null : null);
     return tell({
       at: campusTime(time),

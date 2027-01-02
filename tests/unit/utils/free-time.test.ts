@@ -36,7 +36,7 @@ test("broken or tampered links are refused", () => {
 });
 
 test("common free time skips short breaks, overlaps and other days", () => {
-  const me: Busy[] = [[1, 540, 660], [1, 780, 840], [2, 540, 1050]];
+  const me: Busy[] = [[1, 480, 660], [1, 780, 840], [2, 480, 1050]];
   const friend: Busy[] = [[1, 600, 720], [1, 730, 780]];
   // Ten minutes at noon is too short, so only the afternoon is left.
   expect(freeTogether([me, friend], 1)).toEqual([[840, 1050]]);

@@ -51,7 +51,6 @@ export const links: CampusLink[] = [
 
 /** Room codes printed differently in the timetable or directory than on the map. */
 export const roomAliases: Readonly<Partial<Record<string, string>>> = {
-  "AC 302": "BC 302", // Semester 4 batch 1 meets in new acad.
   "AB 103": "AB 203",
   "AA 301": "AC 301",
 };

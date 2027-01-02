@@ -1,7 +1,7 @@
 import { RiseCard } from "@/components/ui/card-rise";
 import { Colors } from "@/constants/theme";
-import { ACADEMIC_EVENTS } from "@/data/acad-cal";
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useStudentCalendar } from "@/stores/student-calendar";
 import { useAcademicCalendarStore } from "@/stores/academic-calendar-store";
 import { mergeCalendarReminders } from "@/utils/calendar-reminders";
 import { localDate } from "@/utils/clock";
@@ -17,8 +17,9 @@ const EXAM_COLOR = "#FF7A6B";
 export function ExamCard({ now }: { now: Date }) {
   const theme = useColorScheme() === "dark" ? Colors.dark : Colors.light;
   const overrides = useAcademicCalendarStore((state) => state.overrides);
+  const { events } = useStudentCalendar();
   const today = localDate(now);
-  const exam = useMemo(() => examCountdown(mergeCalendarReminders(ACADEMIC_EVENTS, overrides), today), [overrides, today]);
+  const exam = useMemo(() => examCountdown(mergeCalendarReminders(events, overrides), today), [events, overrides, today]);
   if (!exam) return null;
   const { title, days, started } = exam;
   const unit = `${days === 1 ? "day" : "days"}${started ? " left" : ""}`;
